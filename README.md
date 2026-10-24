@@ -1,0 +1,28 @@
+# Transport Heat Map
+
+A public-transport heat map: a Leaflet map of travel times computed from timetable (GTFS) data stored in SQLite. The backend and routing contracts are ported from the standalone `mapa` app.
+
+## Project Structure
+
+- Server: [`server`](./server) - Fastify application
+- Web: [`web`](./web) - client-only React and Vite SPA
+- Routing feature: [`plugins/routing/shared`](./plugins/routing/shared), [`server`](./plugins/routing/server), [`ui`](./plugins/routing/ui)
+- Agent instructions: [`AGENTS.md`](./AGENTS.md)
+
+The layout follows the [project structure plan](../../docs/architecture/project-structure-plan.md). Use the root [`README.md`](../../README.md) and [`AGENTS.md`](../../AGENTS.md) for shared workspace rules.
+
+## Data
+
+SQLite databases and downloaded feeds live in `projects/transport-heat-map/data/`, which is git-ignored along with `*.zip` archives. Set `TRANSPORT_HEAT_MAP_DATA_DIR` to use another directory.
+
+## Commands
+
+```sh
+pnpm run dev:transport-heat-map   # builds, imports GTFS data if missing, then serves on :3300
+pnpm exec turbo run typecheck build test --filter=@ksojecki/transport-heat-map-*
+pnpm --filter=@ksojecki/transport-heat-map-server dev
+pnpm --filter=@ksojecki/transport-heat-map-web dev
+pnpm --filter=@ksojecki/transport-heat-map-server setup
+```
+
+Defaults: API port `3300`, web dev port `4500`, Chrome debug port `9555`. The server hosts `web/dist/client` as a static SPA; `TRANSPORT_HEAT_MAP_WEB_DIR` overrides its location.

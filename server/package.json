@@ -1,0 +1,22 @@
+{
+  "name": "@ksojecki/transport-heat-map-server",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.app.json",
+    "dev": "node --watch --experimental-strip-types src/main.ts",
+    "start": "node dist/main.js",
+    "setup": "pnpm --filter=@ksojecki/transport-heat-map-routing-server setup",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json",
+    "test": "vitest run --config vitest.config.mts"
+  },
+  "dependencies": {
+    "@fastify/static": "10.1.6",
+    "@ksojecki/transport-heat-map-routing-server": "workspace:*",
+    "fastify": "5.12.5"
+  },
+  "devDependencies": {
+    "vitest": "5.0.4"
+  }
+}

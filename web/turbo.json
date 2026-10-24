@@ -1,0 +1,19 @@
+{
+  "extends": ["//"],
+  "tags": ["app-web", "project-transport-heat-map"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.env",
+        "$TURBO_ROOT$/.env.local",
+        "$TURBO_ROOT$/projects/transport-heat-map/.env",
+        "$TURBO_ROOT$/projects/transport-heat-map/.env.local",
+        ".env",
+        ".env.*"
+      ],
+      "env": ["NODE_ENV", "VITE_*"],
+      "outputs": ["dist/client/**"]
+    }
+  }
+}

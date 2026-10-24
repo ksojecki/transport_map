@@ -1,0 +1,77 @@
+import type { RoutingResource } from './pl';
+
+export const en: RoutingResource = {
+  page: {
+    title: 'Public transport connections',
+    subtitle: 'Timetable connections from a chosen address',
+  },
+  address: {
+    title: 'Starting point',
+    label: 'Address in Tricity and surroundings',
+    placeholder: 'e.g. Jana z Kolna 1',
+    saved: 'Saved',
+    suggestions: 'Suggestions',
+    listLabel: 'Address suggestions',
+    notFound:
+      'The address was not found in Tricity or the surrounding municipalities. Check the entry and try again.',
+    markerPopup: 'Starting point: {{address}}',
+  },
+  travel: {
+    title: 'Journey',
+    date: 'Date',
+    time: 'Time',
+    selectHour: 'Select hour',
+    selectMinute: 'Select minute',
+    changeHour: 'Change hour',
+    journeyLimit: 'Maximum travel time',
+    minutes: '{{value}} min',
+    help: 'Show help',
+    walk: 'Walking time',
+    walkValue: '{{minutes}} min · up to {{meters}} m',
+    minimumTransfer: 'Transfer time',
+    hint: 'Maximum travel time includes walking from the address, waiting, rides and transfers. Walking is measured in a straight line at 1.2 m/s; a transfer may need up to 2 min of walking (max. 144 m), added to the minimum transfer time.',
+    walkHint:
+      'The same walking time sets the walk from the address and the maximum walk from stops to the destination. The circle radius may be smaller so the walk to the destination fits within the maximum travel time.',
+  },
+  results: {
+    searching: 'Searching connections',
+    availabilityFailed: 'Could not load available travel dates and times.',
+    availabilityNone: 'No non-rail timetable data is available.',
+    needAddress: 'Set an address to find the starting stops.',
+    invalidInput: 'Check the travel date and time.',
+    failed: 'Could not calculate connections: {{message}}',
+    serverError: 'Server error (HTTP {{status}})',
+    invalidResponse: 'The server returned an invalid response.',
+    status: {
+      outside_coverage: 'The date is outside the available GTFS data period.',
+      no_active_service: 'No active services for the selected date and time.',
+      no_origin_stops: 'No stops within walking time of the address.',
+    },
+    providerOutside:
+      'No timetable data for {{provider}} on the selected day (available: {{start}} – {{end}}).',
+    providerOutsideUnknown: 'No timetable data for {{provider}} on the selected day.',
+  },
+  map: {
+    title: 'Connections on the map',
+    aria: 'Connections map',
+    includeTransfers: 'Include transfers',
+    includeRail: 'Include rail',
+    originStop: 'Starting stop: {{name}}',
+    destination: '{{name}} — {{minutes}} min',
+    contour: '{{minutes}} min',
+    attribution: '© OpenStreetMap contributors',
+  },
+  legend: {
+    aria: 'Map legend',
+    basemap: 'The base map is grayscale; coloured areas show reach.',
+    gradient: 'Travel time: 0 min (green) — 90 min (red)',
+    withoutTransfers: 'Unchecked: only direct connections, their reach and starting stops.',
+    withTransfers: 'Checked: also shows connections and reach with a transfer.',
+    tram: 'Red line: tram',
+    bus: 'Blue line: bus',
+    trolleybus: 'Green line: trolleybus',
+    rail: 'Yellow line: rail',
+    walk: 'Purple line: walk from the address and between stops',
+    points: 'Circle: stop; circle with a white outline: transfer location',
+  },
+};
