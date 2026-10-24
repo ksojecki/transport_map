@@ -1,0 +1,14 @@
+{
+  "extends": ["//"],
+  "tags": ["feature-server", "project-transport-heat-map"],
+  "tasks": {
+    "build": {
+      "outputs": ["dist/**"]
+    },
+    "setup:ensure": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "passThroughEnv": ["TRANSPORT_HEAT_MAP_DATA_DIR"]
+    }
+  }
+}

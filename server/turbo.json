@@ -1,0 +1,18 @@
+{
+  "extends": ["//"],
+  "tags": ["app-server", "project-transport-heat-map"],
+  "tasks": {
+    "build": {
+      "outputs": ["dist/**"]
+    },
+    "dev": {
+      "dependsOn": [
+        "^build",
+        "@ksojecki/transport-heat-map-web#build",
+        "@ksojecki/transport-heat-map-routing-server#setup:ensure"
+      ],
+      "interruptible": true,
+      "passThroughEnv": ["*"]
+    }
+  }
+}

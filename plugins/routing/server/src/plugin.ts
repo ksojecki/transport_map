@@ -1,0 +1,163 @@
+import Database from 'better-sqlite3';
+import type { FastifyPluginAsync } from 'fastify';
+import { join } from 'node:path';
+import {
+  AddressSearchQuerySchema,
+  AddressSearchResponseSchema,
+  AvailabilityResponseSchema,
+  CoverageRequestSchema,
+  CoverageResponseSchema,
+  ErrorResponseSchema,
+  HealthResponseSchema,
+} from '@ksojecki/transport-heat-map-routing-shared';
+import { calculateCoverage, getTravelAvailability } from './routing.js';
+import { rankExplicitLocality } from './geocoding.js';
+import { resolveDataDirectory } from './data-directory.js';
+import { TRICITY_BOUNDS } from './tricity.js';
+
+export type RoutingPluginOptions = {
+  dataDirectory?: string;
+  databasePath?: string;
+  fetch?: typeof globalThis.fetch;
+};
+
+type AddressResult = { address: string; latitude: number; longitude: number };
+const bounded = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+const unavailable = ErrorResponseSchema.parse({ error: 'Address provider unavailable' });
+const invalidQuery = ErrorResponseSchema.parse({ error: 'q must contain 3 to 200 characters' });
+
+// oxlint-disable-next-line max-lines-per-function -- Route registration keeps database lifecycle and endpoint behavior together.
+export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (app, options) => {
+  const dataDirectory = options.dataDirectory ?? resolveDataDirectory();
+  const db = new Database(options.databasePath ?? join(dataDirectory, 'gtfs.sqlite'), {
+    readonly: true,
+    fileMustExist: true,
+  });
+  const fetcher = options.fetch ?? globalThis.fetch;
+  app.addHook('onClose', async () => db.close());
+
+  app.get('/api/health', async () =>
+    HealthResponseSchema.parse({ status: 'ok', database: 'ready' }),
+  );
+
+  app.get<{ Querystring: { includeRail?: string } }>(
+    '/api/availability',
+    async (request, reply) => {
+      const includeRail = request.query.includeRail !== 'false';
+      if (
+        request.query.includeRail !== undefined &&
+        !['true', 'false'].includes(request.query.includeRail)
+      ) {
+        return reply
+          .code(400)
+          .send(ErrorResponseSchema.parse({ error: 'Invalid availability request' }));
+      }
+      return AvailabilityResponseSchema.parse(getTravelAvailability(db, includeRail));
+    },
+  );
+
+  app.get<{ Querystring: { q?: string } }>('/api/addresses/suggest', async (request, reply) => {
+    const query = AddressSearchQuerySchema.safeParse(request.query);
+    if (!query.success) {
+      return reply.code(400).send(invalidQuery);
+    }
+    const params = new URLSearchParams({
+      q: query.data.q,
+      limit: '5',
+      lat: '54.352',
+      lon: '18.646',
+      lang: 'pl',
+      bbox: `${TRICITY_BOUNDS.west},${TRICITY_BOUNDS.south},${TRICITY_BOUNDS.east},${TRICITY_BOUNDS.north}`,
+    });
+    try {
+      const response = await fetcher(`https://photon.komoot.io/api/?${params}`, {
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) {
+        return reply.code(502).send(unavailable);
+      }
+      const payload = (await response.json()) as {
+        features?: Array<{
+          properties?: Record<string, string>;
+          geometry?: { coordinates?: number[] };
+        }>;
+      };
+      const results: AddressResult[] = (payload.features ?? []).flatMap((feature) => {
+        const [longitude, latitude] = feature.geometry?.coordinates ?? [];
+        const properties = feature.properties ?? {};
+        if (
+          !bounded(latitude, TRICITY_BOUNDS.south, TRICITY_BOUNDS.north) ||
+          !bounded(longitude, TRICITY_BOUNDS.west, TRICITY_BOUNDS.east)
+        ) {
+          return [];
+        }
+        const address = [
+          [properties.street, properties.housenumber].filter(Boolean).join(' ') || properties.name,
+          properties.city || properties.district,
+        ]
+          .filter(Boolean)
+          .join(', ');
+        return address ? [{ address, latitude, longitude }] : [];
+      });
+      return AddressSearchResponseSchema.parse({ results });
+    } catch {
+      return reply.code(502).send(unavailable);
+    }
+  });
+
+  app.get<{ Querystring: { q?: string } }>('/api/addresses/search', async (request, reply) => {
+    const query = AddressSearchQuerySchema.safeParse(request.query);
+    if (!query.success) {
+      return reply.code(400).send(invalidQuery);
+    }
+    const params = new URLSearchParams({
+      q: query.data.q,
+      format: 'jsonv2',
+      limit: '5',
+      addressdetails: '1',
+      countrycodes: 'pl',
+      viewbox: `${TRICITY_BOUNDS.west},${TRICITY_BOUNDS.north},${TRICITY_BOUNDS.east},${TRICITY_BOUNDS.south}`,
+      bounded: '1',
+    });
+    try {
+      const response = await fetcher(`https://nominatim.openstreetmap.org/search?${params}`, {
+        headers: { 'User-Agent': 'mapa-transportu/1.0 (local Tricity transit planner)' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) {
+        return reply.code(502).send(unavailable);
+      }
+      const payload = (await response.json()) as Array<{
+        display_name?: string;
+        lat?: string;
+        lon?: string;
+        address?: Record<string, unknown>;
+      }>;
+      const results = payload.flatMap((item) => {
+        const latitude = Number(item.lat);
+        const longitude = Number(item.lon);
+        return item.display_name &&
+          bounded(latitude, TRICITY_BOUNDS.south, TRICITY_BOUNDS.north) &&
+          bounded(longitude, TRICITY_BOUNDS.west, TRICITY_BOUNDS.east)
+          ? [{ address: item.display_name, latitude, longitude, locality: item.address }]
+          : [];
+      });
+      return AddressSearchResponseSchema.parse({
+        results: rankExplicitLocality(query.data.q, results).map(
+          ({ address, latitude, longitude }) => ({ address, latitude, longitude }),
+        ),
+      });
+    } catch {
+      return reply.code(502).send(unavailable);
+    }
+  });
+
+  app.post<{ Body: unknown }>('/api/coverage', async (request, reply) => {
+    const input = CoverageRequestSchema.safeParse(request.body);
+    if (!input.success) {
+      return reply.code(400).send(ErrorResponseSchema.parse({ error: 'Invalid coverage request' }));
+    }
+    return CoverageResponseSchema.parse(calculateCoverage(db, input.data));
+  });
+};
