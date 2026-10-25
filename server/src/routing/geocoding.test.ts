@@ -1,5 +1,5 @@
 import { assert, test } from 'vitest';
-import { rankExplicitLocality } from './geocoding.js';
+import { rankExplicitLocality } from './geocoding.ts';
 
 const results = [
   { address: 'Jana z Kolna 1, Pruszcz Gdański', locality: { city: 'Pruszcz Gdański' } },

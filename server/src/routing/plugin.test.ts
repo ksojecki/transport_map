@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CoverageResponseSchema } from '@ksojecki/transport-heat-map-shared';
-import { baseRequest, fixture } from './test-fixtures.test-utils.js';
-import { routingPlugin } from './plugin.js';
+import { baseRequest, fixture } from './test-fixtures.test-utils.ts';
+import { routingPlugin } from './plugin.ts';
 
 const databasePath = join(dirname(fileURLToPath(import.meta.url)), `plugin-${process.pid}.sqlite`);
 

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { expect, test } from 'vitest';
-import { main } from './setup.js';
+import { main } from './setup.ts';
 
 test('imports the common date window and preserves the previous database on expiry', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'heat-map-import-'));

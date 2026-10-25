@@ -9,10 +9,10 @@ import {
   ErrorResponseSchema,
   HealthResponseSchema,
 } from '@ksojecki/transport-heat-map-shared';
-import { calculateCoverage, getTravelAvailability } from './routing.js';
-import { rankExplicitLocality } from './geocoding.js';
-import { resolveDataDirectory } from './data-directory.js';
-import { TRICITY_BOUNDS } from './tricity.js';
+import { calculateCoverage, getTravelAvailability } from './routing.ts';
+import { rankExplicitLocality } from './geocoding.ts';
+import { resolveDataDirectory } from './data-directory.ts';
+import { TRICITY_BOUNDS } from './tricity.ts';
 
 export type RoutingPluginOptions = {
   dataDirectory?: string;
