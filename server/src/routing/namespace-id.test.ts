@@ -1,5 +1,5 @@
 import { assert, test } from 'vitest';
-import { namespaceId } from './namespace-id.js';
+import { namespaceId } from './namespace-id.ts';
 
 test('namespaces shared GTFS IDs and their references by provider', () => {
   for (const field of ['stop_id', 'route_id', 'trip_id', 'service_id']) {

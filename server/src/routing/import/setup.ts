@@ -7,9 +7,9 @@ import { pipeline } from 'node:stream/promises';
 import Database from 'better-sqlite3';
 import unzipper from 'unzipper';
 import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
-import { namespaceId } from '../namespace-id.js';
-import { createGtfsParser } from '../gtfs-csv.js';
-import { resolveDataDirectory } from '../data-directory.js';
+import { namespaceId } from '../namespace-id.ts';
+import { createGtfsParser } from '../gtfs-csv.ts';
+import { resolveDataDirectory } from '../data-directory.ts';
 
 const logger = createRootLogger('transport-heat-map');
 

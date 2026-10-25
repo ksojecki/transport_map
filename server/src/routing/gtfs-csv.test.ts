@@ -1,6 +1,6 @@
 import { assert, test } from 'vitest';
 import { Readable } from 'node:stream';
-import { createGtfsParser } from './gtfs-csv.js';
+import { createGtfsParser } from './gtfs-csv.ts';
 
 test('accepts interior quotes while retaining quoted commas and newlines', async () => {
   let headers: string[] = [];

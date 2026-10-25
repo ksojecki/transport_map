@@ -3,8 +3,8 @@ import {
   CoverageResponseSchema,
   deriveCoverageAtJourneyLimit,
 } from '@ksojecki/transport-heat-map-shared';
-import { calculateCoverage } from './routing.js';
-import { baseRequest, fixture } from './test-fixtures.test-utils.js';
+import { calculateCoverage } from './routing.ts';
+import { baseRequest, fixture } from './test-fixtures.test-utils.ts';
 
 test('hides a nearby transfer destination reachable on foot from the first leg', () => {
   const { db, addProvider, addStop, addTrip } = fixture();

@@ -4,8 +4,8 @@ import {
   CoverageResponseSchema,
   deriveCoverageAtJourneyLimit,
 } from '@ksojecki/transport-heat-map-shared';
-import { calculateCoverage, getTravelAvailability } from './routing.js';
-import { baseRequest, fixture } from './test-fixtures.test-utils.js';
+import { calculateCoverage, getTravelAvailability } from './routing.ts';
+import { baseRequest, fixture } from './test-fixtures.test-utils.ts';
 
 test('uses weekday calendar, date additions/removals, and previous-day overnight service', () => {
   const { db, addProvider, addStop, addTrip } = fixture();
