@@ -10,7 +10,7 @@ export default defineConfig(({ command }) =>
     command,
     projectId: 'transport-heat-map',
     plugins: [react(), tailwindcss()],
-    projectRoot: 'projects/transport-heat-map',
+    projectRoot: 'apps/transport-heat-map',
     test: {
       globals: true,
       environment: 'jsdom',
