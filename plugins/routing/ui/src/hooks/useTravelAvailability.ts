@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { getAvailability, type TravelAvailability } from '../api';
 import type { TravelOptions } from './useTravelOptions';
 
@@ -6,32 +7,15 @@ export function useTravelAvailability(
   options: TravelOptions,
   setOption: <K extends keyof TravelOptions>(key: K, value: TravelOptions[K]) => void,
 ) {
-  const [result, setResult] = useState<{
-    includeRail: boolean;
-    availability?: TravelAvailability;
-    failed?: boolean;
-  } | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const value = await getAvailability(options.includeRail, controller.signal);
-        if (!controller.signal.aborted) {
-          setResult({ includeRail: options.includeRail, availability: value });
-        }
-      } catch {
-        if (!controller.signal.aborted) {
-          setResult({ includeRail: options.includeRail, failed: true });
-        }
-      }
-    })();
-    return () => controller.abort();
-  }, [options.includeRail]);
-
-  const availability =
-    result?.includeRail === options.includeRail ? (result.availability ?? null) : null;
-  const failed = result?.includeRail === options.includeRail && result.failed === true;
+  const query = useQuery({
+    queryKey: ['transport-heat-map', 'availability', options.includeRail],
+    queryFn: ({ signal }) => getAvailability(options.includeRail, signal),
+    // Imported feed coverage changes with the database refresh, not during normal page use.
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+  const availability: TravelAvailability | null = query.data ?? null;
+  const failed = query.isError;
 
   useEffect(() => {
     if (!availability?.start || !availability.end) {

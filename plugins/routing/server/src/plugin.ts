@@ -6,7 +6,6 @@ import {
   AddressSearchResponseSchema,
   AvailabilityResponseSchema,
   CoverageRequestSchema,
-  CoverageResponseSchema,
   ErrorResponseSchema,
   HealthResponseSchema,
 } from '@ksojecki/transport-heat-map-routing-shared';
@@ -158,6 +157,6 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
     if (!input.success) {
       return reply.code(400).send(ErrorResponseSchema.parse({ error: 'Invalid coverage request' }));
     }
-    return CoverageResponseSchema.parse(calculateCoverage(db, input.data));
+    return calculateCoverage(db, input.data);
   });
 };

@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
+import { CoverageResponseSchema } from '@ksojecki/transport-heat-map-routing-shared';
 import { baseRequest, fixture } from './test-fixtures.test-utils.js';
 import { routingPlugin } from './plugin.js';
 
@@ -109,6 +110,7 @@ describe('routingPlugin', () => {
         payload: baseRequest,
       });
       expect(coverage.statusCode).toBe(200);
+      expect(() => CoverageResponseSchema.parse(coverage.json())).not.toThrow();
       expect(coverage.json().destinations[0].stop.id).toBe('p:end');
       const cityCoverage = await app.inject({
         method: 'POST',

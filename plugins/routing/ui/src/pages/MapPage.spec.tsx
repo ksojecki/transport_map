@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { CoverageResponse } from '@ksojecki/transport-heat-map-routing-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '../api';
@@ -47,6 +48,7 @@ function coverageResponse(overrides: Partial<CoverageResponse> = {}): CoverageRe
     originWalk: { center: home, radiusMeters: 360 },
     originStops: [],
     destinations: [],
+    contourSources: [],
     contours: [],
     ...overrides,
   };
@@ -62,9 +64,11 @@ function renderPage(language = 'en') {
   });
 
   return render(
-    <I18nextProvider i18n={i18n}>
-      <MapPage />
-    </I18nextProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nextProvider i18n={i18n}>
+        <MapPage />
+      </I18nextProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -142,6 +146,11 @@ describe('MapPage', () => {
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1), {
       timeout: 3_000,
     });
+
+    await user.clear(screen.getByLabelText('Address in Tricity and surroundings'));
+    await user.type(screen.getByLabelText('Address in Tricity and surroundings'), 'Jana');
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
+    expect(suggestAddresses).toHaveBeenCalledTimes(1);
 
     await user.clear(screen.getByLabelText('Address in Tricity and surroundings'));
     await user.type(screen.getByLabelText('Address in Tricity and surroundings'), home.address);
@@ -271,6 +280,79 @@ describe('MapPage', () => {
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
     expect(calculateCoverage).toHaveBeenLastCalledWith(
       expect.objectContaining({ time: '08:35' }),
+      expect.any(AbortSignal),
+    );
+  });
+
+  it('reuses fresh coverage for an exact request after changing and restoring an option', async () => {
+    localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([home]));
+    renderPage();
+    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
+
+    const limit = screen.getByRole('slider', { name: /Maximum travel time/ });
+    fireEvent.change(limit, { target: { value: '30' } });
+    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled(),
+    );
+
+    fireEvent.change(screen.getByRole('slider', { name: /Maximum travel time/ }), {
+      target: { value: '20' },
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled(),
+    );
+    expect(calculateCoverage).toHaveBeenCalledTimes(2);
+  });
+
+  it('derives a lower journey limit from fresh coverage with the same other options', async () => {
+    localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([home]));
+    renderPage();
+    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(screen.getByRole('slider', { name: /Maximum travel time/ }), {
+      target: { value: '40' },
+    });
+    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled(),
+    );
+
+    fireEvent.change(screen.getByRole('slider', { name: /Maximum travel time/ }), {
+      target: { value: '10' },
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled(),
+    );
+    expect(calculateCoverage).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not present the previous coverage as current while new options debounce', async () => {
+    localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([home]));
+    calculateCoverage.mockResolvedValue(coverageResponse({ status: 'no_origin_stops' }));
+    renderPage();
+    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('No stops within walking time of the address.')).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('slider', { name: /Maximum travel time/ }), {
+      target: { value: '30' },
+    });
+    expect(screen.queryByText('No stops within walking time of the address.')).toBeNull();
+    expect(screen.getByRole('status', { name: 'Searching connections' })).toBeTruthy();
+  });
+
+  it('debounces rapid option changes into one request for the latest values', async () => {
+    localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([home]));
+    renderPage();
+    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
+
+    const limit = screen.getByRole('slider', { name: /Maximum travel time/ });
+    fireEvent.change(limit, { target: { value: '30' } });
+    fireEvent.change(limit, { target: { value: '40' } });
+
+    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
+    expect(calculateCoverage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ journeyLimit: 40 }),
       expect.any(AbortSignal),
     );
   });

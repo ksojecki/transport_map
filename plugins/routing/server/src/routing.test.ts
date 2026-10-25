@@ -1,5 +1,9 @@
 // oxlint-disable max-lines -- Routing scenarios share the in-memory GTFS fixture.
 import { assert, test } from 'vitest';
+import {
+  CoverageResponseSchema,
+  deriveCoverageAtJourneyLimit,
+} from '@ksojecki/transport-heat-map-routing-shared';
 import { calculateCoverage, getTravelAvailability } from './routing.js';
 import { baseRequest, fixture } from './test-fixtures.test-utils.js';
 
@@ -248,6 +252,12 @@ test('selects the faster transfer, respects includeTransfers and journey, walk, 
     }).destinations.find((item) => item.stop.id === 'p:dest');
     assert.equal(directOnly?.journey.kind, 'direct');
     const capped = calculateCoverage(db, { ...baseRequest, journeyLimit: 10 });
+    const derived = deriveCoverageAtJourneyLimit(
+      CoverageResponseSchema.parse(calculateCoverage(db, { ...baseRequest, journeyLimit: 30 })),
+      10,
+      baseRequest.walkMinutes,
+    );
+    assert.deepEqual(derived, capped);
     assert.equal(
       capped.destinations.some((item) => item.stop.id === 'p:dest'),
       false,

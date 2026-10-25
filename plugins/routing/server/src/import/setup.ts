@@ -261,9 +261,6 @@ export async function main(
     db.exec('CREATE INDEX stop_times_stop_idx ON stop_times(provider, stop_id)');
     db.exec('CREATE INDEX calendar_dates_date_idx ON calendar_dates(provider, date)');
     db.exec('CREATE INDEX calendar_range_idx ON calendar(provider, start_date, end_date)');
-    db.exec(
-      'CREATE INDEX stop_times_trip_sequence_idx ON stop_times(provider, trip_id, stop_sequence)',
-    );
     db.exec('CREATE INDEX trips_service_idx ON trips(provider, service_id)');
     db.exec('CREATE INDEX stops_coordinates_idx ON stops(provider, stop_lat, stop_lon)');
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { buildContours } from './contours.js';
 
 const isRealDate = (value: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -84,10 +85,70 @@ export const CoverageResponseSchema = z.object({
       transferStops: z.array(StopSchema),
     }),
   ),
+  contourSources: z.array(z.object({ point: CoordinateSchema, minutes: z.number() })),
   contours: z.array(z.object({ minutes: z.number(), lines: z.array(z.array(CoordinateSchema)) })),
 });
 
 export type CoverageResponse = z.infer<typeof CoverageResponseSchema>;
+
+export function deriveCoverageAtJourneyLimit(
+  response: CoverageResponse,
+  journeyLimit: number,
+  walkMinutes: number,
+): CoverageResponse {
+  const maximumSeconds = journeyLimit * 60;
+  const destinations = response.destinations
+    .filter(({ journey }) => journey.durationSeconds <= maximumSeconds)
+    .map((destination) => ({
+      ...destination,
+      circle: {
+        radiusMeters: Math.min(
+          walkMinutes * 60,
+          Math.max(0, maximumSeconds - destination.journey.durationSeconds) * 1.2,
+        ),
+      },
+    }));
+  const originStops = response.originStops.filter(
+    ({ walkSeconds }) => walkSeconds <= maximumSeconds,
+  );
+  const contourSources = response.contourSources.filter(
+    ({ minutes }) => minutes * 60 <= maximumSeconds,
+  );
+  const selected = contourSources.length > 0;
+  const origins = selected
+    ? [{ point: response.originWalk.center, minutes: 0 }, ...contourSources]
+    : [];
+  const visibleDirect = destinations.filter(({ journey }) => journey.kind === 'direct').length;
+  const visibleTransfers = destinations.length - visibleDirect;
+  return {
+    ...response,
+    status:
+      response.status === 'outside_coverage' || response.status === 'no_active_service'
+        ? response.status
+        : originStops.length === 0
+          ? 'no_origin_stops'
+          : 'ok',
+    counts: { direct: visibleDirect, transfers: visibleTransfers, origins: originStops.length },
+    originWalk: {
+      ...response.originWalk,
+      radiusMeters: walkMinutes * 60,
+    },
+    originStops,
+    destinations,
+    contourSources,
+    contours: buildContours(
+      origins.map(({ point, minutes }) => ({
+        point,
+        minutes,
+        radiusMeters:
+          minutes === 0 && point === response.originWalk.center
+            ? walkMinutes * 60 * 1.2
+            : Math.min(walkMinutes * 60, Math.max(0, maximumSeconds - minutes * 60) * 1.2),
+      })),
+      journeyLimit,
+    ),
+  };
+}
 
 export const AvailabilityResponseSchema = z.object({
   start: z.string().nullable(),

@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CoverageRequestSchema,
+  deriveCoverageAtJourneyLimit,
   type CoverageRequest,
   type CoverageResponse,
 } from '@ksojecki/transport-heat-map-routing-shared';
@@ -39,58 +41,87 @@ function prepareRequest(point: AddressPoint | null, options: TravelOptions): Pre
     : { state: { phase: 'invalid' } };
 }
 
-async function fetchState(
-  request: CoverageRequest,
-  origin: AddressPoint,
-  signal: AbortSignal,
-): Promise<CoverageState> {
-  try {
-    const data = await calculateCoverage(request, signal);
-    return { phase: 'ready', data, includeTransfers: request.includeTransfers, origin };
-  } catch (error) {
-    return { phase: 'error', error };
+function getCoverageState(
+  point: AddressPoint | null,
+  prepared: Prepared,
+  settled: Prepared | null,
+  query: ReturnType<typeof useCoverageQuery>,
+): CoverageState {
+  if (!point || !settled) {
+    return { phase: 'idle' };
   }
+  if ('state' in settled) {
+    return settled.state;
+  }
+  if (prepared !== settled) {
+    return { phase: 'loading' };
+  }
+  if (query.isPending || query.isFetching) {
+    return { phase: 'loading' };
+  }
+  if (query.isError) {
+    return { phase: 'error', error: query.error };
+  }
+  return {
+    phase: 'ready',
+    data: query.data,
+    includeTransfers: settled.request.includeTransfers,
+    origin: settled.origin,
+  };
 }
 
-/**
- * Calculates coverage for the address and options. Changes trigger a debounced
- * recalculation; superseded requests are aborted and their results ignored.
- */
+function useCoverageQuery(request: CoverageRequest | null) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: ['transport-heat-map', 'coverage', request],
+    queryFn: ({ signal }) => {
+      const cached = queryClient
+        .getQueriesData<CoverageResponse>({ queryKey: ['transport-heat-map', 'coverage'] })
+        .flatMap(([key, data]) => {
+          const candidate = key[2] as CoverageRequest | undefined;
+          const updatedAt = queryClient.getQueryState(key)?.dataUpdatedAt ?? 0;
+          return data &&
+            candidate &&
+            Date.now() - updatedAt < 2 * 60 * 1000 &&
+            candidate.journeyLimit > request!.journeyLimit &&
+            Object.keys(request!).every(
+              (field) =>
+                field === 'journeyLimit' ||
+                candidate[field as keyof CoverageRequest] ===
+                  request![field as keyof CoverageRequest],
+            )
+            ? [{ candidate, data }]
+            : [];
+        })[0];
+      return cached
+        ? deriveCoverageAtJourneyLimit(cached.data, request!.journeyLimit, request!.walkMinutes)
+        : calculateCoverage(request!, signal);
+    },
+    enabled: request !== null,
+    staleTime: 2 * 60 * 1000,
+    retry: false,
+  });
+}
+
+/** Calculates coverage after the form values have settled for 300 ms. */
 export function useCoverage(point: AddressPoint | null, options: TravelOptions) {
-  const [state, setState] = useState<CoverageState>({ phase: 'idle' });
-  const controller = useRef<AbortController | undefined>(undefined);
-
-  const calculate = useCallback(async () => {
-    controller.current?.abort();
-    const prepared = prepareRequest(point, options);
-    if ('state' in prepared) {
-      setState(prepared.state);
-      return;
-    }
-
-    const current = new AbortController();
-    controller.current = current;
-    setState({ phase: 'loading' });
-    const next = await fetchState(prepared.request, prepared.origin, current.signal);
-    if (!current.signal.aborted) {
-      setState(next);
-    }
-  }, [options, point]);
+  const prepared = useMemo(() => prepareRequest(point, options), [options, point]);
+  const [settled, setSettled] = useState<Prepared | null>(null);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!point) {
+      void queryClient.cancelQueries({ queryKey: ['transport-heat-map', 'coverage'] });
       return undefined;
     }
-
-    const timer = setTimeout(() => void calculate(), CALCULATION_DELAY_MS);
+    const timer = setTimeout(() => setSettled(prepared), CALCULATION_DELAY_MS);
     return () => {
       clearTimeout(timer);
-      controller.current?.abort();
+      void queryClient.cancelQueries({ queryKey: ['transport-heat-map', 'coverage'] });
     };
-  }, [calculate, point]);
+  }, [point, prepared, queryClient]);
 
-  return {
-    calculate,
-    state: !point && state.phase === 'loading' ? { phase: 'idle' as const } : state,
-  };
+  const request = settled && 'request' in settled ? settled.request : null;
+  const query = useCoverageQuery(request);
+  return { state: getCoverageState(point, prepared, settled, query) };
 }
