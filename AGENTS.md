@@ -7,5 +7,5 @@
 - Web dev port: `4500` (proxies `/api` to `3300`)
 - Chrome debug port: `9555`
 - The web app is a client-only SPA with no SSR. The server hosts `web/dist/client`.
-- Data (SQLite databases, downloaded timetable feeds, `*.zip` archives) lives in the untracked `projects/transport-heat-map/data/`. Never commit it.
-- Port defaults are registered in `libs/shared/src/lib/workspaceConfig.ts`; override them in `projects/transport-heat-map/.env.local`.
+- Data (SQLite databases, downloaded timetable feeds, `*.zip` archives) lives in the untracked `apps/transport-heat-map/data/`. Never commit it.
+- Port defaults are registered in `libs/shared/src/lib/workspaceConfig.ts`; override them in `apps/transport-heat-map/.env.local`.
