@@ -25,6 +25,7 @@
     "@ksojecki/platform-ui": "workspace:*",
     "@ksojecki/platform-web-platform": "workspace:*",
     "@ksojecki/transport-heat-map-routing-shared": "workspace:*",
+    "@tanstack/react-query": "5.104.5",
     "cally": "0.9.2",
     "leaflet": "1.9.4",
     "react-i18next": "^17.0.16",

@@ -1,6 +1,6 @@
 // oxlint-disable max-depth, max-lines, max-lines-per-function, max-statements, complexity -- Keep the behavior-sensitive routing port intact.
 import type Database from 'better-sqlite3';
-import { buildContours, type Point } from './contours.js';
+import { buildContours, type Point } from '@ksojecki/transport-heat-map-routing-shared';
 
 const WALKING_SPEED = 1.2;
 const TRANSFER_WALK_SECONDS = 120;
@@ -75,6 +75,10 @@ const formatServiceDate = (value: string | null) =>
 const availabilityCache = new WeakMap<
   Database.Database,
   Map<boolean, { start: string | null; end: string | null }>
+>();
+const coverageBoundsCache = new WeakMap<
+  Database.Database,
+  Map<boolean, Array<{ provider: string; start: string | null; end: string | null }>>
 >();
 const nonRailRouteFilter =
   '(r.route_type IS NULL OR (CAST(r.route_type AS INTEGER) NOT IN (1,2) AND CAST(r.route_type AS INTEGER) NOT BETWEEN 100 AND 199 AND CAST(r.route_type AS INTEGER) NOT BETWEEN 400 AND 499))';
@@ -191,7 +195,8 @@ function timetable(db: Database.Database, date: string, includeRail: boolean) {
     servicesByProvider.set(provider, services);
   }
   const rowsByStop = new Map<string, StopTime[]>(),
-    byTrip = new Map<string, StopTime[]>();
+    byTrip = new Map<string, StopTime[]>(),
+    stops = new Map<string, Stop>();
   for (const provider of providers) {
     const services = servicesByProvider.get(provider)!;
     if (services.size === 0) {
@@ -233,13 +238,17 @@ function timetable(db: Database.Database, date: string, includeRail: boolean) {
         continue;
       }
       const offsets = services.get(row.service_id)!;
-      const stop: Stop = {
-        id: row.stop_id,
-        provider,
-        name: row.stop_name || row.stop_id,
-        latitude,
-        longitude,
-      };
+      const stopLookupKey = stopKey(provider, row.stop_id),
+        stop =
+          stops.get(stopLookupKey) ??
+          ({
+            id: row.stop_id,
+            provider,
+            name: row.stop_name || row.stop_id,
+            latitude,
+            longitude,
+          } satisfies Stop);
+      stops.set(stopLookupKey, stop);
       for (const offset of offsets) {
         const key = `${provider}|${row.trip_id}|${offset}`;
         const rows = grouped.get(key) ?? [];
@@ -329,12 +338,13 @@ export function calculateCoverage(
   },
 ) {
   const includeRail = input.includeRail ?? true;
-  const routeFilter = includeRail ? '1=1' : nonRailRouteFilter;
-  const providers = (
-    db.prepare('SELECT provider FROM feeds').all() as Array<{ provider: string }>
-  ).map((row) => row.provider);
-  const coverage = providers
-    .map((provider) => {
+  let bounds = coverageBoundsCache.get(db)?.get(includeRail);
+  if (!bounds) {
+    const routeFilter = includeRail ? '1=1' : nonRailRouteFilter;
+    const providers = (
+      db.prepare('SELECT provider FROM feeds').all() as Array<{ provider: string }>
+    ).map((row) => row.provider);
+    bounds = providers.map((provider) => {
       const row = db
         .prepare(
           `SELECT MIN(c.start_date) AS start, MAX(c.end_date) AS end FROM calendar c WHERE provider=? AND EXISTS (SELECT 1 FROM trips t JOIN routes r ON r.provider=t.provider AND r.route_id=t.route_id WHERE t.provider=c.provider AND t.service_id=c.service_id AND ${routeFilter})`,
@@ -351,19 +361,27 @@ export function calculateCoverage(
       const ends = [row.end, exceptions.end].filter((value): value is string => Boolean(value));
       const start = starts.length > 0 ? starts.toSorted()[0] : null,
         end = ends.length > 0 ? ends.toSorted().at(-1)! : null;
-      return {
-        provider,
-        start: start?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') ?? null,
-        end: end?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') ?? null,
-        status:
-          start &&
-          end &&
-          input.date.replaceAll('-', '') >= start &&
-          input.date.replaceAll('-', '') <= end
-            ? 'covered'
-            : 'outside_coverage',
-      };
-    })
+      return { provider, start, end };
+    });
+    const byRail =
+      coverageBoundsCache.get(db) ??
+      new Map<boolean, Array<{ provider: string; start: string | null; end: string | null }>>();
+    byRail.set(includeRail, bounds);
+    coverageBoundsCache.set(db, byRail);
+  }
+  const coverage = bounds
+    .map(({ provider, start, end }) => ({
+      provider,
+      start: start?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') ?? null,
+      end: end?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') ?? null,
+      status:
+        start &&
+        end &&
+        input.date.replaceAll('-', '') >= start &&
+        input.date.replaceAll('-', '') <= end
+          ? 'covered'
+          : 'outside_coverage',
+    }))
     .filter((item) => item.start && item.end);
   const covered = coverage.some((item) => item.status === 'covered');
   const snapshot = covered
@@ -643,13 +661,19 @@ export function calculateCoverage(
     selected.length > 0
       ? [{ point: origin, minutes: 0, radiusMeters: maxWalk * WALKING_SPEED }]
       : [];
+  const contourSources = selected.map((item) => ({
+    point: { latitude: item.stop.latitude, longitude: item.stop.longitude },
+    minutes: item.journey.durationSeconds / 60,
+  }));
   const contours = buildContours(
     [
       ...homeWalk,
-      ...selected.map((item) => ({
-        point: item.stop,
-        minutes: item.journey.durationSeconds / 60,
-        radiusMeters: item.circle.radiusMeters,
+      ...contourSources.map((source) => ({
+        ...source,
+        radiusMeters: Math.min(
+          maxWalk,
+          Math.max(0, input.journeyLimit * 60 - source.minutes * 60) * WALKING_SPEED,
+        ),
       })),
     ],
     input.journeyLimit,
@@ -683,6 +707,7 @@ export function calculateCoverage(
     originWalk: { center: origin, radiusMeters: maxWalk },
     originStops: origins.map(({ stop, walkSeconds }) => ({ ...stop, walkSeconds })),
     destinations: visible,
+    contourSources,
     contours,
   };
 }

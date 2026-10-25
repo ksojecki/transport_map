@@ -1,4 +1,8 @@
 import { assert, test } from 'vitest';
+import {
+  CoverageResponseSchema,
+  deriveCoverageAtJourneyLimit,
+} from '@ksojecki/transport-heat-map-routing-shared';
 import { calculateCoverage } from './routing.js';
 import { baseRequest, fixture } from './test-fixtures.test-utils.js';
 
@@ -28,6 +32,15 @@ test('hides a nearby transfer destination reachable on foot from the first leg',
     assert.equal(
       hidden.destinations.some((item) => item.stop.id === 'p:far'),
       true,
+    );
+    assert.ok(
+      hidden.contourSources.some(
+        ({ point }) => point.latitude === 54.3503 && point.longitude === 18.652,
+      ),
+    );
+    assert.deepEqual(
+      deriveCoverageAtJourneyLimit(CoverageResponseSchema.parse(hidden), 10, request.walkMinutes),
+      calculateCoverage(db, { ...request, journeyLimit: 10 }),
     );
 
     const baseline = fixture();
