@@ -1,6 +1,5 @@
 {
   "extends": ["//"],
-  "tags": ["app-server", "project-transport-heat-map"],
   "tasks": {
     "build": {
       "outputs": ["dist/**"]
