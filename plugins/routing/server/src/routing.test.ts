@@ -315,6 +315,82 @@ test('keeps timetable caches isolated between SQLite databases', () => {
   }
 });
 
+test('rebuilds windowed timetables for overnight rides and cross-provider paths', () => {
+  const { db, addProvider, addStop, addTrip } = fixture();
+  try {
+    addProvider('alpha');
+    addProvider('beta');
+    addProvider('night', 'night:sunday', '0000001');
+    addStop('alpha', 'alpha:start', 54.35, 18.65);
+    addStop('alpha', 'alpha:shared', 54.35, 18.651);
+    addStop('beta', 'beta:shared', 54.35, 18.6511);
+    addStop('beta', 'beta:end', 54.35, 18.652);
+    addStop('night', 'night:start', 54.35, 18.65);
+    addStop('night', 'night:end', 54.351, 18.65);
+    addTrip('alpha', 'alpha:one', 'alpha:weekday', [
+      ['alpha:start', '08:02:00', '08:02:00'],
+      ['alpha:shared', '08:05:00', '08:05:00'],
+    ]);
+    addTrip('beta', 'beta:two', 'beta:weekday', [
+      ['beta:shared', '08:06:00', '08:06:00'],
+      ['beta:end', '08:10:00', '08:10:00'],
+    ]);
+    addTrip('night', 'night:trip', 'night:sunday', [
+      ['night:start', '24:05:00', '24:05:00'],
+      ['night:end', '24:15:00', '24:15:00'],
+    ]);
+
+    const shortWindow = calculateCoverage(db, { ...baseRequest, journeyLimit: 4 });
+    assert.equal(
+      shortWindow.destinations.some((item) => item.stop.id === 'beta:end'),
+      false,
+    );
+    const transfer = calculateCoverage(db, baseRequest).destinations.find(
+      (item) => item.stop.id === 'beta:end',
+    );
+    assert.ok(transfer);
+    assert.equal(transfer.journey.kind, 'transfer');
+    assert.deepEqual(transfer.path.map((segment) => segment.provider).filter(Boolean), [
+      'alpha',
+      'beta',
+    ]);
+
+    const overnight = calculateCoverage(db, { ...baseRequest, time: '00:00' });
+    const nightEnd = overnight.destinations.find((item) => item.stop.id === 'night:end');
+    assert.ok(nightEnd);
+    assert.deepEqual(
+      nightEnd.path.map((segment) => [segment.fromStopId, segment.toStopId]),
+      [['night:start', 'night:end']],
+    );
+  } finally {
+    db.close();
+  }
+});
+
+test('keeps active out-of-window stops in origin counts', () => {
+  const { db, addProvider, addStop, addTrip } = fixture();
+  try {
+    addProvider('p');
+    addStop('p', 'p:origin', baseRequest.latitude, baseRequest.longitude);
+    addStop('p', 'p:end', 54.351, 18.65);
+    addTrip('p', 'p:later', 'p:weekday', [
+      ['p:origin', '09:00:00', '09:00:00'],
+      ['p:end', '09:10:00', '09:10:00'],
+    ]);
+
+    const result = calculateCoverage(db, baseRequest);
+    assert.equal(result.status, 'ok');
+    assert.equal(result.counts.origins, 1);
+    assert.deepEqual(
+      result.originStops.map((stop) => stop.id),
+      ['p:origin'],
+    );
+    assert.equal(result.destinations.length, 0);
+  } finally {
+    db.close();
+  }
+});
+
 test('includes the walk from the origin in the isochrones', () => {
   const { db, addProvider, addStop, addTrip } = fixture();
   try {

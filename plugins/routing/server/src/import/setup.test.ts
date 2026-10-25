@@ -30,14 +30,17 @@ test('imports the common date window and preserves the previous database on expi
       }
       await add(
         'trips',
-        'route_id,service_id,trip_id\nroute,live,live-trip\nroute,old,old-trip\nroute,night,night-trip\n',
+        `route_id,service_id,trip_id\nroute,live,live-trip\nroute,old,old-trip\nroute,night,night-trip\n${provider === 'polregio' ? 'route,live,mixed-trip\nroute,live,mixed-trip:local-2\n' : ''}`,
       );
       await add(
         'stop_times',
-        'trip_id,arrival_time,departure_time,stop_id,stop_sequence\nlive-trip,08:00:00,08:00:00,used,1\nold-trip,08:00:00,08:00:00,unused,1\nnight-trip,24:05:00,24:05:00,used,1\n',
+        `trip_id,arrival_time,departure_time,stop_id,stop_sequence\nlive-trip,08:00:00,08:00:00,used,1\nold-trip,08:00:00,08:00:00,unused,1\nnight-trip,24:05:00,24:05:00,used,1\n${provider === 'polregio' ? 'mixed-trip,09:00:00,09:00:00,local-a,1\nmixed-trip,09:30:00,09:30:00,far,2\nmixed-trip,10:00:00,10:00:00,local-b,3\nmixed-trip,10:30:00,10:30:00,local-c,4\nmixed-trip:local-2,11:00:00,11:00:00,local-a,1\n' : ''}`,
       );
       await add('routes', 'route_id,route_type\nroute,3\nunused-route,3\n');
-      await add('stops', 'stop_id,stop_lat,stop_lon\nused,54.35,18.65\nunused,54.36,18.66\n');
+      await add(
+        'stops',
+        `stop_id,stop_lat,stop_lon\nused,54.35,18.65\nunused,54.36,18.66\n${provider === 'polregio' ? 'local-a,54.35,18.65\nfar,56,18\nlocal-b,54.36,18.66\nlocal-c,54.37,18.67\n' : ''}`,
+      );
       files.set(provider, sources);
     }
     const options = {
@@ -59,21 +62,50 @@ test('imports the common date window and preserves the previous database on expi
             count: number;
           }
         ).count,
-      ).toBe(8);
+      ).toBe(11);
       expect(
         (
           db.prepare('SELECT COUNT(*) AS count FROM stop_times').get() as {
             count: number;
           }
         ).count,
-      ).toBe(8);
+      ).toBe(12);
       expect(
         (
           db.prepare('SELECT COUNT(*) AS count FROM stops').get() as {
             count: number;
           }
         ).count,
-      ).toBe(4);
+      ).toBe(7);
+      expect(
+        db
+          .prepare(
+            `SELECT t.trip_id, GROUP_CONCAT(s.stop_id, ',') AS stops
+             FROM stop_times s JOIN trips t ON t.provider=s.provider AND t.trip_id=s.trip_id
+            WHERE s.provider='polregio' AND t.trip_id LIKE '%mixed-trip%'
+             GROUP BY t.trip_id ORDER BY t.trip_id`,
+          )
+          .all(),
+      ).toEqual([
+        { trip_id: 'polregio:["mixed-trip",1]', stops: 'polregio:local-a' },
+        {
+          trip_id: 'polregio:["mixed-trip",2]',
+          stops: 'polregio:local-b,polregio:local-c',
+        },
+        {
+          trip_id: 'polregio:["mixed-trip:local-2",1]',
+          stops: 'polregio:local-a',
+        },
+      ]);
+      expect(
+        (
+          db
+            .prepare(
+              "SELECT COUNT(*) AS count FROM trips WHERE provider='gdansk' AND trip_id LIKE '%live-trip'",
+            )
+            .get() as { count: number }
+        ).count,
+      ).toBe(1);
       expect(
         (
           db
@@ -113,7 +145,7 @@ test('imports the common date window and preserves the previous database on expi
             count: number;
           }
         ).count,
-      ).toBe(8);
+      ).toBe(11);
     } finally {
       preserved.close();
     }
