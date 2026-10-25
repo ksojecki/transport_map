@@ -89,7 +89,6 @@
 
 @source '../../../../libs/ui/src/**/*.{ts,tsx}';
 @source '../../../../libs/web-platform/src/**/*.{ts,tsx}';
-@source '../../plugins/*/ui/src/**/*.{ts,tsx}';
 
 @font-face {
   font-family: 'Karla';
