@@ -25,6 +25,7 @@
     "setup": "pnpm --filter=@ksojecki/transport-heat-map-routing-shared build && pnpm run build && node dist/import/setup.js"
   },
   "dependencies": {
+    "@ksojecki/platform-server-platform": "workspace:*",
     "@ksojecki/transport-heat-map-routing-shared": "workspace:*",
     "better-sqlite3": "13.0.3",
     "csv-parse": "7.0.3",

@@ -1,4 +1,4 @@
-// oxlint-disable max-depth, max-lines, max-lines-per-function, max-statements, complexity, no-await-in-loop, no-console -- Sequential staging, publishing, and rollback are importer guarantees.
+// oxlint-disable max-depth, max-lines, max-lines-per-function, max-statements, complexity, no-await-in-loop -- Sequential staging, publishing, and rollback are importer guarantees.
 import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
@@ -6,9 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream/promises';
 import Database from 'better-sqlite3';
 import unzipper from 'unzipper';
+import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
 import { namespaceId } from '../namespace-id.js';
 import { createGtfsParser } from '../gtfs-csv.js';
 import { resolveDataDirectory } from '../data-directory.js';
+
+const logger = createRootLogger('transport-heat-map');
 
 const feeds = [
   {
@@ -580,7 +583,7 @@ export async function main(
     db.close();
     await publish(stage, target);
     await rm(join(dataDir, 'gtfs'), { recursive: true, force: true });
-    console.log(`Imported ${feeds.length} GTFS feeds into ${target}`);
+    logger.info(`Imported ${feeds.length} GTFS feeds into ${target}`);
   } finally {
     if (db.open) {
       db.close();
@@ -591,7 +594,7 @@ export async function main(
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   main().catch((error: unknown) => {
-    console.error(error instanceof Error ? error.message : error);
+    logger.error({ err: error }, 'GTFS import failed');
     process.exitCode = 1;
   });
 }
