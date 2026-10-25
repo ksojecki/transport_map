@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fastify/static": "10.1.6",
+    "@ksojecki/platform-server-platform": "workspace:*",
     "@ksojecki/transport-heat-map-routing-server": "workspace:*",
     "fastify": "5.12.5"
   },
