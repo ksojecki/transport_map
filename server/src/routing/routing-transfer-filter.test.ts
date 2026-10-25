@@ -2,7 +2,7 @@ import { assert, test } from 'vitest';
 import {
   CoverageResponseSchema,
   deriveCoverageAtJourneyLimit,
-} from '@ksojecki/transport-heat-map-routing-shared';
+} from '@ksojecki/transport-heat-map-shared';
 import { calculateCoverage } from './routing.js';
 import { baseRequest, fixture } from './test-fixtures.test-utils.js';
 

@@ -2,7 +2,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MapContainer, TileLayer, useMap } from 'react-leaflet';
-import type { CoverageResponse } from '@ksojecki/transport-heat-map-routing-shared';
+import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import type { AddressPoint } from '../api';
 import { ROUTING_NS } from '../i18n';
 import {

@@ -5,7 +5,7 @@ import {
   deriveCoverageAtJourneyLimit,
   type CoverageRequest,
   type CoverageResponse,
-} from '@ksojecki/transport-heat-map-routing-shared';
+} from '@ksojecki/transport-heat-map-shared';
 import { calculateCoverage, type AddressPoint } from '../api';
 import type { TravelOptions } from './useTravelOptions';
 

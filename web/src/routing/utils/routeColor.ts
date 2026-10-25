@@ -1,4 +1,4 @@
-import type { CoverageResponse } from '@ksojecki/transport-heat-map-routing-shared';
+import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 
 const UNKNOWN_ROUTE_COLOR = '#6b7280';
 

@@ -8,7 +8,7 @@ import {
   CoverageRequestSchema,
   ErrorResponseSchema,
   HealthResponseSchema,
-} from '@ksojecki/transport-heat-map-routing-shared';
+} from '@ksojecki/transport-heat-map-shared';
 import { calculateCoverage, getTravelAvailability } from './routing.js';
 import { rankExplicitLocality } from './geocoding.js';
 import { resolveDataDirectory } from './data-directory.js';
