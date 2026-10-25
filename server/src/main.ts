@@ -7,7 +7,7 @@ import { createRootLogger, shutdownLogger } from '@ksojecki/platform-server-plat
 
 export const serverProject = projectConfig.projectId;
 
-const app = Fastify({ logger: createRootLogger(projectConfig.projectId) });
+const app = Fastify({ loggerInstance: createRootLogger(projectConfig.projectId) });
 const webDirectory = resolve(process.env.TRANSPORT_HEAT_MAP_WEB_DIR ?? projectConfig.webDirectory);
 
 await app.register(routingPlugin);
