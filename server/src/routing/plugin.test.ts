@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CoverageResponseSchema } from '@ksojecki/transport-heat-map-routing-shared';
+import { CoverageResponseSchema } from '@ksojecki/transport-heat-map-shared';
 import { baseRequest, fixture } from './test-fixtures.test-utils.js';
 import { routingPlugin } from './plugin.js';
 

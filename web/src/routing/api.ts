@@ -6,7 +6,7 @@ import {
   type AddressSearchResponse,
   type CoverageRequest,
   type CoverageResponse,
-} from '@ksojecki/transport-heat-map-routing-shared';
+} from '@ksojecki/transport-heat-map-shared';
 
 export type AddressPoint = AddressSearchResponse['results'][number];
 export type TravelAvailability = Awaited<ReturnType<typeof getAvailability>>;

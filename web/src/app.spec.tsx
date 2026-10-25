@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import type * as RoutingUi from '@ksojecki/transport-heat-map-routing-ui';
+import type * as RoutingUi from './routing';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveInitialLocale } from '@ksojecki/platform-web-platform';
 import { projectConfig } from './projectConfig';
 
-vi.mock('@ksojecki/transport-heat-map-routing-ui', async (importOriginal) => ({
+vi.mock('./routing', async (importOriginal) => ({
   ...(await importOriginal<typeof RoutingUi>()),
   MapPage: () => <div data-testid="map-page" />,
 }));

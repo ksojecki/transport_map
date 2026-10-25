@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import { initPlatformI18n, resolveInitialLocale } from '@ksojecki/platform-web-platform';
-import { routingResources } from '@ksojecki/transport-heat-map-routing-ui';
+import { routingResources } from '../routing';
 import { projectConfig } from '../projectConfig';
 import { pagesResources } from './pages';
 

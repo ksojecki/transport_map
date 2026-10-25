@@ -1,5 +1,5 @@
 import L from 'leaflet';
-import type { CoverageResponse } from '@ksojecki/transport-heat-map-routing-shared';
+import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import { journeyColor } from './journey';
 import { shrinkWhenZoomedOut } from './zoomScaling';
 import { arrivalColor, getStopColors, routeColor, STOP_MARKER_MIN_ZOOM } from './routeColor';

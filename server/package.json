@@ -7,17 +7,23 @@
     "build": "tsc -p tsconfig.app.json",
     "dev": "node --watch --experimental-strip-types src/main.ts",
     "start": "node dist/main.js",
-    "setup": "pnpm --filter=@ksojecki/transport-heat-map-routing-server setup",
+    "setup": "pnpm --filter=@ksojecki/transport-heat-map-shared build && pnpm run build && node dist/routing/import/setup.js",
+    "setup:ensure": "node dist/routing/import/ensure-data.js",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json",
     "test": "vitest run --config vitest.config.mts"
   },
   "dependencies": {
     "@fastify/static": "10.1.6",
     "@ksojecki/platform-server-platform": "workspace:*",
-    "@ksojecki/transport-heat-map-routing-server": "workspace:*",
-    "fastify": "5.12.5"
+    "@ksojecki/transport-heat-map-shared": "workspace:*",
+    "better-sqlite3": "13.0.3",
+    "csv-parse": "7.0.3",
+    "fastify": "5.12.5",
+    "unzipper": "0.12.5"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "@types/unzipper": "0.10.11",
     "vitest": "5.0.4"
   }
 }

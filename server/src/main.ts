@@ -2,7 +2,7 @@ import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { resolve } from 'node:path';
 import { projectConfig } from './projectConfig.ts';
-import { routingPlugin } from '@ksojecki/transport-heat-map-routing-server';
+import { routingPlugin } from './routing/index.ts';
 import { createRootLogger, shutdownLogger } from '@ksojecki/platform-server-platform/logger';
 
 export const serverProject = projectConfig.projectId;

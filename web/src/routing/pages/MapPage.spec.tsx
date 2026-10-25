@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { CoverageResponse } from '@ksojecki/transport-heat-map-routing-shared';
+import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '../api';
 import { ROUTING_NS, routingResources } from '../i18n';

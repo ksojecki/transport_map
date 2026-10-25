@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Route, Routes } from 'react-router';
 import { Link, PageHeader } from '@ksojecki/platform-ui';
-import { MapPage } from '@ksojecki/transport-heat-map-routing-ui';
+import { MapPage } from './routing';
 import { AppLayout } from './layout/AppLayout';
 import { LandingPage } from './layout/LandingPage';
 import { SourcesPage } from './layout/SourcesPage';

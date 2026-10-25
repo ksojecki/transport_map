@@ -1,6 +1,6 @@
 // oxlint-disable max-depth, max-lines, max-lines-per-function, max-statements, complexity -- Keep the behavior-sensitive routing port intact.
 import type Database from 'better-sqlite3';
-import { buildContours, type Point } from '@ksojecki/transport-heat-map-routing-shared';
+import { buildContours, type Point } from '@ksojecki/transport-heat-map-shared';
 
 const WALKING_SPEED = 1.2;
 const TRANSFER_WALK_SECONDS = 120;
