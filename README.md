@@ -6,7 +6,8 @@ A public-transport heat map: a Leaflet map of travel times computed from timetab
 
 - Server: [`server`](./server) - Fastify application
 - Web: [`web`](./web) - client-only React and Vite SPA
-- Routing feature: [`plugins/routing/shared`](./plugins/routing/shared), [`server`](./plugins/routing/server), [`ui`](./plugins/routing/ui)
+- Shared contracts: [`shared`](./shared)
+- Routing feature: [`server/src/routing`](./server/src/routing) and [`web/src/routing`](./web/src/routing)
 - Agent instructions: [`AGENTS.md`](./AGENTS.md)
 
 The layout follows the [project structure plan](../../docs/architecture/project-structure-plan.md). Use the root [`README.md`](../../README.md) and [`AGENTS.md`](../../AGENTS.md) for shared workspace rules.
