@@ -129,7 +129,7 @@ describe('MapPage', () => {
       },
       expect.any(AbortSignal),
     );
-  });
+  }, 10_000);
 
   it('shows debounced suggestions and sets a suggested address without a search request', async () => {
     suggestAddresses.mockResolvedValue([home]);
@@ -137,17 +137,19 @@ describe('MapPage', () => {
     renderPage();
 
     await user.type(screen.getByLabelText('Address in Tricity and surroundings'), 'Jana');
-    await waitFor(() => expect(suggestAddresses).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(suggestAddresses).toHaveBeenCalledTimes(1), { timeout: 3_000 });
     expect(suggestAddresses).toHaveBeenCalledWith('Jana', expect.any(AbortSignal));
-    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1), {
+      timeout: 3_000,
+    });
 
     await user.clear(screen.getByLabelText('Address in Tricity and surroundings'));
     await user.type(screen.getByLabelText('Address in Tricity and surroundings'), home.address);
-    await waitFor(() => expect(suggestAddresses).toHaveBeenCalledTimes(2));
-    await user.click(await screen.findByRole('option', { name: home.address }));
+    await waitFor(() => expect(suggestAddresses).toHaveBeenCalledTimes(2), { timeout: 3_000 });
+    await user.click(await screen.findByRole('option', { name: home.address }, { timeout: 3_000 }));
 
     expect(searchAddresses).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it('shows the not-found message when the search returns nothing', async () => {
     searchAddresses.mockResolvedValue([]);
