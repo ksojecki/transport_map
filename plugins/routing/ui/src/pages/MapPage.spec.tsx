@@ -519,10 +519,10 @@ describe('MapPage', () => {
     renderPage('pl');
 
     expect(screen.getByRole('combobox', { name: 'Adres w Trójmieście i okolicach' })).toBeTruthy();
-    await screen.findByText('Czas na przesiadkę');
+    await screen.findByText('Zapas na przesdiadkę');
     expect(screen.queryByRole('button', { name: 'Ustaw adres' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Oblicz połączenia' })).toBeNull();
-    expect(screen.getByText('Czas na przesiadkę')).toBeTruthy();
+    expect(screen.getByText('Zapas na przesdiadkę')).toBeTruthy();
     expect(screen.queryByText('Rano')).toBeNull();
     expect(screen.queryByText('Wyniki', { exact: true })).toBeNull();
     expect(screen.queryByRole('link', { name: /rozkładzie jazdy/ })).toBeNull();

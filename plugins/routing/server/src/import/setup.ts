@@ -108,6 +108,74 @@ const columns = {
 } as const;
 
 type TableName = keyof typeof columns;
+const gdanskCenter = { lat: 54.352, lon: 18.646 };
+const polregioRadiusKm = 100;
+const radians = (degrees: number) => (degrees * Math.PI) / 180;
+
+function distanceKm(lat: number, lon: number): number {
+  const dLat = radians(lat - gdanskCenter.lat);
+  const dLon = radians(lon - gdanskCenter.lon);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(radians(gdanskCenter.lat)) * Math.cos(radians(lat)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+async function polregioSections(files: Map<string, string>) {
+  const localStops = new Set<string>();
+  const stopParser = createReadStream(files.get('stops.txt')!).pipe(createGtfsParser(() => {}));
+  for await (const row of stopParser as AsyncIterable<Record<string, string>>) {
+    const lat = Number(row.stop_lat);
+    const lon = Number(row.stop_lon);
+    if (
+      row.stop_id &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lon) &&
+      Math.abs(lat) <= 90 &&
+      Math.abs(lon) <= 180 &&
+      distanceKm(lat, lon) <= polregioRadiusKm
+    ) {
+      localStops.add(row.stop_id);
+    }
+  }
+
+  const rowsByTrip = new Map<string, Array<{ sequence: number; stopId: string }>>();
+  const timesParser = createReadStream(files.get('stop_times.txt')!).pipe(
+    createGtfsParser(() => {}),
+  );
+  for await (const row of timesParser as AsyncIterable<Record<string, string>>) {
+    const rows = rowsByTrip.get(row.trip_id ?? '') ?? [];
+    rows.push({
+      sequence: Number(row.stop_sequence),
+      stopId: row.stop_id ?? '',
+    });
+    rowsByTrip.set(row.trip_id ?? '', rows);
+  }
+
+  const tripIds = new Map<string, Map<number, string>>();
+  const sections = new Map<string, string[]>();
+  for (const [tripId, rows] of rowsByTrip) {
+    rows.sort((a, b) => a.sequence - b.sequence);
+    let section = 0;
+    let inSection = false;
+    for (const row of rows) {
+      if (localStops.has(row.stopId)) {
+        if (!inSection) {
+          section++;
+          const id = JSON.stringify([tripId, section]);
+          sections.set(tripId, [...(sections.get(tripId) ?? []), id]);
+          inSection = true;
+        }
+        tripIds.set(tripId, tripIds.get(tripId) ?? new Map());
+        tripIds.get(tripId)!.set(row.sequence, sections.get(tripId)!.at(-1)!);
+      } else {
+        inSection = false;
+      }
+    }
+  }
+  return { localStops, tripIds, sections };
+}
+
 export function serviceRunsOnDate(
   serviceId: string,
   calendar: Array<{ service_id: string }>,
@@ -287,6 +355,7 @@ export async function main(
         throw new Error(`${feed.id} has no calendar.txt or calendar_dates.txt`);
       }
     }
+    const polregioData = await polregioSections(availableByProvider.get('polregio')!);
     const importTables = async (tables: TableName[], filtered: boolean) => {
       for (const feed of feeds) {
         const available = availableByProvider.get(feed.id)!;
@@ -313,6 +382,14 @@ export async function main(
           try {
             for await (const row of parser as AsyncIterable<Record<string, string>>) {
               if (
+                feed.id === 'polregio' &&
+                table === 'stop_times' &&
+                !polregioData.localStops.has(row.stop_id ?? '')
+              ) {
+                count++;
+                continue;
+              }
+              if (
                 filtered &&
                 ((table === 'trips' &&
                   !selectedService.get(
@@ -322,7 +399,15 @@ export async function main(
                   (table === 'stop_times' &&
                     !selectedTrip.get(
                       feed.id,
-                      namespaceId(row.trip_id ?? '', 'trip_id', feed.id),
+                      namespaceId(
+                        feed.id === 'polregio'
+                          ? (polregioData.tripIds
+                              .get(row.trip_id ?? '')
+                              ?.get(Number(row.stop_sequence)) ?? '')
+                          : (row.trip_id ?? ''),
+                        'trip_id',
+                        feed.id,
+                      ),
                     )) ||
                   (table === 'routes' &&
                     !selectedRoute.get(
@@ -330,15 +415,40 @@ export async function main(
                       namespaceId(row.route_id ?? '', 'route_id', feed.id),
                     )) ||
                   (table === 'stops' &&
-                    !selectedStop.get(feed.id, namespaceId(row.stop_id ?? '', 'stop_id', feed.id))))
+                    (!selectedStop.get(
+                      feed.id,
+                      namespaceId(row.stop_id ?? '', 'stop_id', feed.id),
+                    ) ||
+                      (feed.id === 'polregio' && !polregioData.localStops.has(row.stop_id ?? '')))))
               ) {
                 count++;
                 continue;
               }
-              const values = columns[table].map(
-                (field) => namespaceId(row[field] ?? '', field, feed.id) || null,
-              );
-              insert.run(feed.id, ...values);
+              if (feed.id === 'polregio' && table === 'trips') {
+                for (const tripId of polregioData.sections.get(row.trip_id ?? '') ?? []) {
+                  insert.run(
+                    feed.id,
+                    ...columns[table].map((field) =>
+                      field === 'trip_id'
+                        ? namespaceId(tripId, field, feed.id)
+                        : namespaceId(row[field] ?? '', field, feed.id) || null,
+                    ),
+                  );
+                }
+              } else {
+                insert.run(
+                  feed.id,
+                  ...columns[table].map((field) => {
+                    if (feed.id === 'polregio' && table === 'stop_times' && field === 'trip_id') {
+                      const tripId = polregioData.tripIds
+                        .get(row.trip_id ?? '')
+                        ?.get(Number(row.stop_sequence));
+                      return namespaceId(tripId ?? '', field, feed.id);
+                    }
+                    return namespaceId(row[field] ?? '', field, feed.id) || null;
+                  }),
+                );
+              }
               if (table === 'feed_info' && row.feed_version) {
                 feedVersion = row.feed_version;
               }

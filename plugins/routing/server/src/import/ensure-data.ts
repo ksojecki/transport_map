@@ -9,5 +9,6 @@ if (existsSync(database)) {
   console.log(`GTFS database found at ${database}; skipping import.`);
 } else {
   console.log(`GTFS database missing at ${database}; importing feeds.`);
-  await import('./setup.js');
+  const { main } = await import('./setup.js');
+  await main();
 }

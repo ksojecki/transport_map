@@ -26,8 +26,8 @@ export const pl = {
     help: 'Pokaż pomoc',
     walk: 'Dojście pieszo',
     walkValue: '{{minutes}} min · do {{meters}} m',
-    minimumTransfer: 'Czas na przesiadkę',
-    hint: 'Maksymalny czas podróży obejmuje dojście z adresu, oczekiwanie, przejazdy i przesiadki. Dojście liczone jest po linii prostej z prędkością 1,2 m/s; przesiadka może wymagać do 2 min dojścia (maks. 144 m), doliczanych do minimalnego czasu przesiadki.',
+    minimumTransfer: 'Zapas na przesdiadkę',
+    hint: 'Maksymalny czas ponp dróży obejmuje dojście z adresu, oczekiwanie, przejazdy i przesiadki. Dojście liczone jest po linii prostej z prędkością 1,2 m/s; przesiadka może wymagać do 2 min dojścia (maks. 144 m), doliczanych do minimalnego czasu przesiadki.',
     walkHint:
       'Ten sam czas dojścia określa dojście od adresu i maksymalny zasięg dojścia od przystanków do celu. Promień okręgu może być mniejszy, aby dojście do celu zmieściło się w maksymalnym czasie podróży.',
   },

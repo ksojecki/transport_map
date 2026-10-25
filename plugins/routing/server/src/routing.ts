@@ -7,18 +7,15 @@ const TRANSFER_WALK_SECONDS = 120;
 type Stop = Point & { id: string; provider: string; name: string };
 type StopTime = {
   stop: Stop;
-  tripId: string;
-  routeId: string;
-  routeName: string;
-  routeType: number | null;
+  trip: Trip;
   departure: number;
   arrival: number;
   sequence: number;
   pickup: string;
   dropOff: string;
-  tripKey: string;
 };
 type Trip = {
+  key: string;
   tripId: string;
   routeId: string;
   routeName: string;
@@ -45,7 +42,12 @@ const dateCaches = new WeakMap<
   Database.Database,
   Map<
     string,
-    { active: Set<string>; rowsByStop: Map<string, StopTime[]>; byTrip: Map<string, StopTime[]> }
+    {
+      active: Set<string>;
+      activeStops: Set<string>;
+      rowsByStop: Map<string, StopTime[]>;
+      byTrip: Map<string, StopTime[]>;
+    }
   >
 >();
 type StopIndex = { byKey: Map<string, Stop>; buckets: Map<string, Stop[]> };
@@ -164,14 +166,25 @@ function activeServices(db: Database.Database, provider: string, date: string): 
   }
   return active;
 }
-function timetable(db: Database.Database, date: string, includeRail: boolean) {
-  const cacheKey = `${date}|${includeRail}`;
+function timetable(
+  db: Database.Database,
+  date: string,
+  includeRail: boolean,
+  startSeconds: number,
+  deadline: number,
+) {
+  const cacheKey = `${date}|${includeRail}|${startSeconds}|${deadline}`;
   const routeFilter = includeRail ? '1=1' : nonRailRouteFilter;
   const dateCache =
     dateCaches.get(db) ??
     new Map<
       string,
-      { active: Set<string>; rowsByStop: Map<string, StopTime[]>; byTrip: Map<string, StopTime[]> }
+      {
+        active: Set<string>;
+        activeStops: Set<string>;
+        rowsByStop: Map<string, StopTime[]>;
+        byTrip: Map<string, StopTime[]>;
+      }
     >();
   dateCaches.set(db, dateCache);
   if (dateCache.has(cacheKey)) {
@@ -180,7 +193,8 @@ function timetable(db: Database.Database, date: string, includeRail: boolean) {
   const providers = (
     db.prepare('SELECT provider FROM feeds').all() as Array<{ provider: string }>
   ).map((row) => row.provider);
-  const active = new Set<string>();
+  const active = new Set<string>(),
+    activeStops = new Set<string>();
   const servicesByProvider = new Map<string, Map<string, number[]>>();
   for (const provider of providers) {
     const currentServices = activeServices(db, provider, date);
@@ -207,7 +221,23 @@ function timetable(db: Database.Database, date: string, includeRail: boolean) {
     const query = db.prepare(
       `SELECT s.trip_id,t.route_id,t.service_id,r.route_short_name,r.route_type,s.stop_id,s.arrival_time,s.departure_time,s.stop_sequence,s.pickup_type,s.drop_off_type,p.stop_name,p.stop_lat,p.stop_lon FROM trips t CROSS JOIN stop_times s ON s.provider=t.provider AND s.trip_id=t.trip_id JOIN stops p ON p.provider=s.provider AND p.stop_id=s.stop_id LEFT JOIN routes r ON r.provider=t.provider AND r.route_id=t.route_id WHERE t.provider=? AND t.service_id IN (${placeholders}) AND ${routeFilter} ORDER BY t.trip_id,CAST(s.stop_sequence AS INTEGER)`,
     );
-    const grouped = new Map<string, StopTime[]>();
+    let pendingTripId: string | null = null;
+    let grouped = new Map<number, StopTime[]>();
+    const flushTrip = () => {
+      for (const rows of grouped.values()) {
+        if (
+          rows.some(
+            (row) =>
+              row.departure >= startSeconds &&
+              row.departure <= deadline &&
+              !['1', '2', '3', '4'].includes(row.pickup),
+          )
+        ) {
+          byTrip.set(rows[0].trip.key, rows);
+        }
+      }
+      grouped = new Map<number, StopTime[]>();
+    };
     for (const row of query.iterate(provider, ...servicesList) as Iterable<{
       trip_id: string;
       route_id: string;
@@ -224,6 +254,10 @@ function timetable(db: Database.Database, date: string, includeRail: boolean) {
       stop_lat: string;
       stop_lon: string;
     }>) {
+      if (pendingTripId !== null && row.trip_id !== pendingTripId) {
+        flushTrip();
+      }
+      pendingTripId = row.trip_id;
       active.add(row.service_id);
       const arrival = timeSeconds(row.arrival_time),
         departure = timeSeconds(row.departure_time),
@@ -237,6 +271,7 @@ function timetable(db: Database.Database, date: string, includeRail: boolean) {
       ) {
         continue;
       }
+      activeStops.add(stopKey(provider, row.stop_id));
       const offsets = services.get(row.service_id)!;
       const stopLookupKey = stopKey(provider, row.stop_id),
         stop =
@@ -251,37 +286,45 @@ function timetable(db: Database.Database, date: string, includeRail: boolean) {
       stops.set(stopLookupKey, stop);
       for (const offset of offsets) {
         const key = `${provider}|${row.trip_id}|${offset}`;
-        const rows = grouped.get(key) ?? [];
-        rows.push({
-          stop,
+        let rows = grouped.get(offset);
+        if (!rows) {
+          rows = [];
+          grouped.set(offset, rows);
+        }
+        const trip = rows[0]?.trip ?? {
+          key,
           tripId: row.trip_id,
           routeId: row.route_id,
           routeName: row.route_short_name || row.route_id,
           routeType: parseRouteType(row.route_type),
+          provider,
+          serviceId: row.service_id,
+        };
+        rows.push({
+          stop,
+          trip,
           departure: departure + offset,
           arrival: arrival + offset,
           sequence: Number(row.stop_sequence),
           pickup: row.pickup_type || '0',
           dropOff: row.drop_off_type || '0',
-          tripKey: key,
         });
-        grouped.set(key, rows);
       }
     }
-    for (const [key, list] of grouped) {
-      byTrip.set(key, list);
-      for (const row of list) {
-        const stopLookupKey = stopKey(row.stop.provider, row.stop.id),
-          rows = rowsByStop.get(stopLookupKey) ?? [];
-        rows.push(row);
-        rowsByStop.set(stopLookupKey, rows);
-      }
+    flushTrip();
+  }
+  for (const rows of byTrip.values()) {
+    for (const row of rows) {
+      const stopLookupKey = stopKey(row.stop.provider, row.stop.id),
+        stopRows = rowsByStop.get(stopLookupKey) ?? [];
+      stopRows.push(row);
+      rowsByStop.set(stopLookupKey, stopRows);
     }
   }
   for (const rows of rowsByStop.values()) {
     rows.sort((a, b) => a.departure - b.departure);
   }
-  const result = { active, rowsByStop, byTrip };
+  const result = { active, activeStops, rowsByStop, byTrip };
   dateCache.set(cacheKey, result);
   while (dateCache.size > 1) {
     dateCache.delete(dateCache.keys().next().value!);
@@ -300,7 +343,7 @@ function routePath(legs: Leg[], byTrip: Map<string, StopTime[]>) {
         to: { latitude: leg.board.stop.latitude, longitude: leg.board.stop.longitude },
       });
     }
-    const times = byTrip.get(leg.board.tripKey) ?? [],
+    const times = byTrip.get(leg.board.trip.key) ?? [],
       start = times.indexOf(leg.board),
       end = times.indexOf(leg.end);
     for (let i = start; i >= 0 && i < end; i++) {
@@ -384,15 +427,16 @@ export function calculateCoverage(
     }))
     .filter((item) => item.start && item.end);
   const covered = coverage.some((item) => item.status === 'covered');
+  const startSeconds = Number(input.time.slice(0, 2)) * 3600 + Number(input.time.slice(3, 5)) * 60;
+  const deadline = startSeconds + input.journeyLimit * 60;
   const snapshot = covered
-    ? timetable(db, input.date, includeRail)
+    ? timetable(db, input.date, includeRail, startSeconds, deadline)
     : {
         active: new Set<string>(),
+        activeStops: new Set<string>(),
         rowsByStop: new Map<string, StopTime[]>(),
         byTrip: new Map<string, StopTime[]>(),
       };
-  const startSeconds = Number(input.time.slice(0, 2)) * 3600 + Number(input.time.slice(3, 5)) * 60;
-  const deadline = startSeconds + input.journeyLimit * 60;
   const origin: Point = { latitude: input.latitude, longitude: input.longitude };
   const maxWalk = input.walkMinutes * 60;
   const bucketSize = 0.001;
@@ -455,7 +499,7 @@ export function calculateCoverage(
   const origins = within(origin, maxWalk * WALKING_SPEED).filter(
     ({ stop, walkSeconds }) =>
       walkSeconds <= input.journeyLimit * 60 &&
-      (snapshot.rowsByStop.get(stopKey(stop.provider, stop.id))?.length ?? 0) > 0,
+      snapshot.activeStops.has(stopKey(stop.provider, stop.id)),
   );
   const direct = new Map<string, Journey>(),
     transfers = new Map<string, Journey>();
@@ -485,20 +529,13 @@ export function calculateCoverage(
       if (['1', '2', '3', '4'].includes(board.pickup)) {
         continue;
       }
-      const times = snapshot.byTrip.get(board.tripKey) ?? [];
+      const times = snapshot.byTrip.get(board.trip.key) ?? [];
       const index = times.indexOf(board);
       if (index < 0) {
         continue;
       }
       const firstLeg: Leg = {
-        trip: {
-          tripId: board.tripId,
-          routeId: board.routeId,
-          routeName: board.routeName,
-          routeType: board.routeType,
-          provider: board.stop.provider,
-          serviceId: '',
-        },
+        trip: board.trip,
         board,
         end: board,
       };
@@ -547,13 +584,13 @@ export function calculateCoverage(
             ) {
               const nextBoard = nextDepartures[nextIndex];
               if (
-                (nextBoard.tripId === board.tripId &&
-                  nextBoard.stop.provider === board.stop.provider) ||
+                (nextBoard.trip.tripId === board.trip.tripId &&
+                  nextBoard.trip.provider === board.trip.provider) ||
                 ['1', '2', '3', '4'].includes(nextBoard.pickup)
               ) {
                 continue;
               }
-              const secondTimes = snapshot.byTrip.get(nextBoard.tripKey) ?? [];
+              const secondTimes = snapshot.byTrip.get(nextBoard.trip.key) ?? [];
               const secondIndex = secondTimes.indexOf(nextBoard);
               if (secondIndex < 0) {
                 continue;
@@ -577,14 +614,7 @@ export function calculateCoverage(
                   legs: [
                     { ...firstLeg, end: firstLegEnd },
                     {
-                      trip: {
-                        tripId: nextBoard.tripId,
-                        routeId: nextBoard.routeId,
-                        routeName: nextBoard.routeName,
-                        routeType: nextBoard.routeType,
-                        provider: nextBoard.stop.provider,
-                        serviceId: '',
-                      },
+                      trip: nextBoard.trip,
                       board: nextBoard,
                       end: finalStop,
                       walkFrom:
@@ -640,7 +670,7 @@ export function calculateCoverage(
     }
     const journey = selectedJourneys.get(stopKey(destination.stop.provider, destination.stop.id))!;
     const firstLeg = journey.legs[0],
-      times = snapshot.byTrip.get(firstLeg.board.tripKey) ?? [],
+      times = snapshot.byTrip.get(firstLeg.board.trip.key) ?? [],
       start = times.indexOf(firstLeg.board),
       end = times.indexOf(firstLeg.end);
     return !times.slice(start, end + 1).some((time) => {
