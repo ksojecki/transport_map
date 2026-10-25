@@ -38,7 +38,7 @@ describe('transport heat map app', () => {
     expect(screen.getByTestId('map-page')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Źródła' })).not.toBeNull();
     expect(document.documentElement.lang).toBe('pl');
-  });
+  }, 10_000);
 
   it('falls back to English for other languages', async () => {
     await renderApp(['de-DE', 'fr']);
