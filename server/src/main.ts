@@ -3,10 +3,11 @@ import fastifyStatic from '@fastify/static';
 import { resolve } from 'node:path';
 import { projectConfig } from './projectConfig.ts';
 import { routingPlugin } from '@ksojecki/transport-heat-map-routing-server';
+import { createRootLogger, shutdownLogger } from '@ksojecki/platform-server-platform/logger';
 
 export const serverProject = projectConfig.projectId;
 
-const app = Fastify({ logger: true });
+const app = Fastify({ logger: createRootLogger(projectConfig.projectId) });
 const webDirectory = resolve(process.env.TRANSPORT_HEAT_MAP_WEB_DIR ?? projectConfig.webDirectory);
 
 await app.register(routingPlugin);
@@ -30,5 +31,6 @@ try {
 } catch (error) {
   app.log.error(error);
   await app.close();
+  await shutdownLogger(app.log as Parameters<typeof shutdownLogger>[0]);
   process.exitCode = 1;
 }
