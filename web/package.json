@@ -18,9 +18,9 @@
     "leaflet": "1.9.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-i18next": "^17.0.16",
+    "react-i18next": "^17.1.3",
     "react-leaflet": "5.0.0",
-    "react-router": "^8.4.0"
+    "react-router": "^8.5.0"
   },
   "devDependencies": {
     "@ksojecki/platform-cli": "workspace:*",
