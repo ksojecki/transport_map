@@ -1,6 +1,5 @@
 {
   "extends": ["//"],
-  "tags": ["feature-shared", "project-transport-heat-map"],
   "tasks": {
     "build": {
       "outputs": ["dist/**"]
