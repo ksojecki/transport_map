@@ -30,7 +30,7 @@
     "@testing-library/user-event": "14.6.7",
     "@types/leaflet": "1.9.22",
     "@vitejs/plugin-react": "6.1.2",
-    "daisyui": "5.7.48",
+    "daisyui": "5.7.50",
     "i18next": "^26.4.4",
     "jsdom": "30.1.2",
     "react": "19.3.0",
