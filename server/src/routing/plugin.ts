@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import type { FastifyPluginAsync } from 'fastify';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   AddressSearchQuerySchema,
   AddressSearchResponseSchema,
@@ -13,10 +13,12 @@ import { calculateCoverage, getTravelAvailability } from './routing.ts';
 import { rankExplicitLocality } from './geocoding.ts';
 import { resolveDataDirectory } from './data-directory.ts';
 import { TRICITY_BOUNDS } from './tricity.ts';
+import { readTimetableStore } from './timetable-store-file.ts';
 
 export type RoutingPluginOptions = {
   dataDirectory?: string;
   databasePath?: string;
+  storePath?: string;
   fetch?: typeof globalThis.fetch;
 };
 
@@ -26,13 +28,22 @@ const bounded = (value: unknown, min: number, max: number): value is number =>
 const unavailable = ErrorResponseSchema.parse({ error: 'Address provider unavailable' });
 const invalidQuery = ErrorResponseSchema.parse({ error: 'q must contain 3 to 200 characters' });
 
+function openData(options: RoutingPluginOptions, warn: (message: string) => void) {
+  const databasePath =
+    options.databasePath ?? join(options.dataDirectory ?? resolveDataDirectory(), 'gtfs.sqlite');
+  const db = new Database(databasePath, { readonly: true, fileMustExist: true });
+  try {
+    const storePath = options.storePath ?? join(dirname(databasePath), 'timetable.bin');
+    return { db, store: readTimetableStore(db, storePath, warn) };
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
+
 // oxlint-disable-next-line max-lines-per-function -- Route registration keeps database lifecycle and endpoint behavior together.
 export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (app, options) => {
-  const dataDirectory = options.dataDirectory ?? resolveDataDirectory();
-  const db = new Database(options.databasePath ?? join(dataDirectory, 'gtfs.sqlite'), {
-    readonly: true,
-    fileMustExist: true,
-  });
+  const { db, store } = openData(options, (message) => app.log.warn(message));
   const fetcher = options.fetch ?? globalThis.fetch;
   app.addHook('onClose', async () => db.close());
 
@@ -157,6 +168,6 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
     if (!input.success) {
       return reply.code(400).send(ErrorResponseSchema.parse({ error: 'Invalid coverage request' }));
     }
-    return calculateCoverage(db, input.data);
+    return calculateCoverage(db, input.data, store);
   });
 };

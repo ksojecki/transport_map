@@ -1,4 +1,4 @@
-import { unlinkSync } from 'node:fs';
+import { unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { CoverageResponseSchema } from '@ksojecki/transport-heat-map-shared';
 import { baseRequest, fixture } from './test-fixtures.test-utils.ts';
 import { routingPlugin } from './plugin.ts';
+import { writeTimetableStore } from './timetable-store-file.ts';
 
 const databasePath = join(dirname(fileURLToPath(import.meta.url)), `plugin-${process.pid}.sqlite`);
 
@@ -46,12 +47,15 @@ const fetcher: typeof fetch = async (input) => {
     ]),
   );
 };
+const storePath = join(dirname(fileURLToPath(import.meta.url)), `plugin-${process.pid}.bin`);
 const removeDatabase = () => {
-  try {
-    unlinkSync(databasePath);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-      throw error;
+  for (const path of [databasePath, storePath]) {
+    try {
+      unlinkSync(path);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error;
+      }
     }
   }
 };
@@ -174,5 +178,39 @@ describe('routingPlugin', () => {
     } finally {
       await app.close();
     }
+  });
+  it('serves coverage from a prebuilt store identically to the SQLite fallback', async () => {
+    const { db, addProvider, addStop, addTrip } = fixture(databasePath);
+    addProvider('p');
+    addStop('p', 'p:start', 54.35, 18.65);
+    addStop('p', 'p:end', 54.351, 18.651);
+    addTrip('p', 'p:trip', 'p:weekday', [
+      ['p:start', '08:02:00', '08:02:00'],
+      ['p:end', '08:10:00', '08:10:00'],
+    ]);
+    db.close();
+    const coverage = async (storeFile: string) => {
+      const app = Fastify({ logger: false });
+      await app.register(routingPlugin, { databasePath, storePath: storeFile, fetch: fetcher });
+      try {
+        return (await app.inject({ method: 'POST', url: '/api/coverage', payload: baseRequest }))
+          .body;
+      } finally {
+        await app.close();
+      }
+    };
+    const fallback = await coverage(storePath);
+    writeTimetableStore(databasePath, storePath);
+    expect(await coverage(storePath)).toBe(fallback);
+  });
+  it('fails registration when the store file is corrupt', async () => {
+    const { db } = fixture(databasePath);
+    db.close();
+    writeFileSync(storePath, 'not a timetable store');
+    const app = Fastify({ logger: false });
+    await expect(app.register(routingPlugin, { databasePath, storePath })).rejects.toThrow(
+      'Timetable store',
+    );
+    await app.close();
   });
 });
