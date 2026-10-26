@@ -13,6 +13,7 @@
     "test": "vitest run --config vitest.config.mts"
   },
   "dependencies": {
+    "@fastify/compress": "8.3.1",
     "@fastify/static": "10.1.6",
     "@ksojecki/platform-server-platform": "workspace:*",
     "@ksojecki/transport-heat-map-shared": "workspace:*",

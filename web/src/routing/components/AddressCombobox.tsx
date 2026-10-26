@@ -152,34 +152,43 @@ export function AddressCombobox(props: AddressComboboxProps) {
         {t('address.label')}
       </label>
       <div className={`dropdown w-full ${state.expanded ? 'dropdown-open' : ''}`}>
-        <label className="input input-sm w-full">
-          <span aria-hidden="true">⌕</span>
-          <input
-            aria-activedescendant={
-              state.expanded && state.active >= 0 ? `${id}-option-${state.active}` : undefined
-            }
-            aria-autocomplete="list"
-            aria-controls={state.expanded ? listId : undefined}
-            aria-expanded={state.expanded}
-            autoComplete="off"
-            className="grow"
-            disabled={props.disabled}
-            id={`${id}-input`}
-            onBlur={state.close}
-            onChange={(event) => {
-              props.onInputChange(event.target.value);
-              state.resetActive();
-              state.open();
-            }}
-            onFocus={state.open}
-            onKeyDown={state.onKeyDown}
-            placeholder={t('address.placeholder')}
-            role="combobox"
-            type="text"
-            value={props.input}
-          />
-          {props.busy ? <span className="loading loading-spinner loading-xs" /> : null}
-        </label>
+        <div className="join w-full">
+          <div className="input input-sm join-item w-full">
+            <input
+              aria-activedescendant={
+                state.expanded && state.active >= 0 ? `${id}-option-${state.active}` : undefined
+              }
+              aria-autocomplete="list"
+              aria-controls={state.expanded ? listId : undefined}
+              aria-expanded={state.expanded}
+              autoComplete="off"
+              className="grow"
+              disabled={props.disabled}
+              id={`${id}-input`}
+              onBlur={state.close}
+              onChange={(event) => {
+                props.onInputChange(event.target.value);
+                state.resetActive();
+                state.open();
+              }}
+              onFocus={state.open}
+              onKeyDown={state.onKeyDown}
+              placeholder={t('address.placeholder')}
+              role="combobox"
+              type="text"
+              value={props.input}
+            />
+          </div>
+          <button
+            aria-label={t('address.search')}
+            className="btn btn-primary btn-sm btn-square join-item"
+            disabled={props.disabled || props.busy || !props.input.trim()}
+            onClick={props.onSubmit}
+            type="button"
+          >
+            {props.busy ? <span className="loading loading-spinner loading-xs" /> : '⌕'}
+          </button>
+        </div>
         {state.expanded && !props.disabled ? (
           <ul
             aria-label={t('address.listLabel')}

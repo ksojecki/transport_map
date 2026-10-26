@@ -81,7 +81,7 @@ export function MapPage() {
           <Card className="card-sm">
             <div className="grid gap-4">
               <AddressPanel
-                busy={picker.busy || searching}
+                busy={picker.busy}
                 disabled={searching}
                 history={picker.history}
                 input={picker.input}

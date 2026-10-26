@@ -1,4 +1,5 @@
 import Fastify from 'fastify';
+import fastifyCompress from '@fastify/compress';
 import fastifyStatic from '@fastify/static';
 import { resolve } from 'node:path';
 import { projectConfig } from './projectConfig.ts';
@@ -10,6 +11,7 @@ export const serverProject = projectConfig.projectId;
 const app = Fastify({ loggerInstance: createRootLogger(projectConfig.projectId) });
 const webDirectory = resolve(process.env.TRANSPORT_HEAT_MAP_WEB_DIR ?? projectConfig.webDirectory);
 
+await app.register(fastifyCompress);
 await app.register(routingPlugin);
 await app.register(fastifyStatic, {
   root: webDirectory,

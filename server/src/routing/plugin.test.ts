@@ -1,7 +1,9 @@
 import { unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import Fastify from 'fastify';
+import fastifyCompress from '@fastify/compress';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CoverageResponseSchema } from '@ksojecki/transport-heat-map-shared';
 import { baseRequest, fixture } from './test-fixtures.test-utils.ts';
@@ -138,6 +140,37 @@ describe('routingPlugin', () => {
       const invalidQuery = await app.inject('/api/addresses/suggest?q=x');
       expect(invalidQuery.statusCode).toBe(400);
       expect(invalidQuery.json()).toEqual({ error: 'q must contain 3 to 200 characters' });
+    } finally {
+      await app.close();
+    }
+  });
+  it('compresses large JSON responses when the client accepts gzip', async () => {
+    const { db, addProvider, addStop, addTrip } = fixture(databasePath);
+    addProvider('p');
+    addStop('p', 'p:start', 54.35, 18.65);
+    addStop('p', 'p:end', 54.351, 18.651);
+    addTrip('p', 'p:trip', 'p:weekday', [
+      ['p:start', '08:02:00', '08:02:00'],
+      ['p:end', '08:10:00', '08:10:00'],
+    ]);
+    db.close();
+
+    const app = Fastify({ logger: false });
+    await app.register(fastifyCompress);
+    await app.register(routingPlugin, { databasePath, fetch: fetcher });
+
+    try {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/coverage',
+        headers: { 'accept-encoding': 'gzip' },
+        payload: baseRequest,
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['content-encoding']).toBe('gzip');
+      expect(
+        CoverageResponseSchema.parse(JSON.parse(gunzipSync(response.rawPayload).toString())),
+      ).toBeDefined();
     } finally {
       await app.close();
     }

@@ -398,7 +398,7 @@ describe('MapPage', () => {
 
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
     expect(screen.getByRole('status', { name: 'Searching connections' })).toBeTruthy();
-    expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeDisabled();
+    expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled();
     expect(screen.getByRole('combobox')).toBeDisabled();
     expect(screen.getByLabelText('Date')).toBeDisabled();
     expect(screen.getByLabelText('Time')).toBeDisabled();
@@ -408,6 +408,36 @@ describe('MapPage', () => {
     );
     expect(screen.getByRole('slider', { name: /Maximum travel time/ })).not.toBeDisabled();
     expect(screen.getByText('No stops within walking time of the address.')).toBeTruthy();
+  });
+
+  it('applies a slider drag only on pointer release', async () => {
+    localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([home]));
+    renderPage();
+    await setDateAndTime();
+    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.queryByRole('status', { name: 'Searching connections' })).toBeNull(),
+    );
+    const limit = screen.getByRole('slider', { name: /Maximum travel time/ });
+
+    fireEvent.pointerDown(limit);
+    fireEvent.change(limit, { target: { value: '40' } });
+    fireEvent.change(limit, { target: { value: '50' } });
+    await new Promise((done) => setTimeout(done, 400));
+    expect(calculateCoverage).toHaveBeenCalledTimes(1);
+
+    fireEvent.pointerUp(limit);
+    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
+    expect(calculateCoverage.mock.calls[1][0]).toMatchObject({ journeyLimit: 50 });
+  });
+
+  it('disables the minimum transfer slider without transfers', async () => {
+    renderPage();
+    await screen.findByLabelText('Date');
+    const slider = screen.getByRole('slider', { name: 'Transfer time' });
+    expect(slider).toBeEnabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Include transfers' }));
+    expect(slider).toBeDisabled();
   });
 
   it('clears a pending search when rail availability temporarily removes the mode', async () => {
@@ -469,7 +499,7 @@ describe('MapPage', () => {
       target: { value: '40' },
     });
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeDisabled();
+    expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled();
     await waitFor(() => expect(document.querySelector('calendar-date')).toBeNull());
     expect(screen.getByRole('combobox')).toBeDisabled();
     await act(async () => resolveSecond?.(coverageResponse()));
@@ -519,10 +549,10 @@ describe('MapPage', () => {
     renderPage('pl');
 
     expect(screen.getByRole('combobox', { name: 'Adres w Trójmieście i okolicach' })).toBeTruthy();
-    await screen.findByText('Zapas na przesdiadkę');
+    await screen.findByText('Zapas na przesiadkę');
     expect(screen.queryByRole('button', { name: 'Ustaw adres' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Oblicz połączenia' })).toBeNull();
-    expect(screen.getByText('Zapas na przesdiadkę')).toBeTruthy();
+    expect(screen.getByText('Zapas na przesiadkę')).toBeTruthy();
     expect(screen.queryByText('Rano')).toBeNull();
     expect(screen.queryByText('Wyniki', { exact: true })).toBeNull();
     expect(screen.queryByRole('link', { name: /rozkładzie jazdy/ })).toBeNull();
