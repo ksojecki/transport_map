@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ROUTING_NS } from '../i18n';
 
@@ -25,6 +26,7 @@ function HelpButton({ text }: { text: string }) {
 }
 
 interface RangeFieldProps {
+  disabled?: boolean;
   label: string;
   help?: string;
   max: number;
@@ -35,6 +37,7 @@ interface RangeFieldProps {
 }
 
 export function RangeField({
+  disabled,
   help,
   label,
   max,
@@ -43,6 +46,21 @@ export function RangeField({
   value,
   valueLabel,
 }: RangeFieldProps) {
+  // While a pointer drags the thumb, show the draft and commit only on release.
+  const [draft, setDraft] = useState(value);
+  const dragging = useRef(false);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    setDraft(value);
+  }
+  const commit = () => {
+    dragging.current = false;
+    if (draft !== value) {
+      onChange(draft);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-1 text-sm">
       <span className="flex items-center justify-between gap-2">
@@ -55,12 +73,24 @@ export function RangeField({
       <input
         aria-label={label}
         className="range range-primary range-xs w-full"
+        disabled={disabled}
         max={max}
         min={0}
-        onChange={(event) => onChange(Number(event.target.value))}
+        onChange={(event) => {
+          const next = Number(event.target.value);
+          setDraft(next);
+          if (!dragging.current) {
+            onChange(next);
+          }
+        }}
+        onPointerCancel={commit}
+        onPointerDown={() => {
+          dragging.current = true;
+        }}
+        onPointerUp={commit}
         step={step}
         type="range"
-        value={value}
+        value={draft}
       />
     </div>
   );

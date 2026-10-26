@@ -10,6 +10,7 @@ export const en: RoutingResource = {
     label: 'Address in Tricity and surroundings',
     placeholder: 'e.g. Jana z Kolna 1',
     saved: 'Saved',
+    search: 'Search address',
     suggestions: 'Suggestions',
     listLabel: 'Address suggestions',
     notFound:

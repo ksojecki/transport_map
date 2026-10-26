@@ -19,7 +19,6 @@ export interface TravelOptionsPanelProps {
 function WalkSettings({ onChange, options }: TravelOptionsPanelProps) {
   const { t } = useTranslation(ROUTING_NS);
   const locale = useAppLocale();
-  const minutes = (value: number) => t('travel.minutes', { value });
 
   return (
     <>
@@ -33,13 +32,6 @@ function WalkSettings({ onChange, options }: TravelOptionsPanelProps) {
           minutes: options.walkMinutes,
           meters: formatCount(walkMeters(options.walkMinutes), locale),
         })}
-      />
-      <RangeField
-        label={t('travel.minimumTransfer')}
-        max={5}
-        onChange={(value) => onChange('minimumTransfer', value)}
-        value={options.minimumTransfer}
-        valueLabel={minutes(options.minimumTransfer)}
       />
     </>
   );
@@ -93,7 +85,7 @@ export function TravelOptionsPanel({
   const { t } = useTranslation(ROUTING_NS);
 
   return (
-    <fieldset className="grid gap-3" disabled={disabled}>
+    <fieldset className="grid gap-3">
       <RangeField
         help={t('travel.hint')}
         label={t('travel.journeyLimit')}
@@ -129,6 +121,14 @@ export function TravelOptionsPanel({
         />
         {t('map.includeTransfers')}
       </label>
+      <RangeField
+        disabled={!options.includeTransfers}
+        label={t('travel.minimumTransfer')}
+        max={5}
+        onChange={(value) => onChange('minimumTransfer', value)}
+        value={options.minimumTransfer}
+        valueLabel={t('travel.minutes', { value: options.minimumTransfer })}
+      />
     </fieldset>
   );
 }
