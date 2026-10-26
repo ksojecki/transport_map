@@ -1,36 +1,14 @@
 // oxlint-disable max-depth, max-lines, max-lines-per-function, max-statements, complexity -- Keep the behavior-sensitive routing port intact.
 import type Database from 'better-sqlite3';
 import { buildContours, type Point } from '@ksojecki/transport-heat-map-shared';
+import { buildTimetableStore, loadTimetableStore, type TimetableStore } from './timetable-store.ts';
 
 const WALKING_SPEED = 1.2;
 const TRANSFER_WALK_SECONDS = 120;
 type Stop = Point & { id: string; provider: string; name: string };
-type StopTime = {
-  stop: Stop;
-  trip: Trip;
-  departure: number;
-  arrival: number;
-  sequence: number;
-  pickup: string;
-  dropOff: string;
-};
-type Trip = {
-  key: string;
-  tripId: string;
-  routeId: string;
-  routeName: string;
-  routeType: number | null;
-  provider: string;
-  serviceId: string;
-};
-function parseRouteType(value: string | number | null) {
-  if (value === null || (typeof value === 'string' && !value.trim())) {
-    return null;
-  }
-  const type = typeof value === 'number' ? value : Number(value);
-  return Number.isInteger(type) ? type : null;
-}
-type Leg = { trip: Trip; board: StopTime; end: StopTime; walkFrom?: Stop };
+// A virtual trip is a store trip replayed with a service-day offset (0 today, -86400 previous day).
+type Vtrip = { trip: number; offset: number };
+type Leg = { trip: Vtrip; board: number; end: number; walkFrom?: Stop };
 type Journey = {
   arrival: number;
   departure: number;
@@ -38,20 +16,40 @@ type Journey = {
   transferWaitSeconds: number;
   legs: Leg[];
 };
-const dateCaches = new WeakMap<
-  Database.Database,
-  Map<
-    string,
-    {
-      active: Set<string>;
-      activeStops: Set<string>;
-      rowsByStop: Map<string, StopTime[]>;
-      byTrip: Map<string, StopTime[]>;
-    }
-  >
->();
 type StopIndex = { byKey: Map<string, Stop>; buckets: Map<string, Stop[]> };
 const stopIndexes = new WeakMap<Database.Database, StopIndex>();
+const stores = new WeakMap<Database.Database, TimetableStore>();
+// Lazy so callers without a prebuilt store still work; the plugin passes a loaded one.
+function storeFor(db: Database.Database): TimetableStore {
+  let store = stores.get(db);
+  if (!store) {
+    store = loadTimetableStore(buildTimetableStore(db));
+    stores.set(db, store);
+  }
+  return store;
+}
+const stopObjects = new WeakMap<TimetableStore, Stop[]>();
+// Response key order is id, provider, name, latitude, longitude; the store's differs.
+function stopObject(store: TimetableStore, index: number): Stop {
+  let list = stopObjects.get(store);
+  if (!list) {
+    list = [];
+    stopObjects.set(store, list);
+  }
+  if (!list[index]) {
+    const s = store.stop(index);
+    list[index] = {
+      id: s.id,
+      provider: s.provider,
+      name: s.name,
+      latitude: s.latitude,
+      longitude: s.longitude,
+    };
+  }
+  return list[index];
+}
+// Unparsable values are 255 and restrict nothing, like the old string check.
+const restricted = (type: number) => type >= 1 && type <= 4;
 const stopKey = (provider: string, id: string) => JSON.stringify([provider, id]);
 const rad = (n: number) => (n * Math.PI) / 180;
 function distance(a: Point, b: Point): number {
@@ -61,10 +59,6 @@ function distance(a: Point, b: Point): number {
       Math.sin(dLat / 2) ** 2 +
       Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLon / 2) ** 2;
   return 6371000 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-}
-function timeSeconds(value: string): number | null {
-  const match = /^(\d+):(\d{2}):(\d{2})$/.exec(value);
-  return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) : null;
 }
 function previousDate(value: string): string {
   const date = new Date(`${value}T00:00:00Z`);
@@ -166,196 +160,33 @@ function activeServices(db: Database.Database, provider: string, date: string): 
   }
   return active;
 }
-function timetable(
-  db: Database.Database,
-  date: string,
-  includeRail: boolean,
-  startSeconds: number,
-  deadline: number,
-) {
-  const cacheKey = `${date}|${includeRail}|${startSeconds}|${deadline}`;
-  const routeFilter = includeRail ? '1=1' : nonRailRouteFilter;
-  const dateCache =
-    dateCaches.get(db) ??
-    new Map<
-      string,
-      {
-        active: Set<string>;
-        activeStops: Set<string>;
-        rowsByStop: Map<string, StopTime[]>;
-        byTrip: Map<string, StopTime[]>;
-      }
-    >();
-  dateCaches.set(db, dateCache);
-  if (dateCache.has(cacheKey)) {
-    return dateCache.get(cacheKey)!;
-  }
-  const providers = (
-    db.prepare('SELECT provider FROM feeds').all() as Array<{ provider: string }>
-  ).map((row) => row.provider);
-  const active = new Set<string>(),
-    activeStops = new Set<string>();
-  const servicesByProvider = new Map<string, Map<string, number[]>>();
-  for (const provider of providers) {
-    const currentServices = activeServices(db, provider, date);
-    const previousServices = activeServices(db, provider, previousDate(date));
-    const services = new Map<string, number[]>();
-    for (const service of currentServices) {
-      services.set(service, [0]);
-    }
-    for (const service of previousServices) {
-      services.set(service, [...(services.get(service) ?? []), -86400]);
-    }
-    servicesByProvider.set(provider, services);
-  }
-  const rowsByStop = new Map<string, StopTime[]>(),
-    byTrip = new Map<string, StopTime[]>(),
-    stops = new Map<string, Stop>();
-  for (const provider of providers) {
-    const services = servicesByProvider.get(provider)!;
-    if (services.size === 0) {
-      continue;
-    }
-    const servicesList = [...services.keys()];
-    const placeholders = servicesList.map(() => '?').join(',');
-    const query = db.prepare(
-      `SELECT s.trip_id,t.route_id,t.service_id,r.route_short_name,r.route_type,s.stop_id,s.arrival_time,s.departure_time,s.stop_sequence,s.pickup_type,s.drop_off_type,p.stop_name,p.stop_lat,p.stop_lon FROM trips t CROSS JOIN stop_times s ON s.provider=t.provider AND s.trip_id=t.trip_id JOIN stops p ON p.provider=s.provider AND p.stop_id=s.stop_id LEFT JOIN routes r ON r.provider=t.provider AND r.route_id=t.route_id WHERE t.provider=? AND t.service_id IN (${placeholders}) AND ${routeFilter} ORDER BY t.trip_id,CAST(s.stop_sequence AS INTEGER)`,
-    );
-    let pendingTripId: string | null = null;
-    let grouped = new Map<number, StopTime[]>();
-    const flushTrip = () => {
-      for (const rows of grouped.values()) {
-        if (
-          rows.some(
-            (row) =>
-              row.departure >= startSeconds &&
-              row.departure <= deadline &&
-              !['1', '2', '3', '4'].includes(row.pickup),
-          )
-        ) {
-          byTrip.set(rows[0].trip.key, rows);
-        }
-      }
-      grouped = new Map<number, StopTime[]>();
-    };
-    for (const row of query.iterate(provider, ...servicesList) as Iterable<{
-      trip_id: string;
-      route_id: string;
-      service_id: string;
-      route_short_name: string;
-      route_type: string | number | null;
-      stop_id: string;
-      arrival_time: string;
-      departure_time: string;
-      stop_sequence: string;
-      pickup_type: string;
-      drop_off_type: string;
-      stop_name: string;
-      stop_lat: string;
-      stop_lon: string;
-    }>) {
-      if (pendingTripId !== null && row.trip_id !== pendingTripId) {
-        flushTrip();
-      }
-      pendingTripId = row.trip_id;
-      active.add(row.service_id);
-      const arrival = timeSeconds(row.arrival_time),
-        departure = timeSeconds(row.departure_time),
-        latitude = Number(row.stop_lat),
-        longitude = Number(row.stop_lon);
-      if (
-        arrival === null ||
-        departure === null ||
-        !Number.isFinite(latitude) ||
-        !Number.isFinite(longitude)
-      ) {
-        continue;
-      }
-      activeStops.add(stopKey(provider, row.stop_id));
-      const offsets = services.get(row.service_id)!;
-      const stopLookupKey = stopKey(provider, row.stop_id),
-        stop =
-          stops.get(stopLookupKey) ??
-          ({
-            id: row.stop_id,
-            provider,
-            name: row.stop_name || row.stop_id,
-            latitude,
-            longitude,
-          } satisfies Stop);
-      stops.set(stopLookupKey, stop);
-      for (const offset of offsets) {
-        const key = `${provider}|${row.trip_id}|${offset}`;
-        let rows = grouped.get(offset);
-        if (!rows) {
-          rows = [];
-          grouped.set(offset, rows);
-        }
-        const trip = rows[0]?.trip ?? {
-          key,
-          tripId: row.trip_id,
-          routeId: row.route_id,
-          routeName: row.route_short_name || row.route_id,
-          routeType: parseRouteType(row.route_type),
-          provider,
-          serviceId: row.service_id,
-        };
-        rows.push({
-          stop,
-          trip,
-          departure: departure + offset,
-          arrival: arrival + offset,
-          sequence: Number(row.stop_sequence),
-          pickup: row.pickup_type || '0',
-          dropOff: row.drop_off_type || '0',
-        });
-      }
-    }
-    flushTrip();
-  }
-  for (const rows of byTrip.values()) {
-    for (const row of rows) {
-      const stopLookupKey = stopKey(row.stop.provider, row.stop.id),
-        stopRows = rowsByStop.get(stopLookupKey) ?? [];
-      stopRows.push(row);
-      rowsByStop.set(stopLookupKey, stopRows);
-    }
-  }
-  for (const rows of rowsByStop.values()) {
-    rows.sort((a, b) => a.departure - b.departure);
-  }
-  const result = { active, activeStops, rowsByStop, byTrip };
-  dateCache.set(cacheKey, result);
-  while (dateCache.size > 1) {
-    dateCache.delete(dateCache.keys().next().value!);
-  }
-  return result;
-}
-function routePath(legs: Leg[], byTrip: Map<string, StopTime[]>) {
+function routePath(legs: Leg[], store: TimetableStore) {
   const path: Array<Record<string, unknown>> = [];
   for (const leg of legs) {
     if (leg.walkFrom) {
+      const boardStop = stopObject(store, store.rowStop(leg.board));
       path.push({
         kind: 'transfer_walk',
         fromStopId: leg.walkFrom.id,
-        toStopId: leg.board.stop.id,
+        toStopId: boardStop.id,
         from: { latitude: leg.walkFrom.latitude, longitude: leg.walkFrom.longitude },
-        to: { latitude: leg.board.stop.latitude, longitude: leg.board.stop.longitude },
+        to: { latitude: boardStop.latitude, longitude: boardStop.longitude },
       });
     }
-    const times = byTrip.get(leg.board.trip.key) ?? [],
-      start = times.indexOf(leg.board),
-      end = times.indexOf(leg.end);
+    const trip = leg.trip.trip,
+      start = store.rowPosition(leg.board),
+      end = store.rowPosition(leg.end),
+      first = store.tripStart(trip);
     for (let i = start; i >= 0 && i < end; i++) {
-      const from = times[i].stop,
-        to = times[i + 1].stop;
+      const from = stopObject(store, store.rowStop(first + i)),
+        to = stopObject(store, store.rowStop(first + i + 1));
       path.push({
         kind: 'ride',
-        provider: leg.trip.provider,
-        routeId: leg.trip.routeId,
-        routeName: leg.trip.routeName,
-        routeType: leg.trip.routeType,
-        tripId: leg.trip.tripId,
+        provider: store.tripProvider(trip),
+        routeId: store.tripRouteId(trip),
+        routeName: store.tripRouteName(trip),
+        routeType: store.tripRouteType(trip),
+        tripId: store.tripId(trip),
         fromStopId: from.id,
         toStopId: to.id,
         from: { latitude: from.latitude, longitude: from.longitude },
@@ -379,6 +210,7 @@ export function calculateCoverage(
     includeTransfers: boolean;
     includeRail?: boolean;
   },
+  store: TimetableStore = storeFor(db),
 ) {
   const includeRail = input.includeRail ?? true;
   let bounds = coverageBoundsCache.get(db)?.get(includeRail);
@@ -429,14 +261,99 @@ export function calculateCoverage(
   const covered = coverage.some((item) => item.status === 'covered');
   const startSeconds = Number(input.time.slice(0, 2)) * 3600 + Number(input.time.slice(3, 5)) * 60;
   const deadline = startSeconds + input.journeyLimit * 60;
-  const snapshot = covered
-    ? timetable(db, input.date, includeRail, startSeconds, deadline)
-    : {
-        active: new Set<string>(),
-        activeStops: new Set<string>(),
-        rowsByStop: new Map<string, StopTime[]>(),
-        byTrip: new Map<string, StopTime[]>(),
-      };
+  // Per-request view of the day: bit0 = service runs today, bit1 = it runs on the previous day.
+  const serviceFlags = new Uint8Array(store.serviceCount);
+  let hasActive = false;
+  if (covered) {
+    const providers = (
+      db.prepare('SELECT provider FROM feeds').all() as Array<{ provider: string }>
+    ).map((row) => row.provider);
+    for (const provider of providers) {
+      for (const [date, bit] of [
+        [input.date, 1],
+        [previousDate(input.date), 2],
+      ] as const) {
+        for (const serviceId of activeServices(db, provider, date)) {
+          const service = store.serviceIndex(provider, serviceId);
+          if (service >= 0) {
+            serviceFlags[service] |= bit;
+          }
+        }
+      }
+    }
+    for (let s = 0; s < serviceFlags.length; s++) {
+      hasActive ||= serviceFlags[s] !== 0 && store.serviceHasRows(s, includeRail);
+    }
+  }
+  const railOk = (trip: number) => includeRail || store.tripNonRail(trip);
+  const tripFlags = (trip: number) => (railOk(trip) ? serviceFlags[store.tripService(trip)] : 0);
+  const vdep = (row: number, offset: number) => store.rowDeparture(row) + offset;
+  const varr = (row: number, offset: number) => store.rowArrival(row) + offset;
+  const FULL_FROM = -(2 ** 31),
+    FULL_TO = 2 ** 31 - 1;
+  const stopActive = new Map<number, boolean>();
+  const isActiveStop = (stop: number) => {
+    if (stop < 0) {
+      return false;
+    }
+    let active = stopActive.get(stop);
+    if (active === undefined) {
+      active = false;
+      for (const row of store.departuresAt(stop, FULL_FROM, FULL_TO)) {
+        if (tripFlags(store.rowTrip(row)) !== 0) {
+          active = true;
+          break;
+        }
+      }
+      stopActive.set(stop, active);
+    }
+    return active;
+  };
+  // Entry = row * 2 + (offset === 0 ? 0 : 1). Order (departure, trip, offset 0 first, row) equals the
+  // old insertion order (trip, offset, row) plus a stable sort by departure.
+  const departuresCache = new Map<number, number[]>();
+  const stopDepartures = (stop: number) => {
+    let entries = departuresCache.get(stop);
+    if (!entries) {
+      const streams = [0, 1].map((bit) => {
+        const offset = bit ? -86400 : 0;
+        return Array.from(store.departuresAt(stop, FULL_FROM - offset, deadline - offset))
+          .filter((row) => (tripFlags(store.rowTrip(row)) & (1 << bit)) !== 0)
+          .map((row) => row * 2 + bit);
+      });
+      const depOf = (entry: number) => vdep(Math.floor(entry / 2), entry % 2 ? -86400 : 0);
+      const tripOf = (entry: number) => store.rowTrip(Math.floor(entry / 2));
+      entries = [];
+      let i = 0,
+        j = 0;
+      while (i < streams[0].length || j < streams[1].length) {
+        const takeFirst =
+          j >= streams[1].length ||
+          (i < streams[0].length &&
+            (depOf(streams[0][i]) - depOf(streams[1][j]) ||
+              tripOf(streams[0][i]) - tripOf(streams[1][j])) <= 0);
+        entries.push(takeFirst ? streams[0][i++] : streams[1][j++]);
+      }
+      departuresCache.set(stop, entries);
+    }
+    return entries;
+  };
+  // Old code pruned trips without a boardable departure in the window; only a board before the window start can hit one.
+  const retainedCache = new Map<number, boolean>();
+  const retained = (trip: number, offset: number) => {
+    const cacheKey = trip * 2 + (offset ? 1 : 0);
+    let keep = retainedCache.get(cacheKey);
+    if (keep === undefined) {
+      keep = false;
+      const first = store.tripStart(trip);
+      for (let r = first; r < first + store.tripLength(trip) && !keep; r++) {
+        const d = vdep(r, offset);
+        keep = d >= startSeconds && d <= deadline && !restricted(store.rowPickup(r));
+      }
+      retainedCache.set(cacheKey, keep);
+    }
+    return keep;
+  };
   const origin: Point = { latitude: input.latitude, longitude: input.longitude };
   const maxWalk = input.walkMinutes * 60;
   const bucketSize = 0.001;
@@ -499,7 +416,7 @@ export function calculateCoverage(
   const origins = within(origin, maxWalk * WALKING_SPEED).filter(
     ({ stop, walkSeconds }) =>
       walkSeconds <= input.journeyLimit * 60 &&
-      snapshot.activeStops.has(stopKey(stop.provider, stop.id)),
+      isActiveStop(store.stopIndex(stop.provider, stop.id)),
   );
   const direct = new Map<string, Journey>(),
     transfers = new Map<string, Journey>();
@@ -512,113 +429,113 @@ export function calculateCoverage(
       map.set(key, journey);
     }
   };
-  for (const { stop: originStop, walkSeconds: originWalk } of origins) {
-    const departures = snapshot.rowsByStop.get(stopKey(originStop.provider, originStop.id)) ?? [];
+  const stopAt = (row: number) => stopObject(store, store.rowStop(row));
+  // First entry whose departure is >= bound, like the old binary search.
+  const firstFrom = (entries: number[], bound: number) => {
     let low = 0,
-      high = departures.length;
+      high = entries.length;
     while (low < high) {
       const mid = (low + high) >>> 1;
-      if (departures[mid].departure < startSeconds + originWalk) {
+      if (vdep(Math.floor(entries[mid] / 2), entries[mid] % 2 ? -86400 : 0) < bound) {
         low = mid + 1;
       } else {
         high = mid;
       }
     }
-    for (let k = low; k < departures.length && departures[k].departure <= deadline; k++) {
-      const board = departures[k];
-      if (['1', '2', '3', '4'].includes(board.pickup)) {
+    return low;
+  };
+  for (const { stop: originStop, walkSeconds: originWalk } of origins) {
+    const originIndex = store.stopIndex(originStop.provider, originStop.id);
+    const departures = originIndex < 0 ? [] : stopDepartures(originIndex);
+    const low = firstFrom(departures, startSeconds + originWalk);
+    for (let k = low; k < departures.length; k++) {
+      const boardRow = Math.floor(departures[k] / 2),
+        offset = departures[k] % 2 ? -86400 : 0,
+        boardDeparture = vdep(boardRow, offset);
+      if (boardDeparture > deadline) {
+        break;
+      }
+      if (restricted(store.rowPickup(boardRow))) {
         continue;
       }
-      const times = snapshot.byTrip.get(board.trip.key) ?? [];
-      const index = times.indexOf(board);
-      if (index < 0) {
-        continue;
-      }
-      const firstLeg: Leg = {
-        trip: board.trip,
-        board,
-        end: board,
-      };
-      for (let i = index + 1; i < times.length; i++) {
-        const end = times[i];
-        if (end.arrival > deadline) {
+      const tripIndex = store.rowTrip(boardRow),
+        first = store.tripStart(tripIndex),
+        length = store.tripLength(tripIndex),
+        index = boardRow - first;
+      const vtrip: Vtrip = { trip: tripIndex, offset };
+      const firstLeg: Leg = { trip: vtrip, board: boardRow, end: boardRow };
+      for (let i = index + 1; i < length; i++) {
+        const endRow = first + i,
+          endArrival = varr(endRow, offset);
+        if (endArrival > deadline) {
           break;
         }
-        if (['1', '2', '3', '4'].includes(end.dropOff)) {
+        if (restricted(store.rowDropOff(endRow))) {
           continue;
         }
+        const endStop = stopAt(endRow);
         const journey: Journey = {
-          arrival: end.arrival,
-          departure: board.departure,
+          arrival: endArrival,
+          departure: boardDeparture,
           walkSeconds: originWalk,
           transferWaitSeconds: 0,
-          legs: [{ ...firstLeg, end }],
+          legs: [{ ...firstLeg, end: endRow }],
         };
-        consider(direct, end.stop, journey);
+        consider(direct, endStop, journey);
         if (input.includeTransfers) {
-          const firstLegEnd = end;
-          const endKey = stopKey(firstLegEnd.stop.provider, firstLegEnd.stop.id);
+          const endKey = stopKey(endStop.provider, endStop.id);
           let near = nearby.get(endKey);
           if (!near) {
-            near = within(firstLegEnd.stop, TRANSFER_WALK_SECONDS * WALKING_SPEED);
+            near = within(endStop, TRANSFER_WALK_SECONDS * WALKING_SPEED);
             nearby.set(endKey, near);
           }
           for (const candidate of near) {
-            const ready = firstLegEnd.arrival + candidate.walkSeconds + walkTransfer;
-            const nextDepartures =
-              snapshot.rowsByStop.get(stopKey(candidate.stop.provider, candidate.stop.id)) ?? [];
-            let nextLow = 0,
-              nextHigh = nextDepartures.length;
-            while (nextLow < nextHigh) {
-              const mid = (nextLow + nextHigh) >>> 1;
-              if (nextDepartures[mid].departure < ready) {
-                nextLow = mid + 1;
-              } else {
-                nextHigh = mid;
+            const ready = endArrival + candidate.walkSeconds + walkTransfer;
+            const candidateIndex = store.stopIndex(candidate.stop.provider, candidate.stop.id);
+            const nextDepartures = candidateIndex < 0 ? [] : stopDepartures(candidateIndex);
+            const nextLow = firstFrom(nextDepartures, ready);
+            for (let nextIndex = nextLow; nextIndex < nextDepartures.length; nextIndex++) {
+              const nextRow = Math.floor(nextDepartures[nextIndex] / 2),
+                nextOffset = nextDepartures[nextIndex] % 2 ? -86400 : 0,
+                nextDeparture = vdep(nextRow, nextOffset);
+              if (nextDeparture > deadline) {
+                break;
               }
-            }
-            for (
-              let nextIndex = nextLow;
-              nextIndex < nextDepartures.length && nextDepartures[nextIndex].departure <= deadline;
-              nextIndex++
-            ) {
-              const nextBoard = nextDepartures[nextIndex];
+              const nextTrip = store.rowTrip(nextRow);
               if (
-                (nextBoard.trip.tripId === board.trip.tripId &&
-                  nextBoard.trip.provider === board.trip.provider) ||
-                ['1', '2', '3', '4'].includes(nextBoard.pickup)
+                (store.tripId(nextTrip) === store.tripId(tripIndex) &&
+                  store.tripProvider(nextTrip) === store.tripProvider(tripIndex)) ||
+                restricted(store.rowPickup(nextRow)) ||
+                (nextDeparture < startSeconds && !retained(nextTrip, nextOffset))
               ) {
                 continue;
               }
-              const secondTimes = snapshot.byTrip.get(nextBoard.trip.key) ?? [];
-              const secondIndex = secondTimes.indexOf(nextBoard);
-              if (secondIndex < 0) {
-                continue;
-              }
-              for (let j = secondIndex + 1; j < secondTimes.length; j++) {
-                const finalStop = secondTimes[j];
-                if (finalStop.arrival > deadline) {
+              const secondFirst = store.tripStart(nextTrip),
+                secondLength = store.tripLength(nextTrip);
+              for (let j = nextRow - secondFirst + 1; j < secondLength; j++) {
+                const finalRow = secondFirst + j,
+                  finalArrival = varr(finalRow, nextOffset);
+                if (finalArrival > deadline) {
                   break;
                 }
-                if (['1', '2', '3', '4'].includes(finalStop.dropOff)) {
+                if (restricted(store.rowDropOff(finalRow))) {
                   continue;
                 }
-                consider(transfers, finalStop.stop, {
-                  arrival: finalStop.arrival,
-                  departure: board.departure,
+                consider(transfers, stopAt(finalRow), {
+                  arrival: finalArrival,
+                  departure: boardDeparture,
                   walkSeconds: originWalk + candidate.walkSeconds,
                   transferWaitSeconds: Math.max(
                     0,
-                    nextBoard.departure - firstLegEnd.arrival - candidate.walkSeconds,
+                    nextDeparture - endArrival - candidate.walkSeconds,
                   ),
                   legs: [
-                    { ...firstLeg, end: firstLegEnd },
+                    { ...firstLeg, end: endRow },
                     {
-                      trip: nextBoard.trip,
-                      board: nextBoard,
-                      end: finalStop,
-                      walkFrom:
-                        candidate.stop.id === firstLegEnd.stop.id ? undefined : firstLegEnd.stop,
+                      trip: { trip: nextTrip, offset: nextOffset },
+                      board: nextRow,
+                      end: finalRow,
+                      walkFrom: candidate.stop.id === endStop.id ? undefined : endStop,
                     },
                   ],
                 });
@@ -659,8 +576,8 @@ export function calculateCoverage(
         transferWaitSeconds: journey.transferWaitSeconds,
       },
       circle: { radiusMeters },
-      path: routePath(journey.legs, snapshot.byTrip),
-      transferStops: journey.legs.slice(1).map((leg) => leg.walkFrom ?? leg.board.stop),
+      path: routePath(journey.legs, store),
+      transferStops: journey.legs.slice(1).map((leg) => leg.walkFrom ?? stopAt(leg.board)),
     });
   }
   const selected = destinations.toSorted((a, b) => a.journey.arrival - b.journey.arrival);
@@ -670,17 +587,22 @@ export function calculateCoverage(
     }
     const journey = selectedJourneys.get(stopKey(destination.stop.provider, destination.stop.id))!;
     const firstLeg = journey.legs[0],
-      times = snapshot.byTrip.get(firstLeg.board.trip.key) ?? [],
-      start = times.indexOf(firstLeg.board),
-      end = times.indexOf(firstLeg.end);
-    return !times.slice(start, end + 1).some((time) => {
-      if (time.dropOff !== '0') {
+      { offset } = firstLeg.trip,
+      first = store.tripStart(firstLeg.trip.trip),
+      start = store.rowPosition(firstLeg.board),
+      end = store.rowPosition(firstLeg.end);
+    for (let i = start; i <= end; i++) {
+      const row = first + i;
+      if (store.rowDropOff(row) !== 0) {
+        continue;
+      }
+      const walkDistance = distance(stopAt(row), destination.stop),
+        walkSeconds = walkDistance / WALKING_SPEED;
+      if (walkDistance <= 50 && varr(row, offset) + walkSeconds <= journey.arrival) {
         return false;
       }
-      const walkDistance = distance(time.stop, destination.stop),
-        walkSeconds = walkDistance / WALKING_SPEED;
-      return walkDistance <= 50 && time.arrival + walkSeconds <= journey.arrival;
-    });
+    }
+    return true;
   });
   const counted = {
     direct: visible.filter((item) => item.journey.kind === 'direct').length,
@@ -710,7 +632,7 @@ export function calculateCoverage(
   );
   const status = !covered
     ? 'outside_coverage'
-    : snapshot.active.size === 0
+    : !hasActive
       ? 'no_active_service'
       : origins.length === 0
         ? 'no_origin_stops'

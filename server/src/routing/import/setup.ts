@@ -10,6 +10,7 @@ import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
 import { namespaceId } from '../namespace-id.ts';
 import { createGtfsParser } from '../gtfs-csv.ts';
 import { resolveDataDirectory } from '../data-directory.ts';
+import { writeTimetableStore } from '../timetable-store-file.ts';
 
 const logger = createRootLogger('transport-heat-map');
 
@@ -240,10 +241,13 @@ async function extract(zipPath: string, destination: string): Promise<Map<string
   return files;
 }
 
-async function publish(stage: string, target: string): Promise<void> {
+async function publish(stage: string, target: string, storeTarget: string): Promise<void> {
   const backup = join(stage, 'previous');
   await mkdir(backup);
-  const replacements = [[join(stage, 'gtfs.sqlite'), target] as const];
+  const replacements = [
+    [join(stage, 'gtfs.sqlite'), target] as const,
+    [join(stage, 'timetable.bin'), storeTarget] as const,
+  ];
   const movedOld: string[] = [];
   const movedNew: string[] = [];
   try {
@@ -285,6 +289,7 @@ export async function main(
 ): Promise<void> {
   const dataDir = options.dataDirectory ?? resolveDataDirectory();
   const target = join(dataDir, 'gtfs.sqlite');
+  const storeTarget = join(dataDir, 'timetable.bin');
   const importStartedAt = options.now ?? new Date();
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Warsaw',
@@ -581,7 +586,9 @@ export async function main(
       throw error;
     }
     db.close();
-    await publish(stage, target);
+    // A build failure aborts before publish, so the previous files stay.
+    writeTimetableStore(stagedDb, join(stage, 'timetable.bin'));
+    await publish(stage, target, storeTarget);
     await rm(join(dataDir, 'gtfs'), { recursive: true, force: true });
     logger.info(`Imported ${feeds.length} GTFS feeds into ${target}`);
   } finally {

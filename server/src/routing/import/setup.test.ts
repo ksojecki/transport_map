@@ -1,9 +1,10 @@
 // oxlint-disable no-await-in-loop -- Fixture files are written in provider order.
-import { access, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { expect, test } from 'vitest';
+import { loadTimetableStore } from '../timetable-store.ts';
 import { main } from './setup.ts';
 
 test('imports the common date window and preserves the previous database on expiry', async () => {
@@ -70,6 +71,8 @@ test('imports the common date window and preserves the previous database on expi
           }
         ).count,
       ).toBe(12);
+      const store = loadTimetableStore(await readFile(join(directory, 'timetable.bin')));
+      expect(store.rowCount).toBe(12);
       expect(
         (
           db.prepare('SELECT COUNT(*) AS count FROM stops').get() as {
@@ -136,7 +139,10 @@ test('imports the common date window and preserves the previous database on expi
       files.get('gdansk')!.get('calendar_dates.txt')!,
       'service_id,date,exception_type\nlive,20261022,1\n',
     );
+    const storeBefore = await readFile(join(directory, 'timetable.bin'));
     await expect(main(options)).rejects.toThrow('coverage ends before today');
+    expect(await readFile(join(directory, 'timetable.bin'))).toEqual(storeBefore);
+    expect((await readdir(directory)).some((name) => name.startsWith('.setup-'))).toBe(false);
     const preserved = new Database(path, { readonly: true });
     try {
       expect(
