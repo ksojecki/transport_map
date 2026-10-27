@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,6 +26,11 @@ test('builds only the store from an existing sqlite, imports when sqlite is miss
 
     await ensureData(directory, runImport);
     expect(existsSync(store)).toBe(true);
+    expect(runImport).toHaveBeenCalledTimes(1);
+
+    writeFileSync(store, 'stale');
+    await ensureData(directory, runImport);
+    expect(loadTimetableStore(readFileSync(store)).rowCount).toBe(1);
     expect(runImport).toHaveBeenCalledTimes(1);
   } finally {
     await rm(directory, { recursive: true, force: true });

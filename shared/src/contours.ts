@@ -2,7 +2,8 @@
 export type Point = { latitude: number; longitude: number };
 export type ContourSource = { point: Point; minutes: number; radiusMeters: number };
 
-const pointKey = (point: number[]) => point.map((value) => Math.round(value * 1000)).join(':');
+const pointKey = (point: number[]) =>
+  `${Math.round(point[0] * 1000)}:${Math.round(point[1] * 1000)}`;
 
 // Returns sampled 10-minute isolines from the fastest destination circles.
 export function buildContours(
@@ -76,12 +77,20 @@ export function buildContours(
     const segments: number[][][] = [];
     for (let y = 0; y < height - 1; y++) {
       for (let x = 0; x < width - 1; x++) {
-        const indices = [
-          y * width + x,
-          y * width + x + 1,
-          (y + 1) * width + x + 1,
-          (y + 1) * width + x,
-        ];
+        const i0 = y * width + x,
+          i1 = i0 + 1,
+          i2 = i0 + width + 1,
+          i3 = i0 + width;
+        const in0 = grid[i0] <= threshold;
+        // Most cells have no crossing; skip them before allocating.
+        if (
+          in0 === grid[i1] <= threshold &&
+          in0 === grid[i2] <= threshold &&
+          in0 === grid[i3] <= threshold
+        ) {
+          continue;
+        }
+        const indices = [i0, i1, i2, i3];
         const coords = [
             [x, y],
             [x + 1, y],

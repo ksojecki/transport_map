@@ -16,7 +16,7 @@ type Journey = {
   transferWaitSeconds: number;
   legs: Leg[];
 };
-type StopIndex = { byKey: Map<string, Stop>; buckets: Map<string, Stop[]> };
+type StopIndex = { buckets: Map<string, Stop[]> };
 const stopIndexes = new WeakMap<Database.Database, StopIndex>();
 const stores = new WeakMap<Database.Database, TimetableStore>();
 // Lazy so callers without a prebuilt store still work; the plugin passes a loaded one.
@@ -50,7 +50,6 @@ function stopObject(store: TimetableStore, index: number): Stop {
 }
 // Unparsable values are 255 and restrict nothing, like the old string check.
 const restricted = (type: number) => type >= 1 && type <= 4;
-const stopKey = (provider: string, id: string) => JSON.stringify([provider, id]);
 const rad = (n: number) => (n * Math.PI) / 180;
 function distance(a: Point, b: Point): number {
   const dLat = rad(b.latitude - a.latitude),
@@ -299,40 +298,48 @@ export function calculateCoverage(
     let active = stopActive.get(stop);
     if (active === undefined) {
       active = false;
-      for (const row of store.departuresAt(stop, FULL_FROM, FULL_TO)) {
-        if (tripFlags(store.rowTrip(row)) !== 0) {
-          active = true;
-          break;
-        }
-      }
+      active =
+        store.departuresAt(stop, FULL_FROM, FULL_TO, (trip) => tripFlags(trip) !== 0).length > 0;
       stopActive.set(stop, active);
     }
     return active;
   };
   // Entry = row * 2 + (offset === 0 ? 0 : 1). Order (departure, trip, offset 0 first, row) equals the
   // old insertion order (trip, offset, row) plus a stable sort by departure.
-  const departuresCache = new Map<number, number[]>();
+  const departuresCache = new Map<number, Uint32Array>();
+  const noDepartures = new Uint32Array(0);
+  // Filters one offset's rows and encodes them in a single pass.
+  const boardable = (stop: number, bit: number) => {
+    const offset = bit ? -86400 : 0;
+    // Filtering by trip inside the store skips the many trips that do not run that day.
+    const rows = store.departuresAt(
+      stop,
+      FULL_FROM - offset,
+      deadline - offset,
+      (trip) => (tripFlags(trip) & (1 << bit)) !== 0,
+    );
+    const out = new Uint32Array(rows.length);
+    for (let i = 0; i < rows.length; i++) {
+      out[i] = rows[i] * 2 + bit;
+    }
+    return out;
+  };
   const stopDepartures = (stop: number) => {
     let entries = departuresCache.get(stop);
     if (!entries) {
-      const streams = [0, 1].map((bit) => {
-        const offset = bit ? -86400 : 0;
-        return Array.from(store.departuresAt(stop, FULL_FROM - offset, deadline - offset))
-          .filter((row) => (tripFlags(store.rowTrip(row)) & (1 << bit)) !== 0)
-          .map((row) => row * 2 + bit);
-      });
+      const first = boardable(stop, 0),
+        second = boardable(stop, 1);
       const depOf = (entry: number) => vdep(Math.floor(entry / 2), entry % 2 ? -86400 : 0);
       const tripOf = (entry: number) => store.rowTrip(Math.floor(entry / 2));
-      entries = [];
+      entries = new Uint32Array(first.length + second.length);
       let i = 0,
         j = 0;
-      while (i < streams[0].length || j < streams[1].length) {
+      for (let k = 0; k < entries.length; k++) {
         const takeFirst =
-          j >= streams[1].length ||
-          (i < streams[0].length &&
-            (depOf(streams[0][i]) - depOf(streams[1][j]) ||
-              tripOf(streams[0][i]) - tripOf(streams[1][j])) <= 0);
-        entries.push(takeFirst ? streams[0][i++] : streams[1][j++]);
+          j >= second.length ||
+          (i < first.length &&
+            (depOf(first[i]) - depOf(second[j]) || tripOf(first[i]) - tripOf(second[j])) <= 0);
+        entries[k] = takeFirst ? first[i++] : second[j++];
       }
       departuresCache.set(stop, entries);
     }
@@ -378,20 +385,18 @@ export function calculateCoverage(
       }))
       .filter((s) => Number.isFinite(s.latitude) && Number.isFinite(s.longitude));
     const buckets = new Map<string, Stop[]>();
-    const byKey = new Map<string, Stop>();
     const bucketKey = (latitude: number, longitude: number) =>
       `${Math.floor(latitude / bucketSize)}|${Math.floor(longitude / bucketSize)}`;
     for (const stop of stops) {
-      byKey.set(stopKey(stop.provider, stop.id), stop);
       const key = bucketKey(stop.latitude, stop.longitude),
         bucket = buckets.get(key) ?? [];
       bucket.push(stop);
       buckets.set(key, bucket);
     }
-    stopIndex = { byKey, buckets };
+    stopIndex = { buckets };
     stopIndexes.set(db, stopIndex);
   }
-  const { byKey, buckets } = stopIndex;
+  const { buckets } = stopIndex;
   const within = (point: Point, maxDistance: number) => {
     const latRange = Math.ceil(maxDistance / 111_000 / bucketSize) + 1;
     const lonRange =
@@ -418,20 +423,19 @@ export function calculateCoverage(
       walkSeconds <= input.journeyLimit * 60 &&
       isActiveStop(store.stopIndex(stop.provider, stop.id)),
   );
-  const direct = new Map<string, Journey>(),
-    transfers = new Map<string, Journey>();
-  const nearby = new Map<string, Array<{ stop: Stop; walkSeconds: number }>>();
+  // Keyed by store stop index; the maps keep the insertion order the string keys had.
+  const direct = new Map<number, Journey>(),
+    transfers = new Map<number, Journey>();
+  const nearby = new Map<number, Array<{ stop: Stop; walkSeconds: number }>>();
   const walkTransfer = input.minimumTransfer * 60;
-  const consider = (map: Map<string, Journey>, stop: Stop, journey: Journey) => {
-    const key = stopKey(stop.provider, stop.id),
-      current = map.get(key);
-    if (!current || journey.arrival < current.arrival) {
-      map.set(key, journey);
-    }
+  // Checked before building a Journey: most candidates never beat the best.
+  const improves = (map: Map<number, Journey>, key: number, arrival: number) => {
+    const current = map.get(key);
+    return !current || arrival < current.arrival;
   };
   const stopAt = (row: number) => stopObject(store, store.rowStop(row));
   // First entry whose departure is >= bound, like the old binary search.
-  const firstFrom = (entries: number[], bound: number) => {
+  const firstFrom = (entries: Uint32Array, bound: number) => {
     let low = 0,
       high = entries.length;
     while (low < high) {
@@ -446,7 +450,7 @@ export function calculateCoverage(
   };
   for (const { stop: originStop, walkSeconds: originWalk } of origins) {
     const originIndex = store.stopIndex(originStop.provider, originStop.id);
-    const departures = originIndex < 0 ? [] : stopDepartures(originIndex);
+    const departures = originIndex < 0 ? noDepartures : stopDepartures(originIndex);
     const low = firstFrom(departures, startSeconds + originWalk);
     for (let k = low; k < departures.length; k++) {
       const boardRow = Math.floor(departures[k] / 2),
@@ -473,17 +477,18 @@ export function calculateCoverage(
         if (restricted(store.rowDropOff(endRow))) {
           continue;
         }
-        const endStop = stopAt(endRow);
-        const journey: Journey = {
-          arrival: endArrival,
-          departure: boardDeparture,
-          walkSeconds: originWalk,
-          transferWaitSeconds: 0,
-          legs: [{ ...firstLeg, end: endRow }],
-        };
-        consider(direct, endStop, journey);
+        const endKey = store.rowStop(endRow);
+        if (improves(direct, endKey, endArrival)) {
+          direct.set(endKey, {
+            arrival: endArrival,
+            departure: boardDeparture,
+            walkSeconds: originWalk,
+            transferWaitSeconds: 0,
+            legs: [{ ...firstLeg, end: endRow }],
+          });
+        }
         if (input.includeTransfers) {
-          const endKey = stopKey(endStop.provider, endStop.id);
+          const endStop = stopObject(store, endKey);
           let near = nearby.get(endKey);
           if (!near) {
             near = within(endStop, TRANSFER_WALK_SECONDS * WALKING_SPEED);
@@ -492,7 +497,8 @@ export function calculateCoverage(
           for (const candidate of near) {
             const ready = endArrival + candidate.walkSeconds + walkTransfer;
             const candidateIndex = store.stopIndex(candidate.stop.provider, candidate.stop.id);
-            const nextDepartures = candidateIndex < 0 ? [] : stopDepartures(candidateIndex);
+            const nextDepartures =
+              candidateIndex < 0 ? noDepartures : stopDepartures(candidateIndex);
             const nextLow = firstFrom(nextDepartures, ready);
             for (let nextIndex = nextLow; nextIndex < nextDepartures.length; nextIndex++) {
               const nextRow = Math.floor(nextDepartures[nextIndex] / 2),
@@ -521,7 +527,11 @@ export function calculateCoverage(
                 if (restricted(store.rowDropOff(finalRow))) {
                   continue;
                 }
-                consider(transfers, stopAt(finalRow), {
+                const finalKey = store.rowStop(finalRow);
+                if (!improves(transfers, finalKey, finalArrival)) {
+                  continue;
+                }
+                transfers.set(finalKey, {
                   arrival: finalArrival,
                   departure: boardDeparture,
                   walkSeconds: originWalk + candidate.walkSeconds,
@@ -547,7 +557,7 @@ export function calculateCoverage(
     }
   }
   const destinations = [],
-    selectedJourneys = new Map<string, Journey>();
+    selectedJourneys = new Map<number, Journey>();
   for (const key of new Set([
     ...direct.keys(),
     ...(input.includeTransfers ? transfers.keys() : []),
@@ -558,7 +568,7 @@ export function calculateCoverage(
       !transferJourney || (directJourney && directJourney.arrival <= transferJourney.arrival)
         ? directJourney!
         : transferJourney;
-    const stop = byKey.get(key)!;
+    const stop = stopObject(store, key);
     selectedJourneys.set(key, journey);
     const durationSeconds = journey.arrival - startSeconds,
       remaining = Math.max(0, input.journeyLimit * 60 - durationSeconds);
@@ -585,7 +595,9 @@ export function calculateCoverage(
     if (destination.journey.kind !== 'transfer') {
       return true;
     }
-    const journey = selectedJourneys.get(stopKey(destination.stop.provider, destination.stop.id))!;
+    const journey = selectedJourneys.get(
+      store.stopIndex(destination.stop.provider, destination.stop.id),
+    )!;
     const firstLeg = journey.legs[0],
       { offset } = firstLeg.trip,
       first = store.tripStart(firstLeg.trip.trip),

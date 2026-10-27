@@ -14,6 +14,7 @@ import { rankExplicitLocality } from './geocoding.ts';
 import { resolveDataDirectory } from './data-directory.ts';
 import { TRICITY_BOUNDS } from './tricity.ts';
 import { readTimetableStore } from './timetable-store-file.ts';
+import { createRequestGate, type GateTicket } from './request-gate.ts';
 
 export type RoutingPluginOptions = {
   dataDirectory?: string;
@@ -163,11 +164,37 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
     }
   });
 
-  app.post<{ Body: unknown }>('/api/coverage', async (request, reply) => {
-    const input = CoverageRequestSchema.safeParse(request.body);
-    if (!input.success) {
-      return reply.code(400).send(ErrorResponseSchema.parse({ error: 'Invalid coverage request' }));
-    }
-    return calculateCoverage(db, input.data, store);
-  });
+  // One coverage request per process: the work is synchronous, so concurrency only multiplies
+  // the response, JSON and compression buffers held in memory (256 MB limit).
+  const coverageGate = createRequestGate();
+  const tickets = new WeakMap<object, GateTicket>();
+  const releaseTicket = async (request: object) => tickets.get(request)?.release();
+
+  app.post<{ Body: unknown }>(
+    '/api/coverage',
+    {
+      onResponse: releaseTicket,
+      onRequestAbort: releaseTicket,
+      onError: releaseTicket,
+      onTimeout: releaseTicket,
+    },
+    async (request, reply) => {
+      const input = CoverageRequestSchema.safeParse(request.body);
+      if (!input.success) {
+        return reply
+          .code(400)
+          .send(ErrorResponseSchema.parse({ error: 'Invalid coverage request' }));
+      }
+      const ticket = coverageGate.acquire();
+      tickets.set(request, ticket);
+      // A blocked event loop can hide the abort from Fastify's hooks; the raw socket close still fires.
+      reply.raw.once('close', ticket.release);
+      if (!(await ticket.ready) || reply.raw.destroyed) {
+        // Client left while queued; nothing to compute.
+        ticket.release();
+        return reply.code(499).send();
+      }
+      return calculateCoverage(db, input.data, store);
+    },
+  );
 };

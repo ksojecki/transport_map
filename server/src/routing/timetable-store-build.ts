@@ -1,22 +1,27 @@
-// Builds the binary timetable store from the SQLite feed in one ordered pass.
-// Width limits (the builder throws past them): services, routes, stops <= 65536 (u16 ids),
+// Builds the binary timetable store from the SQLite feed in one ordered pass: each trip is folded
+// into a pattern (its shape relative to the first departure) as soon as its rows are complete.
+// Width limits (the builder throws past them): services, routes, stops, patterns <= 65536 (u16 ids),
 // trips <= 2^32, rows <= 2^32, total size < 4 GiB. Pickup/drop-off are u8; unparsable values
 // become 255, which no consumer filter treats as a restriction (same as the raw strings before).
-import { createHash } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
   assertFits,
   assertLittleEndian,
-  FORMAT_VERSION,
-  HEADER,
   key,
-  MAGIC,
-  SECTIONS,
+  NO_ROUTE_TYPE,
   U16_IDS,
   U32_MAX,
   type Columns,
   type Meta,
 } from './timetable-store-format.ts';
+import {
+  encodeStrings,
+  indexPatternTrips,
+  indexVisits,
+  patternColumns,
+  type Pattern,
+} from './timetable-store-index.ts';
+import { serialize } from './timetable-store-serialize.ts';
 
 // Same predicate as nonRailRouteFilter in routing.ts.
 const NON_RAIL =
@@ -41,24 +46,30 @@ type SqlRow = {
   stop_lon: string;
 };
 type Times = { arrival: number; departure: number; latitude: number; longitude: number };
+type OpenTrip = Pattern & { service: number };
 type State = {
-  rowStop: Uint16Array;
-  rowArr: Int32Array;
-  rowDep: Int32Array;
-  rowPickup: Uint8Array;
-  rowDrop: Uint8Array;
-  rowTrip: Uint32Array;
-  ids: Record<'providers' | 'services' | 'routes' | 'stops', Map<string, number>>;
-  meta: Meta;
+  ids: Record<'providers' | 'services' | 'routes' | 'stops' | 'patterns', Map<string, number>>;
+  providers: string[];
+  strings: string[];
+  tripIds: string[];
   flags: number[];
-  tripSvc: number[];
-  tripRoute: number[];
-  tripStart: number[];
-  tripNonRail: number[];
+  svcProvider: number[];
+  svcStr: number[];
+  stopProvider: number[];
+  stopStrId: number[];
+  stopStrName: number[];
   lat: number[];
   lon: number[];
-  rows: number;
-  openTrip: string;
+  routeProvider: number[];
+  routeStrId: number[];
+  routeStrName: number[];
+  routeType: number[];
+  patterns: Pattern[];
+  tripPattern: number[];
+  tripFirstDep: number[];
+  tripSvc: number[];
+  openKey: string;
+  open: OpenTrip | null;
 };
 
 function timeSeconds(value: string): number | null {
@@ -79,7 +90,6 @@ function parseType(value: string | null): number {
     ? number
     : 255;
 }
-const align8 = (n: number) => (n + 7) & ~7;
 function intern(map: Map<string, number>, id: string, create: () => number): number {
   let index = map.get(id);
   if (index === undefined) {
@@ -88,25 +98,36 @@ function intern(map: Map<string, number>, id: string, create: () => number): num
   }
   return index;
 }
-function createState(n: number): State {
+function createState(): State {
   return {
-    rowStop: new Uint16Array(n),
-    rowArr: new Int32Array(n),
-    rowDep: new Int32Array(n),
-    rowPickup: new Uint8Array(n),
-    rowDrop: new Uint8Array(n),
-    rowTrip: new Uint32Array(n),
-    ids: { providers: new Map(), services: new Map(), routes: new Map(), stops: new Map() },
-    meta: { providers: [], services: [], routes: [], stops: [], tripIds: [] },
+    ids: {
+      providers: new Map(),
+      services: new Map(),
+      routes: new Map(),
+      stops: new Map(),
+      patterns: new Map(),
+    },
+    providers: [],
+    strings: [],
+    tripIds: [],
     flags: [],
-    tripSvc: [],
-    tripRoute: [],
-    tripStart: [],
-    tripNonRail: [],
+    svcProvider: [],
+    svcStr: [],
+    stopProvider: [],
+    stopStrId: [],
+    stopStrName: [],
     lat: [],
     lon: [],
-    rows: 0,
-    openTrip: '',
+    routeProvider: [],
+    routeStrId: [],
+    routeStrName: [],
+    routeType: [],
+    patterns: [],
+    tripPattern: [],
+    tripFirstDep: [],
+    tripSvc: [],
+    openKey: '',
+    open: null,
   };
 }
 function parseTimes(row: SqlRow): Times | null {
@@ -124,146 +145,143 @@ function parseTimes(row: SqlRow): Times | null {
   }
   return { arrival, departure, latitude, longitude };
 }
+const str = (s: State, text: string) => s.strings.push(text) - 1;
 function addStop(s: State, row: SqlRow, provider: number, times: Times): number {
   return intern(s.ids.stops, key(row.provider, row.stop_id), () => {
     s.lat.push(times.latitude);
     s.lon.push(times.longitude);
-    return s.meta.stops.push([provider, row.stop_id, row.stop_name || row.stop_id]) - 1;
+    s.stopProvider.push(provider);
+    s.stopStrId.push(str(s, row.stop_id));
+    return s.stopStrName.push(str(s, row.stop_name || row.stop_id)) - 1;
   });
 }
-function openTrip(s: State, row: SqlRow, provider: number, service: number): void {
-  const route = intern(
-    s.ids.routes,
-    key(row.provider, row.route_id),
-    () =>
-      s.meta.routes.push([
-        provider,
-        row.route_id,
-        row.route_short_name || row.route_id,
-        parseRouteType(row.route_type),
-      ]) - 1,
-  );
-  s.tripSvc.push(service);
-  s.tripRoute.push(route);
-  s.tripStart.push(s.rows);
-  s.tripNonRail.push(row.non_rail ? 1 : 0);
-  s.meta.tripIds.push(row.trip_id);
+function routeOf(s: State, row: SqlRow, provider: number): number {
+  return intern(s.ids.routes, key(row.provider, row.route_id), () => {
+    const type = parseRouteType(row.route_type);
+    s.routeProvider.push(provider);
+    s.routeStrId.push(str(s, row.route_id));
+    s.routeStrName.push(str(s, row.route_short_name || row.route_id));
+    return s.routeType.push(type ?? NO_ROUTE_TYPE) - 1;
+  });
 }
-function addRow(s: State, row: SqlRow): void {
-  const provider = intern(
-    s.ids.providers,
-    row.provider,
-    () => s.meta.providers.push(row.provider) - 1,
-  );
+// Identical keys share one pattern, so the key must hold everything that affects output
+// besides the first departure, id and service.
+function patternOf(s: State, trip: OpenTrip, arr: number[], dep: number[]): number {
+  const words = [trip.route, trip.nonRail];
+  trip.stop.forEach((stop, i) => words.push(stop, arr[i], dep[i], trip.type[i]));
+  const patternKey = Buffer.from(Int32Array.from(words).buffer).toString('latin1');
+  return intern(s.ids.patterns, patternKey, () => {
+    const { route, nonRail, stop, type } = trip;
+    return s.patterns.push({ route, nonRail, stop, arr, dep, type }) - 1;
+  });
+}
+// Folds the finished trip into its pattern (times relative to the first departure).
+function closeTrip(s: State): void {
+  const trip = s.open;
+  if (!trip) {
+    return;
+  }
+  s.open = null;
+  const first = trip.dep[0];
+  const arr = trip.arr.map((v) => v - first),
+    dep = trip.dep.map((v) => v - first);
+  s.tripPattern.push(patternOf(s, trip, arr, dep));
+  s.tripFirstDep.push(first);
+  s.tripSvc.push(trip.service);
+}
+function openTrip(s: State, row: SqlRow, provider: number, service: number): OpenTrip {
+  closeTrip(s);
+  s.openKey = `${row.provider}\0${row.trip_id}`;
+  s.tripIds.push(row.trip_id);
+  s.open = {
+    route: routeOf(s, row, provider),
+    service,
+    nonRail: row.non_rail ? 1 : 0,
+    stop: [],
+    arr: [],
+    dep: [],
+    type: [],
+  };
+  return s.open;
+}
+function serviceOf(s: State, row: SqlRow, provider: number): number {
   const service = intern(s.ids.services, key(row.provider, row.service_id), () => {
     s.flags.push(0);
-    return s.meta.services.push([provider, row.service_id]) - 1;
+    s.svcProvider.push(provider);
+    return s.svcStr.push(str(s, row.service_id)) - 1;
   });
-  // Recorded before the skips below, like the old `active` set.
+  // Recorded before the skips in addRow, like the old `active` set.
   s.flags[service] |= row.non_rail ? 3 : 1;
+  return service;
+}
+function addRow(s: State, row: SqlRow): void {
+  const provider = intern(s.ids.providers, row.provider, () => s.providers.push(row.provider) - 1);
+  const service = serviceOf(s, row, provider);
   const times = parseTimes(row);
   if (!times) {
     return;
   }
   const stop = addStop(s, row, provider, times);
-  const rawTrip = `${row.provider}\0${row.trip_id}`;
-  if (s.openTrip !== rawTrip) {
-    s.openTrip = rawTrip;
-    openTrip(s, row, provider, service);
-  }
-  writeRow(s, row, stop, times);
+  const open =
+    s.openKey === `${row.provider}\0${row.trip_id}` && s.open
+      ? s.open
+      : openTrip(s, row, provider, service);
+  open.stop.push(stop);
+  open.arr.push(times.arrival);
+  open.dep.push(times.departure);
+  open.type.push(parseType(row.pickup_type) * 256 + parseType(row.drop_off_type));
 }
-function writeRow(s: State, row: SqlRow, stop: number, times: Times): void {
-  const at = s.rows++;
-  s.rowStop[at] = stop;
-  s.rowArr[at] = times.arrival;
-  s.rowDep[at] = times.departure;
-  s.rowPickup[at] = parseType(row.pickup_type);
-  s.rowDrop[at] = parseType(row.drop_off_type);
-  s.rowTrip[at] = s.tripStart.length - 1;
-}
-// Stop-major index: rows per stop in explicit (departure, row) order, so ties keep trip-major order.
-function indexStops(s: State, stopCount: number) {
-  const { rows, rowStop, rowDep } = s;
-  const stopOff = new Uint32Array(stopCount + 1);
-  for (let r = 0; r < rows; r++) {
-    stopOff[rowStop[r] + 1]++;
-  }
-  for (let i = 0; i < stopCount; i++) {
-    stopOff[i + 1] += stopOff[i];
-  }
-  const stopRow = new Uint32Array(rows),
-    cursor = stopOff.slice(0, stopCount);
-  for (let r = 0; r < rows; r++) {
-    stopRow[cursor[rowStop[r]]++] = r;
-  }
-  sortRuns(stopOff, stopRow, rowDep);
-  return { stopOff, stopRow, stopDep: Int32Array.from(stopRow, (r) => rowDep[r]) };
-}
-function sortRuns(stopOff: Uint32Array, stopRow: Uint32Array, rowDep: Int32Array): void {
-  for (let i = 0; i + 1 < stopOff.length; i++) {
-    if (stopOff[i + 1] - stopOff[i] > 1) {
-      stopRow.subarray(stopOff[i], stopOff[i + 1]).sort((a, b) => rowDep[a] - rowDep[b] || a - b);
-    }
-  }
+function checkLimits(s: State): void {
+  assertFits(s.svcStr.length, U16_IDS, 'services');
+  assertFits(s.routeType.length, U16_IDS, 'routes');
+  assertFits(s.stopStrId.length, U16_IDS, 'stops');
+  assertFits(s.patterns.length, U16_IDS, 'patterns');
+  assertFits(s.providers.length, U16_IDS, 'providers');
+  assertFits(s.tripPattern.length, U32_MAX, 'trips');
 }
 function toColumns(s: State): Columns {
-  assertFits(s.meta.services.length, U16_IDS, 'services');
-  assertFits(s.meta.routes.length, U16_IDS, 'routes');
-  assertFits(s.meta.stops.length, U16_IDS, 'stops');
-  assertFits(s.tripStart.length, U32_MAX, 'trips');
-  const tripLen = Uint32Array.from(
-    s.tripStart,
-    (start, i) => (s.tripStart[i + 1] ?? s.rows) - start,
+  closeTrip(s);
+  checkLimits(s);
+  const patterns = patternColumns(s.patterns);
+  const tripRowStart = new Uint32Array(s.tripPattern.length + 1);
+  s.tripPattern.forEach(
+    (p, t) =>
+      (tripRowStart[t + 1] = tripRowStart[t] + patterns.patStart[p + 1] - patterns.patStart[p]),
   );
+  assertFits(tripRowStart[s.tripPattern.length], U32_MAX, 'rows');
+  const strings = encodeStrings(s.strings),
+    tripIds = encodeStrings(s.tripIds);
   return {
-    meta: Buffer.from(JSON.stringify(s.meta)),
+    meta: Buffer.from(JSON.stringify({ providers: s.providers } satisfies Meta)),
     svcFlags: Uint8Array.from(s.flags),
-    tripSvc: Uint16Array.from(s.tripSvc),
-    tripRoute: Uint16Array.from(s.tripRoute),
-    tripStart: Uint32Array.from(s.tripStart),
-    tripLen,
-    rowStop: s.rowStop.subarray(0, s.rows),
-    rowArr: s.rowArr.subarray(0, s.rows),
-    rowDep: s.rowDep.subarray(0, s.rows),
-    rowPickup: s.rowPickup.subarray(0, s.rows),
-    rowDrop: s.rowDrop.subarray(0, s.rows),
-    rowTrip: s.rowTrip.subarray(0, s.rows),
-    ...indexStops(s, s.meta.stops.length),
+    svcProvider: Uint16Array.from(s.svcProvider),
+    svcStr: Uint32Array.from(s.svcStr),
+    strOff: strings.off,
+    strBlob: strings.blob,
+    tripIdOff: tripIds.off,
+    tripIdBlob: tripIds.blob,
+    stopProvider: Uint16Array.from(s.stopProvider),
+    stopStrId: Uint32Array.from(s.stopStrId),
+    stopStrName: Uint32Array.from(s.stopStrName),
     stopLat: Float64Array.from(s.lat),
     stopLon: Float64Array.from(s.lon),
-    tripNonRail: Uint8Array.from(s.tripNonRail),
+    routeProvider: Uint16Array.from(s.routeProvider),
+    routeStrId: Uint32Array.from(s.routeStrId),
+    routeStrName: Uint32Array.from(s.routeStrName),
+    routeType: Int32Array.from(s.routeType),
+    ...patterns,
+    ...indexPatternTrips(s.tripPattern, s.tripFirstDep, s.patterns.length),
+    tripPattern: Uint32Array.from(s.tripPattern),
+    tripFirstDep: Int32Array.from(s.tripFirstDep),
+    tripSvc: Uint16Array.from(s.tripSvc),
+    tripRowStart,
+    ...indexVisits(patterns.patStart, patterns.patRowStop, s.stopStrId.length),
   };
-}
-function serialize(columns: Columns): Buffer {
-  let offset = align8(HEADER + 12 * SECTIONS.length);
-  const placed = SECTIONS.map(([name]) => {
-    const view = columns[name],
-      at = offset;
-    offset = align8(offset + view.byteLength);
-    return { view, at };
-  });
-  assertFits(offset, U32_MAX, 'bytes');
-  const out = Buffer.alloc(offset);
-  out.write(MAGIC, 0, 'ascii');
-  out.writeUInt32LE(FORMAT_VERSION, 4);
-  out.writeUInt32LE(SECTIONS.length, 8);
-  out.writeUInt32LE(offset, 12);
-  placed.forEach(({ view, at }, id) => {
-    out.writeUInt32LE(id, HEADER + 12 * id);
-    out.writeUInt32LE(at, HEADER + 12 * id + 4);
-    out.writeUInt32LE(view.byteLength, HEADER + 12 * id + 8);
-    Buffer.from(view.buffer, view.byteOffset, view.byteLength).copy(out, at);
-  });
-  createHash('sha256').update(out.subarray(HEADER)).digest().copy(out, 16);
-  return out;
 }
 
 export function buildTimetableStore(db: Database.Database): Buffer {
   assertLittleEndian();
-  const { n } = db.prepare('SELECT count(*) AS n FROM stop_times').get() as { n: number };
-  assertFits(n, U32_MAX, 'rows');
-  const state = createState(n);
+  const state = createState();
   for (const row of db.prepare(QUERY).iterate() as Iterable<SqlRow>) {
     addRow(state, row);
   }

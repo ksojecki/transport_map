@@ -1,4 +1,4 @@
-// Loads the binary timetable store as zero-copy typed-array views.
+// Loads the binary timetable store as zero-copy typed-array views; rows are virtual (trip start + position).
 import { createHash } from 'node:crypto';
 import {
   assertLittleEndian,
@@ -6,10 +6,12 @@ import {
   HEADER,
   key,
   MAGIC,
+  NO_ROUTE_TYPE,
   SECTIONS,
   type Columns,
   type Meta,
 } from './timetable-store-format.ts';
+import { departuresAt, rowAccess, strings } from './timetable-store-access.ts';
 
 export interface TimetableStore {
   rowCount: number;
@@ -31,8 +33,13 @@ export interface TimetableStore {
     latitude: number;
     longitude: number;
   };
-  /** Rows departing the stop with from <= departure <= to, in (departure, row) order; a view, do not mutate. */
-  departuresAt(stop: number, from: number, to: number): Uint32Array;
+  /** Rows departing the stop with from <= departure <= to, in (departure, row) order; a fresh array. */
+  departuresAt(
+    stop: number,
+    from: number,
+    to: number,
+    keep?: (trip: number) => boolean,
+  ): Uint32Array;
   rowStop(row: number): number;
   rowTrip(row: number): number;
   /** Zero-based position of the row inside its trip. */
@@ -108,66 +115,51 @@ function readColumns(bytes: Buffer): Columns {
   });
   return c as unknown as Columns;
 }
-// First index in [lo, hi) whose departure is >= value (strict: > value).
-function bound(dep: Int32Array, lo: number, hi: number, value: number, strict: boolean): number {
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (dep[mid] < value || (strict && dep[mid] === value)) {
-      lo = mid + 1;
-    } else {
-      hi = mid;
-    }
-  }
-  return lo;
-}
-
 export function loadTimetableStore(buffer: Buffer): TimetableStore {
   assertLittleEndian();
   checkHeader(buffer);
   const col = readColumns(aligned(buffer));
-  const meta = JSON.parse(Buffer.from(col.meta).toString('utf8')) as Meta;
-  const serviceByKey = new Map(meta.services.map(([p, id], i) => [key(meta.providers[p], id), i]));
-  const stopByKey = new Map(meta.stops.map(([p, id], i) => [key(meta.providers[p], id), i]));
+  const { providers } = JSON.parse(Buffer.from(col.meta).toString('utf8')) as Meta;
+  const text = strings(col.strOff, col.strBlob),
+    tripText = strings(col.tripIdOff, col.tripIdBlob);
+  const serviceByKey = new Map(
+    Array.from(col.svcStr, (id, i) => [key(providers[col.svcProvider[i]], text(id)), i]),
+  );
+  const stopByKey = new Map(
+    Array.from(col.stopStrId, (id, i) => [key(providers[col.stopProvider[i]], text(id)), i]),
+  );
+  const tripCount = col.tripPattern.length,
+    rowCount = col.tripRowStart[tripCount];
   return {
-    rowCount: col.rowStop.length,
-    tripCount: col.tripStart.length,
-    stopCount: meta.stops.length,
-    serviceCount: meta.services.length,
+    rowCount,
+    tripCount,
+    stopCount: col.stopLat.length,
+    serviceCount: col.svcStr.length,
     serviceIndex: (provider, id) => serviceByKey.get(key(provider, id)) ?? -1,
-    serviceProvider: (s) => meta.providers[meta.services[s][0]],
-    serviceId: (s) => meta.services[s][1],
+    serviceProvider: (s) => providers[col.svcProvider[s]],
+    serviceId: (s) => text(col.svcStr[s]),
     serviceHasRows: (s, includeRail) => (col.svcFlags[s] & (includeRail ? 1 : 2)) !== 0,
     stopIndex: (provider, id) => stopByKey.get(key(provider, id)) ?? -1,
     stop: (s) => ({
-      provider: meta.providers[meta.stops[s][0]],
-      id: meta.stops[s][1],
-      name: meta.stops[s][2],
+      provider: providers[col.stopProvider[s]],
+      id: text(col.stopStrId[s]),
+      name: text(col.stopStrName[s]),
       latitude: col.stopLat[s],
       longitude: col.stopLon[s],
     }),
-    departuresAt: (stop, from, to) => {
-      const lo = col.stopOff[stop],
-        hi = col.stopOff[stop + 1];
-      return col.stopRow.subarray(
-        bound(col.stopDep, lo, hi, from, false),
-        bound(col.stopDep, lo, hi, to, true),
-      );
-    },
-    rowStop: (r) => col.rowStop[r],
-    rowTrip: (r) => col.rowTrip[r],
-    rowPosition: (r) => r - col.tripStart[col.rowTrip[r]],
-    rowArrival: (r) => col.rowArr[r],
-    rowDeparture: (r) => col.rowDep[r],
-    rowPickup: (r) => col.rowPickup[r],
-    rowDropOff: (r) => col.rowDrop[r],
-    tripStart: (t) => col.tripStart[t],
-    tripLength: (t) => col.tripLen[t],
-    tripId: (t) => meta.tripIds[t],
+    departuresAt: departuresAt(col, rowCount),
+    ...rowAccess(col),
+    tripStart: (t) => col.tripRowStart[t],
+    tripLength: (t) => col.tripRowStart[t + 1] - col.tripRowStart[t],
+    tripId: (t) => tripText(t),
     tripService: (t) => col.tripSvc[t],
-    tripProvider: (t) => meta.providers[meta.services[col.tripSvc[t]][0]],
-    tripRouteId: (t) => meta.routes[col.tripRoute[t]][1],
-    tripRouteName: (t) => meta.routes[col.tripRoute[t]][2],
-    tripRouteType: (t) => meta.routes[col.tripRoute[t]][3],
-    tripNonRail: (t) => col.tripNonRail[t] === 1,
+    tripProvider: (t) => providers[col.svcProvider[col.tripSvc[t]]],
+    tripRouteId: (t) => text(col.routeStrId[col.patRoute[col.tripPattern[t]]]),
+    tripRouteName: (t) => text(col.routeStrName[col.patRoute[col.tripPattern[t]]]),
+    tripRouteType: (t) => {
+      const type = col.routeType[col.patRoute[col.tripPattern[t]]];
+      return type === NO_ROUTE_TYPE ? null : type;
+    },
+    tripNonRail: (t) => col.patNonRail[col.tripPattern[t]] === 1,
   };
 }

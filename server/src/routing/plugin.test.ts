@@ -203,6 +203,28 @@ describe('routingPlugin', () => {
     writeTimetableStore(databasePath, storePath);
     expect(await coverage(storePath)).toBe(fallback);
   });
+  it('serves concurrent coverage requests through the gate with sequential-identical bodies', async () => {
+    const { db, addProvider, addStop, addTrip } = fixture(databasePath);
+    addProvider('p');
+    addStop('p', 'p:start', 54.35, 18.65);
+    addStop('p', 'p:end', 54.351, 18.651);
+    addTrip('p', 'p:trip', 'p:weekday', [
+      ['p:start', '08:02:00', '08:02:00'],
+      ['p:end', '08:10:00', '08:10:00'],
+    ]);
+    db.close();
+    const app = Fastify({ logger: false });
+    await app.register(routingPlugin, { databasePath, fetch: fetcher });
+    const post = () => app.inject({ method: 'POST', url: '/api/coverage', payload: baseRequest });
+    try {
+      const sequential = (await post()).body;
+      const concurrent = await Promise.all([post(), post(), post()]);
+      expect(concurrent.map(({ statusCode }) => statusCode)).toEqual([200, 200, 200]);
+      expect(concurrent.map(({ body }) => body)).toEqual([sequential, sequential, sequential]);
+    } finally {
+      await app.close();
+    }
+  });
   it('fails registration when the store file is corrupt', async () => {
     const { db } = fixture(databasePath);
     db.close();
