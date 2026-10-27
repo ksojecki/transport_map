@@ -8,6 +8,7 @@ A public-transport heat map: a Leaflet map of travel times computed from timetab
 - Web: [`web`](./web) - client-only React and Vite SPA
 - Shared contracts: [`shared`](./shared)
 - Routing feature: [`server/src/routing`](./server/src/routing) and [`web/src/routing`](./web/src/routing)
+- Timetable store (binary format, builder, runtime flow): [`docs/timetable-store.md`](./docs/timetable-store.md)
 - Agent instructions: [`AGENTS.md`](./AGENTS.md)
 
 The layout follows the [project structure plan](../../docs/architecture/project-structure-plan.md). Use the root [`README.md`](../../README.md) and [`AGENTS.md`](../../AGENTS.md) for shared workspace rules.
