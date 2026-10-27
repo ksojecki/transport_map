@@ -171,3 +171,72 @@ test('tripNonRail follows CAST(route_type AS INTEGER), not the parsed route type
     [true, false, true],
   );
 });
+
+const shape = (start: string, mid: string, end: string): Array<[string, string, string]> => [
+  ['p:a', start, start],
+  ['p:b', mid, mid],
+  ['p:c', end, end],
+];
+
+test('trips sharing a pattern keep their own times, services and tie order', () => {
+  const f = fixture();
+  f.addProvider('p', 'p:s');
+  f.addStop('p', 'p:a', 54.35, 18.65);
+  f.addStop('p', 'p:b', 54.36, 18.66);
+  f.addStop('p', 'p:c', 54.37, 18.67);
+  f.addTrip('p', 'p:t1', 'p:s', shape('08:00:00', '08:10:00', '08:20:00'));
+  f.addTrip('p', 'p:t2', 'p:other', shape('09:00:00', '09:10:00', '09:20:00'));
+  f.addTrip('p', 'p:t3', 'p:s', shape('25:10:00', '25:20:00', '25:30:00'));
+  // Same stops and starts as t1 but a dwell at b, so it is a different pattern; ties with t1 at a.
+  f.addTrip('p', 'p:t4', 'p:s', [
+    ['p:a', '08:00:00', '08:00:00'],
+    ['p:b', '08:10:00', '08:12:00'],
+    ['p:c', '08:20:00', '08:20:00'],
+  ]);
+  const store = loadTimetableStore(buildTimetableStore(f.db));
+  const a = store.stopIndex('p', 'p:a'),
+    b = store.stopIndex('p', 'p:b');
+  assert.equal(store.rowCount, 12);
+  assert.deepEqual(
+    [0, 1, 2, 3].map((t) => store.tripService(t)),
+    [0, 1, 0, 0],
+  );
+  assert.deepEqual(
+    [0, 1, 2, 3].map((t) => store.rowDeparture(store.tripStart(t) + 1)),
+    [29400, 33000, 91200, 29520],
+  );
+  assert.equal(store.rowArrival(store.tripStart(3) + 1), 29400);
+  const atA = store.departuresAt(a, 0, 1e9);
+  assert.deepEqual(
+    [...atA].map((r) => store.tripId(store.rowTrip(r))),
+    ['p:t1', 'p:t4', 'p:t2', 'p:t3'],
+  );
+  assert.deepEqual(
+    [...store.departuresAt(b, 29400, 33000)].map((r) => store.rowTrip(r)),
+    [0, 3, 1],
+  );
+  assert.deepEqual([...store.departuresAt(a, 28801, 32399)], []);
+  // Every stop's index equals a brute-force sort of all rows by (departure, row).
+  for (let s = 0; s < store.stopCount; s++) {
+    const expected = Array.from({ length: store.rowCount }, (_, r) => r)
+      .filter((r) => store.rowStop(r) === s)
+      .toSorted((x, y) => store.rowDeparture(x) - store.rowDeparture(y) || x - y);
+    assert.deepEqual([...store.departuresAt(s, -(2 ** 31), 2 ** 31 - 1)], expected);
+  }
+});
+
+test('departuresAt keep() filters trips and keeps the (departure, row) order', () => {
+  const store = loadTimetableStore(buildTimetableStore(build().db));
+  const all = [2 ** 31 * -1, 2 ** 31 - 1] as const;
+  for (let s = 0; s < store.stopCount; s++) {
+    for (const keep of [(t: number) => t % 2 === 0, (t: number) => t !== 0, () => false]) {
+      assert.deepEqual(
+        [...store.departuresAt(s, ...all, keep)],
+        [...store.departuresAt(s, ...all)].filter((r) => keep(store.rowTrip(r))),
+      );
+    }
+  }
+  // The tie at stop a (p:t1 and p:t3 both at 08:00) survives the filter in row order.
+  const a = store.stopIndex('p', 'p:a');
+  assert.isAbove(store.departuresAt(a, ...all, (t) => t !== 0).length, 1);
+});
