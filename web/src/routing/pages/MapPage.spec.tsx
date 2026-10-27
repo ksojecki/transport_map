@@ -183,7 +183,7 @@ describe('MapPage', () => {
     expect(JSON.parse(localStorage.getItem(ADDRESS_HISTORY_KEY) ?? '[]')).toEqual([work, home]);
 
     await user.click(screen.getByRole('combobox'));
-    const list = screen.getByRole('listbox');
+    const list = await screen.findByRole('listbox');
     expect(within(list).getAllByRole('option')).toHaveLength(2);
 
     await user.click(within(list).getByRole('option', { name: new RegExp(home.address) }));
