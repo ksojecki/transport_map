@@ -1,6 +1,6 @@
-import Database from 'better-sqlite3';
 import type { FastifyPluginAsync } from 'fastify';
-import { dirname, join } from 'node:path';
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   AddressSearchQuerySchema,
   AddressSearchResponseSchema,
@@ -13,12 +13,11 @@ import { calculateCoverage, getTravelAvailability } from './routing.ts';
 import { rankExplicitLocality } from './geocoding.ts';
 import { resolveDataDirectory } from './data-directory.ts';
 import { TRICITY_BOUNDS } from './tricity.ts';
-import { readTimetableStore } from './timetable-store-file.ts';
+import { readTimetableStore } from './timetable-store-read.ts';
 import { createRequestGate, type GateTicket } from './request-gate.ts';
 
 export type RoutingPluginOptions = {
   dataDirectory?: string;
-  databasePath?: string;
   storePath?: string;
   fetch?: typeof globalThis.fetch;
 };
@@ -29,24 +28,20 @@ const bounded = (value: unknown, min: number, max: number): value is number =>
 const unavailable = ErrorResponseSchema.parse({ error: 'Address provider unavailable' });
 const invalidQuery = ErrorResponseSchema.parse({ error: 'q must contain 3 to 200 characters' });
 
-function openData(options: RoutingPluginOptions, warn: (message: string) => void) {
-  const databasePath =
-    options.databasePath ?? join(options.dataDirectory ?? resolveDataDirectory(), 'gtfs.sqlite');
-  const db = new Database(databasePath, { readonly: true, fileMustExist: true });
-  try {
-    const storePath = options.storePath ?? join(dirname(databasePath), 'timetable.bin');
-    return { db, store: readTimetableStore(db, storePath, warn) };
-  } catch (error) {
-    db.close();
-    throw error;
-  }
+function openStore(options: RoutingPluginOptions, log: (message: string) => void) {
+  const storePath =
+    options.storePath ?? join(options.dataDirectory ?? resolveDataDirectory(), 'timetable.bin');
+  const store = readTimetableStore(storePath);
+  log(
+    `Loaded timetable store ${storePath} (${statSync(storePath).size} bytes, ${store.stopCount} stops)`,
+  );
+  return store;
 }
 
-// oxlint-disable-next-line max-lines-per-function -- Route registration keeps database lifecycle and endpoint behavior together.
+// oxlint-disable-next-line max-lines-per-function -- Route registration keeps store loading and endpoint behavior together.
 export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (app, options) => {
-  const { db, store } = openData(options, (message) => app.log.warn(message));
+  const store = openStore(options, (message) => app.log.info(message));
   const fetcher = options.fetch ?? globalThis.fetch;
-  app.addHook('onClose', async () => db.close());
 
   app.get('/api/health', async () =>
     HealthResponseSchema.parse({ status: 'ok', database: 'ready' }),
@@ -64,7 +59,7 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
           .code(400)
           .send(ErrorResponseSchema.parse({ error: 'Invalid availability request' }));
       }
-      return AvailabilityResponseSchema.parse(getTravelAvailability(db, includeRail));
+      return AvailabilityResponseSchema.parse(getTravelAvailability(store, includeRail));
     },
   );
 
@@ -194,7 +189,7 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
         ticket.release();
         return reply.code(499).send();
       }
-      return calculateCoverage(db, input.data, store);
+      return calculateCoverage(store, input.data);
     },
   );
 };

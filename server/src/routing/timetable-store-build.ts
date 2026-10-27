@@ -4,6 +4,8 @@
 // trips <= 2^32, rows <= 2^32, total size < 4 GiB. Pickup/drop-off are u8; unparsable values
 // become 255, which no consumer filter treats as a restriction (same as the raw strings before).
 import type Database from 'better-sqlite3';
+import { nonRailRouteFilter, queryAvailability, queryCoverageBounds } from './calendar-bounds.ts';
+import { calendarColumns } from './timetable-store-calendar.ts';
 import {
   assertFits,
   assertLittleEndian,
@@ -23,10 +25,7 @@ import {
 } from './timetable-store-index.ts';
 import { serialize } from './timetable-store-serialize.ts';
 
-// Same predicate as nonRailRouteFilter in routing.ts.
-const NON_RAIL =
-  '(r.route_type IS NULL OR (CAST(r.route_type AS INTEGER) NOT IN (1,2) AND CAST(r.route_type AS INTEGER) NOT BETWEEN 100 AND 199 AND CAST(r.route_type AS INTEGER) NOT BETWEEN 400 AND 499))';
-const QUERY = `SELECT t.provider,s.trip_id,t.route_id,t.service_id,r.route_short_name,r.route_type,(${NON_RAIL}) AS non_rail,s.stop_id,s.arrival_time,s.departure_time,s.pickup_type,s.drop_off_type,p.stop_name,p.stop_lat,p.stop_lon FROM trips t CROSS JOIN stop_times s ON s.provider=t.provider AND s.trip_id=t.trip_id JOIN stops p ON p.provider=s.provider AND p.stop_id=s.stop_id LEFT JOIN routes r ON r.provider=t.provider AND r.route_id=t.route_id ORDER BY t.provider,s.trip_id,CAST(s.stop_sequence AS INTEGER)`;
+const QUERY = `SELECT t.provider,s.trip_id,t.route_id,t.service_id,r.route_short_name,r.route_type,(${nonRailRouteFilter}) AS non_rail,s.stop_id,s.arrival_time,s.departure_time,s.pickup_type,s.drop_off_type,p.stop_name,p.stop_lat,p.stop_lon FROM trips t CROSS JOIN stop_times s ON s.provider=t.provider AND s.trip_id=t.trip_id JOIN stops p ON p.provider=s.provider AND p.stop_id=s.stop_id LEFT JOIN routes r ON r.provider=t.provider AND r.route_id=t.route_id ORDER BY t.provider,s.trip_id,CAST(s.stop_sequence AS INTEGER)`;
 
 type SqlRow = {
   provider: string;
@@ -239,7 +238,15 @@ function checkLimits(s: State): void {
   assertFits(s.providers.length, U16_IDS, 'providers');
   assertFits(s.tripPattern.length, U32_MAX, 'trips');
 }
-function toColumns(s: State): Columns {
+function meta(s: State, db: Database.Database): Meta {
+  const rails = [true, false];
+  return {
+    providers: s.providers,
+    coverage: Object.fromEntries(rails.map((r) => [String(r), queryCoverageBounds(db, r)])),
+    availability: Object.fromEntries(rails.map((r) => [String(r), queryAvailability(db, r)])),
+  };
+}
+function toColumns(s: State, db: Database.Database): Columns {
   closeTrip(s);
   checkLimits(s);
   const patterns = patternColumns(s.patterns);
@@ -252,7 +259,7 @@ function toColumns(s: State): Columns {
   const strings = encodeStrings(s.strings),
     tripIds = encodeStrings(s.tripIds);
   return {
-    meta: Buffer.from(JSON.stringify({ providers: s.providers } satisfies Meta)),
+    meta: Buffer.from(JSON.stringify(meta(s, db))),
     svcFlags: Uint8Array.from(s.flags),
     svcProvider: Uint16Array.from(s.svcProvider),
     svcStr: Uint32Array.from(s.svcStr),
@@ -276,6 +283,7 @@ function toColumns(s: State): Columns {
     tripSvc: Uint16Array.from(s.tripSvc),
     tripRowStart,
     ...indexVisits(patterns.patStart, patterns.patRowStop, s.stopStrId.length),
+    ...calendarColumns(db, { service: s.ids.services, stop: s.ids.stops }),
   };
 }
 
@@ -285,5 +293,5 @@ export function buildTimetableStore(db: Database.Database): Buffer {
   for (const row of db.prepare(QUERY).iterate() as Iterable<SqlRow>) {
     addRow(state, row);
   }
-  return serialize(toColumns(state));
+  return serialize(toColumns(state, db));
 }

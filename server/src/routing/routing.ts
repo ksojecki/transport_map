@@ -1,10 +1,10 @@
 // oxlint-disable max-depth, max-lines, max-lines-per-function, max-statements, complexity -- Keep the behavior-sensitive routing port intact.
-import type Database from 'better-sqlite3';
 import { buildContours, type Point } from '@ksojecki/transport-heat-map-shared';
-import { buildTimetableStore, loadTimetableStore, type TimetableStore } from './timetable-store.ts';
+import type { TimetableStore } from './timetable-store-load.ts';
 
 const WALKING_SPEED = 1.2;
 const TRANSFER_WALK_SECONDS = 120;
+const BUCKET_SIZE = 0.001;
 type Stop = Point & { id: string; provider: string; name: string };
 // A virtual trip is a store trip replayed with a service-day offset (0 today, -86400 previous day).
 type Vtrip = { trip: number; offset: number };
@@ -17,17 +17,7 @@ type Journey = {
   legs: Leg[];
 };
 type StopIndex = { buckets: Map<string, Stop[]> };
-const stopIndexes = new WeakMap<Database.Database, StopIndex>();
-const stores = new WeakMap<Database.Database, TimetableStore>();
-// Lazy so callers without a prebuilt store still work; the plugin passes a loaded one.
-function storeFor(db: Database.Database): TimetableStore {
-  let store = stores.get(db);
-  if (!store) {
-    store = loadTimetableStore(buildTimetableStore(db));
-    stores.set(db, store);
-  }
-  return store;
-}
+const stopIndexes = new WeakMap<TimetableStore, StopIndex>();
 const stopObjects = new WeakMap<TimetableStore, Stop[]>();
 // Response key order is id, provider, name, latitude, longitude; the store's differs.
 function stopObject(store: TimetableStore, index: number): Stop {
@@ -48,6 +38,22 @@ function stopObject(store: TimetableStore, index: number): Stop {
   }
   return list[index];
 }
+function stopIndexFor(store: TimetableStore): StopIndex {
+  let index = stopIndexes.get(store);
+  if (!index) {
+    const buckets = new Map<string, Stop[]>();
+    for (const i of store.stopGridOrder()) {
+      const stop = stopObject(store, i),
+        key = `${Math.floor(stop.latitude / BUCKET_SIZE)}|${Math.floor(stop.longitude / BUCKET_SIZE)}`,
+        bucket = buckets.get(key) ?? [];
+      bucket.push(stop);
+      buckets.set(key, bucket);
+    }
+    index = { buckets };
+    stopIndexes.set(store, index);
+  }
+  return index;
+}
 // Unparsable values are 255 and restrict nothing, like the old string check.
 const restricted = (type: number) => type >= 1 && type <= 4;
 const rad = (n: number) => (n * Math.PI) / 180;
@@ -64,100 +70,9 @@ function previousDate(value: string): string {
   date.setUTCDate(date.getUTCDate() - 1);
   return date.toISOString().slice(0, 10);
 }
-const formatServiceDate = (value: string | null) =>
-  value?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') ?? null;
 
-const availabilityCache = new WeakMap<
-  Database.Database,
-  Map<boolean, { start: string | null; end: string | null }>
->();
-const coverageBoundsCache = new WeakMap<
-  Database.Database,
-  Map<boolean, Array<{ provider: string; start: string | null; end: string | null }>>
->();
-const nonRailRouteFilter =
-  '(r.route_type IS NULL OR (CAST(r.route_type AS INTEGER) NOT IN (1,2) AND CAST(r.route_type AS INTEGER) NOT BETWEEN 100 AND 199 AND CAST(r.route_type AS INTEGER) NOT BETWEEN 400 AND 499))';
-export function getTravelAvailability(db: Database.Database, includeRail = true) {
-  const routeFilter = includeRail ? '1=1' : nonRailRouteFilter;
-  const cached = availabilityCache.get(db)?.get(includeRail);
-  if (cached) {
-    return cached;
-  }
-  const providers = db.prepare('SELECT provider FROM feeds').all() as Array<{ provider: string }>;
-  const getBounds = db.prepare(`
-    WITH RECURSIVE dates(provider,service_id,date,end_date,monday,tuesday,wednesday,thursday,friday,saturday,sunday) AS (
-      SELECT provider,service_id,date(substr(start_date,1,4)||'-'||substr(start_date,5,2)||'-'||substr(start_date,7,2)),
-        date(substr(end_date,1,4)||'-'||substr(end_date,5,2)||'-'||substr(end_date,7,2)),
-        monday,tuesday,wednesday,thursday,friday,saturday,sunday
-      FROM calendar WHERE provider=?
-      UNION ALL
-      SELECT provider,service_id,date(date,'+1 day'),end_date,monday,tuesday,wednesday,thursday,friday,saturday,sunday
-      FROM dates WHERE date<end_date
-    ), candidates(date) AS (
-      SELECT d.date FROM dates d
-      WHERE CASE strftime('%w',d.date) WHEN '0' THEN sunday WHEN '1' THEN monday WHEN '2' THEN tuesday
-        WHEN '3' THEN wednesday WHEN '4' THEN thursday WHEN '5' THEN friday ELSE saturday END='1'
-        AND NOT EXISTS (SELECT 1 FROM calendar_dates x WHERE x.provider=d.provider AND x.service_id=d.service_id
-          AND x.date=replace(d.date,'-','') AND x.exception_type='2')
-        AND EXISTS (SELECT 1 FROM trips t JOIN routes r ON r.provider=t.provider AND r.route_id=t.route_id
-          WHERE t.provider=d.provider AND t.service_id=d.service_id
-            AND ${routeFilter})
-      UNION ALL
-      SELECT substr(x.date,1,4)||'-'||substr(x.date,5,2)||'-'||substr(x.date,7,2) FROM calendar_dates x
-      WHERE x.provider=? AND x.exception_type='1'
-        AND EXISTS (SELECT 1 FROM trips t JOIN routes r ON r.provider=t.provider AND r.route_id=t.route_id
-          WHERE t.provider=x.provider AND t.service_id=x.service_id
-            AND ${routeFilter})
-    ) SELECT MIN(date) AS start, MAX(date) AS end FROM candidates
-  `);
-  const bounds = providers.map(
-    ({ provider }) =>
-      getBounds.get(provider, provider) as { start: string | null; end: string | null },
-  );
-  const result = {
-    start:
-      bounds
-        .map(({ start }) => start)
-        .filter((value): value is string => Boolean(value))
-        .toSorted()[0] ?? null,
-    end:
-      bounds
-        .map(({ end }) => end)
-        .filter((value): value is string => Boolean(value))
-        .toSorted()
-        .at(-1) ?? null,
-  };
-  const formatted = { start: formatServiceDate(result.start), end: formatServiceDate(result.end) };
-  const byRail =
-    availabilityCache.get(db) ?? new Map<boolean, { start: string | null; end: string | null }>();
-  byRail.set(includeRail, formatted);
-  availabilityCache.set(db, byRail);
-  return formatted;
-}
-function activeServices(db: Database.Database, provider: string, date: string): Set<string> {
-  const day = date.replaceAll('-', ''),
-    weekday = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][
-      new Date(`${date}T00:00:00Z`).getUTCDay()
-    ];
-  const active = new Set(
-    (
-      db
-        .prepare(
-          `SELECT service_id FROM calendar WHERE provider=? AND start_date<=? AND end_date>=? AND "${weekday}"='1'`,
-        )
-        .all(provider, day, day) as Array<{ service_id: string }>
-    ).map((r) => r.service_id),
-  );
-  for (const row of db
-    .prepare('SELECT service_id, exception_type FROM calendar_dates WHERE provider=? AND date=?')
-    .all(provider, day) as Array<{ service_id: string; exception_type: string }>) {
-    if (row.exception_type === '1') {
-      active.add(row.service_id);
-    } else if (row.exception_type === '2') {
-      active.delete(row.service_id);
-    }
-  }
-  return active;
+export function getTravelAvailability(store: TimetableStore, includeRail = true) {
+  return { ...store.availability(includeRail) };
 }
 function routePath(legs: Leg[], store: TimetableStore) {
   const path: Array<Record<string, unknown>> = [];
@@ -197,7 +112,7 @@ function routePath(legs: Leg[], store: TimetableStore) {
 }
 
 export function calculateCoverage(
-  db: Database.Database,
+  store: TimetableStore,
   input: {
     latitude: number;
     longitude: number;
@@ -209,41 +124,10 @@ export function calculateCoverage(
     includeTransfers: boolean;
     includeRail?: boolean;
   },
-  store: TimetableStore = storeFor(db),
 ) {
   const includeRail = input.includeRail ?? true;
-  let bounds = coverageBoundsCache.get(db)?.get(includeRail);
-  if (!bounds) {
-    const routeFilter = includeRail ? '1=1' : nonRailRouteFilter;
-    const providers = (
-      db.prepare('SELECT provider FROM feeds').all() as Array<{ provider: string }>
-    ).map((row) => row.provider);
-    bounds = providers.map((provider) => {
-      const row = db
-        .prepare(
-          `SELECT MIN(c.start_date) AS start, MAX(c.end_date) AS end FROM calendar c WHERE provider=? AND EXISTS (SELECT 1 FROM trips t JOIN routes r ON r.provider=t.provider AND r.route_id=t.route_id WHERE t.provider=c.provider AND t.service_id=c.service_id AND ${routeFilter})`,
-        )
-        .get(provider) as { start: string | null; end: string | null };
-      const exceptions = db
-        .prepare(
-          `SELECT MIN(c.date) AS start, MAX(c.date) AS end FROM calendar_dates c WHERE provider=? AND EXISTS (SELECT 1 FROM trips t JOIN routes r ON r.provider=t.provider AND r.route_id=t.route_id WHERE t.provider=c.provider AND t.service_id=c.service_id AND ${routeFilter})`,
-        )
-        .get(provider) as { start: string | null; end: string | null };
-      const starts = [row.start, exceptions.start].filter((value): value is string =>
-        Boolean(value),
-      );
-      const ends = [row.end, exceptions.end].filter((value): value is string => Boolean(value));
-      const start = starts.length > 0 ? starts.toSorted()[0] : null,
-        end = ends.length > 0 ? ends.toSorted().at(-1)! : null;
-      return { provider, start, end };
-    });
-    const byRail =
-      coverageBoundsCache.get(db) ??
-      new Map<boolean, Array<{ provider: string; start: string | null; end: string | null }>>();
-    byRail.set(includeRail, bounds);
-    coverageBoundsCache.set(db, byRail);
-  }
-  const coverage = bounds
+  const coverage = store
+    .coverageBounds(includeRail)
     .map(({ provider, start, end }) => ({
       provider,
       start: start?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') ?? null,
@@ -264,20 +148,12 @@ export function calculateCoverage(
   const serviceFlags = new Uint8Array(store.serviceCount);
   let hasActive = false;
   if (covered) {
-    const providers = (
-      db.prepare('SELECT provider FROM feeds').all() as Array<{ provider: string }>
-    ).map((row) => row.provider);
-    for (const provider of providers) {
-      for (const [date, bit] of [
-        [input.date, 1],
-        [previousDate(input.date), 2],
-      ] as const) {
-        for (const serviceId of activeServices(db, provider, date)) {
-          const service = store.serviceIndex(provider, serviceId);
-          if (service >= 0) {
-            serviceFlags[service] |= bit;
-          }
-        }
+    for (const [date, bit] of [
+      [input.date, 1],
+      [previousDate(input.date), 2],
+    ] as const) {
+      for (const service of store.activeServiceIndices(Number(date.replaceAll('-', '')))) {
+        serviceFlags[service] |= bit;
       }
     }
     for (let s = 0; s < serviceFlags.length; s++) {
@@ -363,40 +239,8 @@ export function calculateCoverage(
   };
   const origin: Point = { latitude: input.latitude, longitude: input.longitude };
   const maxWalk = input.walkMinutes * 60;
-  const bucketSize = 0.001;
-  let stopIndex = stopIndexes.get(db);
-  if (!stopIndex) {
-    const allStops = db
-      .prepare('SELECT provider,stop_id,stop_name,stop_lat,stop_lon FROM stops')
-      .all() as Array<{
-      provider: string;
-      stop_id: string;
-      stop_name: string;
-      stop_lat: string;
-      stop_lon: string;
-    }>;
-    const stops = allStops
-      .map((r): Stop => ({
-        id: r.stop_id,
-        provider: r.provider,
-        name: r.stop_name || r.stop_id,
-        latitude: Number(r.stop_lat),
-        longitude: Number(r.stop_lon),
-      }))
-      .filter((s) => Number.isFinite(s.latitude) && Number.isFinite(s.longitude));
-    const buckets = new Map<string, Stop[]>();
-    const bucketKey = (latitude: number, longitude: number) =>
-      `${Math.floor(latitude / bucketSize)}|${Math.floor(longitude / bucketSize)}`;
-    for (const stop of stops) {
-      const key = bucketKey(stop.latitude, stop.longitude),
-        bucket = buckets.get(key) ?? [];
-      bucket.push(stop);
-      buckets.set(key, bucket);
-    }
-    stopIndex = { buckets };
-    stopIndexes.set(db, stopIndex);
-  }
-  const { buckets } = stopIndex;
+  const bucketSize = BUCKET_SIZE;
+  const { buckets } = stopIndexFor(store);
   const within = (point: Point, maxDistance: number) => {
     const latRange = Math.ceil(maxDistance / 111_000 / bucketSize) + 1;
     const lonRange =

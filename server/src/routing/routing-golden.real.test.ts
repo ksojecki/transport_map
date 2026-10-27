@@ -16,22 +16,21 @@ const dates = {
   previousDay: '2026-10-25',
   exceptions: '2026-11-01',
 };
-const open = () => new Database(dbPath, { readonly: true });
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 
 describe.skipIf(process.env.GOLDEN_REAL !== '1' || !existsSync(dbPath))('real GTFS golden', () => {
   test(
-    'is deterministic across fresh handles',
+    'is deterministic across runs',
     () => {
       const cases = buildCases(dates);
-      const built = open();
+      const built = new Database(dbPath, { readonly: true });
       const store = loadTimetableStore(buildTimetableStore(built));
       built.close();
       let t = Date.now();
-      const first = runMatrix(open, cases, store);
+      const first = runMatrix(store, cases);
       process.stdout.write(`run 1: ${Date.now() - t} ms\n`);
       t = Date.now();
-      const second = runMatrix(open, cases, store);
+      const second = runMatrix(store, cases);
       process.stdout.write(`run 2: ${Date.now() - t} ms\n`);
 
       const report = Object.fromEntries(

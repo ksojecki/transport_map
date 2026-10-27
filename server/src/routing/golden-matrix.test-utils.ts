@@ -1,4 +1,3 @@
-import type Database from 'better-sqlite3';
 import { calculateCoverage } from './routing.ts';
 import type { TimetableStore } from './timetable-store.ts';
 
@@ -73,20 +72,11 @@ export function buildCases(dates: GoldenDates): GoldenCase[] {
   return cases;
 }
 
-/** Canonical JSON per case; opens a fresh handle per case (caches are keyed by handle); an optional prebuilt store avoids rebuilding it each time. */
-export function runMatrix(
-  openDb: () => Database.Database,
-  cases: GoldenCase[],
-  store?: TimetableStore,
-): Record<string, string> {
+/** Canonical JSON per case. */
+export function runMatrix(store: TimetableStore, cases: GoldenCase[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const { name, input } of cases) {
-    const db = openDb();
-    try {
-      out[name] = JSON.stringify(calculateCoverage(db, input, store));
-    } finally {
-      db.close();
-    }
+    out[name] = JSON.stringify(calculateCoverage(store, input));
   }
   return out;
 }

@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assert, test } from 'vitest';
 import { buildCases, runMatrix, summarize } from './golden-matrix.test-utils.ts';
-import { fixture } from './test-fixtures.test-utils.ts';
+import { fixture, storeOf } from './test-fixtures.test-utils.ts';
 
 const goldenPath = fileURLToPath(new URL('./golden/fixture-matrix.json', import.meta.url));
 const dates = {
@@ -13,7 +13,7 @@ const dates = {
 };
 
 // Stops sit ~100-400 m from each origin; trips chain stops so transfers and rail matter.
-function buildFixtureDb() {
+function buildFixtureStore() {
   const { db, addProvider, addStop, addTrip } = fixture();
   addProvider('bus', 'bus:weekday');
   db.prepare('INSERT INTO calendar VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(
@@ -100,13 +100,15 @@ function buildFixtureDb() {
     ]);
   }
   db.prepare('UPDATE routes SET route_type=2 WHERE provider=?').run('rail');
-  return db;
+  const store = storeOf(db);
+  db.close();
+  return store;
 }
 
 test('fixture matrix is deterministic and matches the committed golden', () => {
   const cases = buildCases(dates);
-  const first = runMatrix(buildFixtureDb, cases);
-  const second = runMatrix(buildFixtureDb, cases);
+  const first = runMatrix(buildFixtureStore(), cases);
+  const second = runMatrix(buildFixtureStore(), cases);
   assert.deepEqual(first, second);
 
   const summaries = Object.entries(first).map(([name, json]) => [name, summarize(json)] as const);

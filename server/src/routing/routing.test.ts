@@ -5,7 +5,7 @@ import {
   deriveCoverageAtJourneyLimit,
 } from '@ksojecki/transport-heat-map-shared';
 import { calculateCoverage, getTravelAvailability } from './routing.ts';
-import { baseRequest, fixture } from './test-fixtures.test-utils.ts';
+import { baseRequest, fixture, storeOf } from './test-fixtures.test-utils.ts';
 
 test('uses weekday calendar, date additions/removals, and previous-day overnight service', () => {
   const { db, addProvider, addStop, addTrip } = fixture();
@@ -60,7 +60,7 @@ test('uses weekday calendar, date additions/removals, and previous-day overnight
       ['p:start', '24:05:00', '24:05:00'],
       ['p:overnight', '24:15:00', '24:15:00'],
     ]);
-    const result = calculateCoverage(db, baseRequest);
+    const result = calculateCoverage(storeOf(db), baseRequest);
     assert.equal(result.status, 'ok');
     assert.equal(
       result.destinations.some((item) => item.stop.id === 'p:added-stop'),
@@ -70,7 +70,7 @@ test('uses weekday calendar, date additions/removals, and previous-day overnight
       result.destinations.some((item) => item.stop.id === 'p:removed'),
       false,
     );
-    const overnight = calculateCoverage(db, { ...baseRequest, time: '00:00' });
+    const overnight = calculateCoverage(storeOf(db), { ...baseRequest, time: '00:00' });
     assert.equal(
       overnight.destinations.some((item) => item.stop.id === 'p:overnight'),
       true,
@@ -96,7 +96,10 @@ test('availability ends on the last weekday with service after date removals', (
       '20261030',
       '2',
     );
-    assert.deepEqual(getTravelAvailability(db), { start: '2026-10-01', end: '2026-10-29' });
+    assert.deepEqual(getTravelAvailability(storeOf(db)), {
+      start: '2026-10-01',
+      end: '2026-10-29',
+    });
   } finally {
     db.close();
   }
@@ -120,7 +123,7 @@ test('keeps provider stop namespaces separate and permits cross-provider transfe
       ['beta:shared', '08:06:00', '08:06:00'],
       ['beta:end', '08:10:00', '08:10:00'],
     ]);
-    const result = calculateCoverage(db, baseRequest);
+    const result = calculateCoverage(storeOf(db), baseRequest);
     const end = result.destinations.find((item) => item.stop.id === 'beta:end');
     assert.ok(end);
     assert.equal(end.journey.kind, 'transfer');
@@ -161,7 +164,7 @@ test('includes rail by default and excludes standard, subway, and extended rail 
       db.prepare('UPDATE routes SET route_type=? WHERE provider=?').run(routeType, provider);
     }
 
-    const result = calculateCoverage(db, baseRequest);
+    const result = calculateCoverage(storeOf(db), baseRequest);
     assert.deepEqual(result.destinations.map(({ stop }) => stop.provider).toSorted(), [
       'bus',
       'commuter-rail',
@@ -170,14 +173,20 @@ test('includes rail by default and excludes standard, subway, and extended rail 
       'subway',
       'urban-rail',
     ]);
-    const withoutRail = calculateCoverage(db, { ...baseRequest, includeRail: false });
+    const withoutRail = calculateCoverage(storeOf(db), { ...baseRequest, includeRail: false });
     db.prepare('UPDATE calendar SET start_date=?,end_date=? WHERE provider=?').run(
       '20261101',
       '20261130',
       'intercity-rail',
     );
-    assert.deepEqual(getTravelAvailability(db, false), { start: '2026-10-01', end: '2026-10-30' });
-    assert.deepEqual(getTravelAvailability(db, true), { start: '2026-10-01', end: '2026-11-30' });
+    assert.deepEqual(getTravelAvailability(storeOf(db), false), {
+      start: '2026-10-01',
+      end: '2026-10-30',
+    });
+    assert.deepEqual(getTravelAvailability(storeOf(db), true), {
+      start: '2026-10-01',
+      end: '2026-11-30',
+    });
     assert.deepEqual(
       withoutRail.originStops.map(({ provider }) => provider),
       ['bus'],
@@ -208,7 +217,7 @@ test('keeps identical pipe-containing stop IDs separate across providers', () =>
         ],
       ]);
     }
-    const result = calculateCoverage(db, baseRequest);
+    const result = calculateCoverage(storeOf(db), baseRequest);
     assert.deepEqual(
       result.destinations
         .filter((item) => item.stop.id === 'shared|end')
@@ -242,18 +251,20 @@ test('selects the faster transfer, respects includeTransfers and journey, walk, 
       ['p:mid', '08:12:00', '08:12:00'],
       ['p:dest', '08:20:00', '08:20:00'],
     ]);
-    const fastest = calculateCoverage(db, baseRequest).destinations.find(
+    const fastest = calculateCoverage(storeOf(db), baseRequest).destinations.find(
       (item) => item.stop.id === 'p:dest',
     );
     assert.equal(fastest?.journey.kind, 'transfer');
-    const directOnly = calculateCoverage(db, {
+    const directOnly = calculateCoverage(storeOf(db), {
       ...baseRequest,
       includeTransfers: false,
     }).destinations.find((item) => item.stop.id === 'p:dest');
     assert.equal(directOnly?.journey.kind, 'direct');
-    const capped = calculateCoverage(db, { ...baseRequest, journeyLimit: 10 });
+    const capped = calculateCoverage(storeOf(db), { ...baseRequest, journeyLimit: 10 });
     const derived = deriveCoverageAtJourneyLimit(
-      CoverageResponseSchema.parse(calculateCoverage(db, { ...baseRequest, journeyLimit: 30 })),
+      CoverageResponseSchema.parse(
+        calculateCoverage(storeOf(db), { ...baseRequest, journeyLimit: 30 }),
+      ),
       10,
       baseRequest.walkMinutes,
     );
@@ -262,9 +273,13 @@ test('selects the faster transfer, respects includeTransfers and journey, walk, 
       capped.destinations.some((item) => item.stop.id === 'p:dest'),
       false,
     );
-    const noOrigin = calculateCoverage(db, { ...baseRequest, walkMinutes: 1, latitude: 54.35135 });
+    const noOrigin = calculateCoverage(storeOf(db), {
+      ...baseRequest,
+      walkMinutes: 1,
+      latitude: 54.35135,
+    });
     assert.equal(noOrigin.status, 'no_origin_stops');
-    const walking = calculateCoverage(db, {
+    const walking = calculateCoverage(storeOf(db), {
       ...baseRequest,
       latitude: 54.3495,
       walkMinutes: 2,
@@ -279,7 +294,7 @@ test('selects the faster transfer, respects includeTransfers and journey, walk, 
       walking.destinations.find((item) => item.stop.id === 'p:dest')?.circle.radiusMeters,
       72,
     );
-    const transferTooLong = calculateCoverage(db, {
+    const transferTooLong = calculateCoverage(storeOf(db), {
       ...baseRequest,
       minimumTransfer: 5,
     }).destinations.find((item) => item.stop.id === 'p:dest');
@@ -289,7 +304,7 @@ test('selects the faster transfer, respects includeTransfers and journey, walk, 
   }
 });
 
-test('keeps timetable caches isolated between SQLite databases', () => {
+test('keeps timetable caches isolated between stores', () => {
   const first = fixture(),
     second = fixture();
   try {
@@ -307,8 +322,14 @@ test('keeps timetable caches isolated between SQLite databases', () => {
       ['two:start', '08:05:00', '08:05:00'],
       ['two:end', '08:10:00', '08:10:00'],
     ]);
-    assert.equal(calculateCoverage(first.db, baseRequest).destinations[0].stop.provider, 'one');
-    assert.equal(calculateCoverage(second.db, baseRequest).destinations[0].stop.provider, 'two');
+    assert.equal(
+      calculateCoverage(storeOf(first.db), baseRequest).destinations[0].stop.provider,
+      'one',
+    );
+    assert.equal(
+      calculateCoverage(storeOf(second.db), baseRequest).destinations[0].stop.provider,
+      'two',
+    );
   } finally {
     first.db.close();
     second.db.close();
@@ -340,12 +361,12 @@ test('rebuilds windowed timetables for overnight rides and cross-provider paths'
       ['night:end', '24:15:00', '24:15:00'],
     ]);
 
-    const shortWindow = calculateCoverage(db, { ...baseRequest, journeyLimit: 4 });
+    const shortWindow = calculateCoverage(storeOf(db), { ...baseRequest, journeyLimit: 4 });
     assert.equal(
       shortWindow.destinations.some((item) => item.stop.id === 'beta:end'),
       false,
     );
-    const transfer = calculateCoverage(db, baseRequest).destinations.find(
+    const transfer = calculateCoverage(storeOf(db), baseRequest).destinations.find(
       (item) => item.stop.id === 'beta:end',
     );
     assert.ok(transfer);
@@ -355,7 +376,7 @@ test('rebuilds windowed timetables for overnight rides and cross-provider paths'
       'beta',
     ]);
 
-    const overnight = calculateCoverage(db, { ...baseRequest, time: '00:00' });
+    const overnight = calculateCoverage(storeOf(db), { ...baseRequest, time: '00:00' });
     const nightEnd = overnight.destinations.find((item) => item.stop.id === 'night:end');
     assert.ok(nightEnd);
     assert.deepEqual(
@@ -378,7 +399,7 @@ test('keeps active out-of-window stops in origin counts', () => {
       ['p:end', '09:10:00', '09:10:00'],
     ]);
 
-    const result = calculateCoverage(db, baseRequest);
+    const result = calculateCoverage(storeOf(db), baseRequest);
     assert.equal(result.status, 'ok');
     assert.equal(result.counts.origins, 1);
     assert.deepEqual(
@@ -401,7 +422,7 @@ test('includes the walk from the origin in the isochrones', () => {
       ['p:near', '08:02:00', '08:02:00'],
       ['p:far', '08:10:00', '08:10:00'],
     ]);
-    const result = calculateCoverage(db, { ...baseRequest, walkMinutes: 10 });
+    const result = calculateCoverage(storeOf(db), { ...baseRequest, walkMinutes: 10 });
     const ten = result.contours.find((contour) => contour.minutes === 10);
     assert.ok(ten);
     const west = Math.min(...ten.lines.flat().map((point) => point.longitude));

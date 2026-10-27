@@ -4,7 +4,7 @@ import {
   deriveCoverageAtJourneyLimit,
 } from '@ksojecki/transport-heat-map-shared';
 import { calculateCoverage } from './routing.ts';
-import { baseRequest, fixture } from './test-fixtures.test-utils.ts';
+import { baseRequest, fixture, storeOf } from './test-fixtures.test-utils.ts';
 
 test('hides a nearby transfer destination reachable on foot from the first leg', () => {
   const { db, addProvider, addStop, addTrip } = fixture();
@@ -24,7 +24,7 @@ test('hides a nearby transfer destination reachable on foot from the first leg',
       ['p:near', '08:20:00', '08:20:00'],
       ['p:far', '08:23:00', '08:23:00'],
     ]);
-    const hidden = calculateCoverage(db, request);
+    const hidden = calculateCoverage(storeOf(db), request);
     assert.equal(
       hidden.destinations.some((item) => item.stop.id === 'p:near'),
       false,
@@ -40,7 +40,7 @@ test('hides a nearby transfer destination reachable on foot from the first leg',
     );
     assert.deepEqual(
       deriveCoverageAtJourneyLimit(CoverageResponseSchema.parse(hidden), 10, request.walkMinutes),
-      calculateCoverage(db, { ...request, journeyLimit: 10 }),
+      calculateCoverage(storeOf(db), { ...request, journeyLimit: 10 }),
     );
 
     const baseline = fixture();
@@ -63,7 +63,7 @@ test('hides a nearby transfer destination reachable on foot from the first leg',
       ['p:near', '08:20:00', '08:20:00'],
     ]);
     try {
-      const directEquivalent = calculateCoverage(baseline.db, request);
+      const directEquivalent = calculateCoverage(storeOf(baseline.db), request);
       assert.ok(hidden.contours.some((contour) => contour.lines.length > 0));
       assert.ok(directEquivalent.contours.some((contour) => contour.lines.length > 0));
       assert.deepEqual(hidden.contours, directEquivalent.contours);
@@ -95,7 +95,7 @@ test('keeps transfer destinations over 50 meters away or faster than walking', (
       ['p:alight', '08:12:00', '08:12:00'],
       ['p:far', '08:20:00', '08:20:00'],
     ]);
-    const result = calculateCoverage(db, baseRequest);
+    const result = calculateCoverage(storeOf(db), baseRequest);
     assert.equal(
       result.destinations.some((item) => item.stop.id === 'p:fast'),
       true,
@@ -127,7 +127,7 @@ test('does not hide a destination near a first-leg stop without drop-off', () =>
       ['p:alight', '08:20:00', '08:20:00'],
       ['p:near', '08:24:30', '08:24:30'],
     ]);
-    const result = calculateCoverage(db, baseRequest);
+    const result = calculateCoverage(storeOf(db), baseRequest);
     assert.equal(
       result.destinations.some((item) => item.stop.id === 'p:near'),
       true,
