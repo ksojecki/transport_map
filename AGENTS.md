@@ -9,3 +9,4 @@
 - The web app is a client-only SPA with no SSR. The server hosts `web/dist/client`.
 - Data (SQLite databases, downloaded timetable feeds, `*.zip` archives) lives in the untracked `apps/transport-heat-map/data/`. Never commit it.
 - Port defaults are registered in `libs/shared/src/lib/workspaceConfig.ts`; override them in `apps/transport-heat-map/.env.local`.
+- Timetable store format, builder and change checklist: [`docs/timetable-store.md`](docs/timetable-store.md). Read it before touching `timetable-store*.ts`.
