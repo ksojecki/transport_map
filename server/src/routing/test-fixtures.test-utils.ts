@@ -1,4 +1,7 @@
 import Database from 'better-sqlite3';
+import { buildTimetableStore, loadTimetableStore } from './timetable-store.ts';
+
+export const storeOf = (db: Database.Database) => loadTimetableStore(buildTimetableStore(db));
 
 export function fixture(path = ':memory:'): {
   db: InstanceType<typeof Database>;

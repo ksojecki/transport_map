@@ -1,5 +1,5 @@
 import { once } from 'node:events';
-import { unlinkSync } from 'node:fs';
+import { unlinkSync, writeFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { connect, type AddressInfo, type Socket } from 'node:net';
 import { dirname, join } from 'node:path';
@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { baseRequest, fixture } from './test-fixtures.test-utils.ts';
+import { buildTimetableStore } from './timetable-store.ts';
 import { routingPlugin } from './plugin.ts';
 import * as routing from './routing.ts';
 
@@ -18,12 +19,12 @@ vi.mock('./routing.ts', async (importOriginal) => {
   };
 });
 
-const databasePath = join(dirname(fileURLToPath(import.meta.url)), `abort-${process.pid}.sqlite`);
-afterEach(() => unlinkSync(databasePath));
+const storePath = join(dirname(fileURLToPath(import.meta.url)), `abort-${process.pid}.bin`);
+afterEach(() => unlinkSync(storePath));
 
 describe('coverage gate over a real socket', () => {
   it('frees the gate when queued clients disconnect while the event loop is blocked', async () => {
-    const { db, addProvider, addStop, addTrip } = fixture(databasePath);
+    const { db, addProvider, addStop, addTrip } = fixture();
     addProvider('p');
     addStop('p', 'p:start', 54.35, 18.65);
     addStop('p', 'p:end', 54.351, 18.651);
@@ -31,6 +32,7 @@ describe('coverage gate over a real socket', () => {
       ['p:start', '08:02:00', '08:02:00'],
       ['p:end', '08:10:00', '08:10:00'],
     ]);
+    writeFileSync(storePath, buildTimetableStore(db));
     db.close();
     const original = vi.mocked(routing.calculateCoverage).getMockImplementation()!;
     const clients: Socket[] = [];
@@ -49,7 +51,7 @@ describe('coverage gate over a real socket', () => {
       return original(...args);
     });
     const app = Fastify({ logger: false });
-    await app.register(routingPlugin, { databasePath });
+    await app.register(routingPlugin, { storePath });
     await app.listen({ port: 0, host: '127.0.0.1' });
     const { port } = app.server.address() as AddressInfo;
     const send = () =>

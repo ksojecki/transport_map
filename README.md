@@ -14,7 +14,7 @@ The layout follows the [project structure plan](../../docs/architecture/project-
 
 ## Data
 
-SQLite databases and downloaded feeds live in `apps/transport-heat-map/data/`, which is git-ignored along with `*.zip` archives. Set `TRANSPORT_HEAT_MAP_DATA_DIR` to use another directory.
+SQLite databases and downloaded feeds live in `apps/transport-heat-map/data/`, which is git-ignored along with `*.zip` archives. Set `TRANSPORT_HEAT_MAP_DATA_DIR` to use another directory. Container images ship only the derived `timetable.bin`; `gtfs.sqlite` stays a build artifact.
 
 ## Commands
 

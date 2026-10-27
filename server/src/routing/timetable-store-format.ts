@@ -1,14 +1,20 @@
+import type { Bounds, ProviderBounds } from './calendar-bounds.ts';
 // Shared layout definitions for the binary timetable store.
 // Layout: 'HMTT' | version u32 | section count u32 | total length u32 | SHA-256 of bytes 48.. |
 // section table (id, offset, length as u32) | 8-byte-aligned sections.
 export const MAGIC = 'HMTT';
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 export const HEADER = 48;
 export const U16_IDS = 0x10000;
 export const U32_MAX = 0xffffffff;
 
-// Only the provider names stay in JSON; every other string lives in the blob tables.
-export type Meta = { providers: string[] };
+// Provider names and the small precomputed summaries stay in JSON, keyed by String(includeRail);
+// every other string lives in the blob tables.
+export type Meta = {
+  providers: string[];
+  coverage: Record<string, ProviderBounds[]>;
+  availability: Record<string, Bounds>;
+};
 export type Columns = {
   meta: Uint8Array;
   // Services, indexed by service id.
@@ -51,6 +57,17 @@ export type Columns = {
   visitOff: Uint32Array;
   visitPattern: Uint32Array;
   visitPos: Uint32Array;
+  // Store stop indexes in the row order of the `stops` table, minus rows with non-finite coordinates.
+  stopGrid: Uint32Array;
+  // calendar rows (feed providers only): service, start/end YYYYMMDD, weekday bits (bit 0 = Sunday).
+  calService: Uint16Array;
+  calStart: Uint32Array;
+  calEnd: Uint32Array;
+  calDays: Uint8Array;
+  // calendar_dates rows in table order: service, YYYYMMDD, exception type (1 added, 2 removed).
+  cdService: Uint16Array;
+  cdDate: Uint32Array;
+  cdType: Uint8Array;
 };
 export type ArrayCtor = {
   new (b: ArrayBuffer, o: number, n: number): ArrayBufferView;
@@ -92,6 +109,14 @@ export const SECTIONS: Array<[keyof Columns, ArrayCtor]> = [
   ['visitOff', Uint32Array],
   ['visitPattern', Uint32Array],
   ['visitPos', Uint32Array],
+  ['stopGrid', Uint32Array],
+  ['calService', Uint16Array],
+  ['calStart', Uint32Array],
+  ['calEnd', Uint32Array],
+  ['calDays', Uint8Array],
+  ['cdService', Uint16Array],
+  ['cdDate', Uint32Array],
+  ['cdType', Uint8Array],
 ];
 
 export function assertFits(count: number, max: number, what: string): void {

@@ -11,6 +11,8 @@ import {
   type Columns,
   type Meta,
 } from './timetable-store-format.ts';
+import { activeServiceIndices } from './timetable-store-calendar.ts';
+import type { Bounds, ProviderBounds } from './calendar-bounds.ts';
 import { departuresAt, rowAccess, strings } from './timetable-store-access.ts';
 
 export interface TimetableStore {
@@ -33,6 +35,14 @@ export interface TimetableStore {
     latitude: number;
     longitude: number;
   };
+  /** Store stop indexes in the order of the SQLite `stops` table, rows with non-finite coordinates dropped. */
+  stopGridOrder(): Uint32Array;
+  /** Service indexes active on a YYYYMMDD date, across all feed providers (routing.ts activeServices). */
+  activeServiceIndices(date: number): Set<number>;
+  /** Raw YYYYMMDD coverage per feed provider, as the old SQL returned it. */
+  coverageBounds(includeRail: boolean): ProviderBounds[];
+  /** ISO-formatted overall availability, nulls when empty. */
+  availability(includeRail: boolean): Bounds;
   /** Rows departing the stop with from <= departure <= to, in (departure, row) order; a fresh array. */
   departuresAt(
     stop: number,
@@ -119,7 +129,8 @@ export function loadTimetableStore(buffer: Buffer): TimetableStore {
   assertLittleEndian();
   checkHeader(buffer);
   const col = readColumns(aligned(buffer));
-  const { providers } = JSON.parse(Buffer.from(col.meta).toString('utf8')) as Meta;
+  const meta = JSON.parse(Buffer.from(col.meta).toString('utf8')) as Meta,
+    { providers } = meta;
   const text = strings(col.strOff, col.strBlob),
     tripText = strings(col.tripIdOff, col.tripIdBlob);
   const serviceByKey = new Map(
@@ -147,6 +158,10 @@ export function loadTimetableStore(buffer: Buffer): TimetableStore {
       latitude: col.stopLat[s],
       longitude: col.stopLon[s],
     }),
+    stopGridOrder: () => col.stopGrid,
+    activeServiceIndices: (date) => activeServiceIndices(col, date),
+    coverageBounds: (includeRail) => meta.coverage[String(includeRail)],
+    availability: (includeRail) => meta.availability[String(includeRail)],
     departuresAt: departuresAt(col, rowCount),
     ...rowAccess(col),
     tripStart: (t) => col.tripRowStart[t],

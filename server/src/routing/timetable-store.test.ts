@@ -137,6 +137,8 @@ test('refuses bad magic, version, hash and truncation', () => {
   const badVersion = Buffer.from(good);
   badVersion.writeUInt32LE(99, 4);
   expect(() => loadTimetableStore(badVersion)).toThrow('unsupported version 99');
+  badVersion.writeUInt32LE(3, 4);
+  expect(() => loadTimetableStore(badVersion)).toThrow('unsupported version 3, expected 4');
   const badHash = Buffer.from(good);
   badHash[badHash.length - 9] ^= 1;
   expect(() => loadTimetableStore(badHash)).toThrow('hash mismatch');
