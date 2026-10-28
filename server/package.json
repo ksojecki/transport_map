@@ -13,13 +13,13 @@
     "test": "vitest run --config vitest.config.mts"
   },
   "dependencies": {
-    "@fastify/compress": "8.3.1",
-    "@fastify/static": "10.1.6",
+    "@fastify/compress": "9.2.2",
+    "@fastify/static": "10.1.7",
     "@ksojecki/platform-server-platform": "workspace:*",
     "@ksojecki/transport-heat-map-shared": "workspace:*",
     "better-sqlite3": "13.0.3",
     "csv-parse": "7.0.3",
-    "fastify": "5.12.5",
+    "fastify": "5.12.7",
     "unzipper": "0.12.5"
   },
   "devDependencies": {
