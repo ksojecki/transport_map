@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@fastify/compress": "9.2.2",
+    "@fastify/helmet": "13.2.0",
     "@fastify/static": "10.1.7",
     "@ksojecki/platform-server-platform": "workspace:*",
     "@ksojecki/transport-heat-map-shared": "workspace:*",

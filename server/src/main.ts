@@ -1,5 +1,6 @@
 import Fastify from 'fastify';
 import fastifyCompress from '@fastify/compress';
+import fastifyHelmet from '@fastify/helmet';
 import fastifyStatic from '@fastify/static';
 import { resolve } from 'node:path';
 import { projectConfig } from './projectConfig.ts';
@@ -12,6 +13,8 @@ const app = Fastify({ loggerInstance: createRootLogger(projectConfig.projectId) 
 const webDirectory = resolve(process.env.TRANSPORT_HEAT_MAP_WEB_DIR ?? projectConfig.webDirectory);
 
 await app.register(fastifyCompress);
+// CSP stays off until it is tuned against the OpenStreetMap tiles and the Vite dev preamble.
+await app.register(fastifyHelmet, { contentSecurityPolicy: false });
 await app.register(routingPlugin);
 await app.register(fastifyStatic, {
   root: webDirectory,
