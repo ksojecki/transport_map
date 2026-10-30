@@ -4,7 +4,7 @@ The heat-map server answers every request from one prebuilt binary file, `data/t
 
 ## Why
 
-The production container has a 256 MB memory limit. The first design read GTFS data from SQLite (`gtfs.sqlite`, about 514 MB) and rebuilt JS objects from a SQL join on cache misses. The follow-up plan is in [`docs/architecture/heatmap-typed-timetable-store-plan.md`](../../../docs/architecture/heatmap-typed-timetable-store-plan.md).
+The production container has a 256 MB memory limit. The first design read GTFS data from SQLite (`gtfs.sqlite`, about 514 MB) and rebuilt JS objects from a SQL join on cache misses. The follow-up plan is in [`docs/architecture/heatmap-typed-timetable-store-plan.md`](heatmap-typed-timetable-store-plan.md).
 
 Problems the store removes:
 
