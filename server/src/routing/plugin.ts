@@ -1,4 +1,4 @@
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -15,6 +15,7 @@ import { resolveDataDirectory } from './data-directory.ts';
 import { TRICITY_BOUNDS } from './tricity.ts';
 import { readTimetableStore } from './timetable-store-read.ts';
 import { createRequestGate, type GateTicket } from './request-gate.ts';
+import type { TimetableStore } from './timetable-store-load.ts';
 
 export type RoutingPluginOptions = {
   dataDirectory?: string;
@@ -23,6 +24,7 @@ export type RoutingPluginOptions = {
 };
 
 type AddressResult = { address: string; latitude: number; longitude: number };
+type Fetcher = typeof globalThis.fetch;
 const bounded = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 const unavailable = ErrorResponseSchema.parse({ error: 'Address provider unavailable' });
@@ -38,15 +40,7 @@ function openStore(options: RoutingPluginOptions, log: (message: string) => void
   return store;
 }
 
-// oxlint-disable-next-line max-lines-per-function -- Route registration keeps store loading and endpoint behavior together.
-export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (app, options) => {
-  const store = openStore(options, (message) => app.log.info(message));
-  const fetcher = options.fetch ?? globalThis.fetch;
-
-  app.get('/api/health', async () =>
-    HealthResponseSchema.parse({ status: 'ok', database: 'ready' }),
-  );
-
+function registerAvailabilityRoute(app: FastifyInstance, store: TimetableStore) {
   app.get<{ Querystring: { includeRail?: string } }>(
     '/api/availability',
     async (request, reply) => {
@@ -62,7 +56,34 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
       return AvailabilityResponseSchema.parse(getTravelAvailability(store, includeRail));
     },
   );
+}
 
+function photonResults(payload: {
+  features?: Array<{
+    properties?: Record<string, string>;
+    geometry?: { coordinates?: number[] };
+  }>;
+}): AddressResult[] {
+  return (payload.features ?? []).flatMap((feature) => {
+    const [longitude, latitude] = feature.geometry?.coordinates ?? [];
+    const properties = feature.properties ?? {};
+    if (
+      !bounded(latitude, TRICITY_BOUNDS.south, TRICITY_BOUNDS.north) ||
+      !bounded(longitude, TRICITY_BOUNDS.west, TRICITY_BOUNDS.east)
+    ) {
+      return [];
+    }
+    const address = [
+      [properties.street, properties.housenumber].filter(Boolean).join(' ') || properties.name,
+      properties.city || properties.district,
+    ]
+      .filter(Boolean)
+      .join(', ');
+    return address ? [{ address, latitude, longitude }] : [];
+  });
+}
+
+function registerSuggestRoute(app: FastifyInstance, fetcher: Fetcher) {
   app.get<{ Querystring: { q?: string } }>('/api/addresses/suggest', async (request, reply) => {
     const query = AddressSearchQuerySchema.safeParse(request.query);
     if (!query.success) {
@@ -83,35 +104,15 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
       if (!response.ok) {
         return reply.code(502).send(unavailable);
       }
-      const payload = (await response.json()) as {
-        features?: Array<{
-          properties?: Record<string, string>;
-          geometry?: { coordinates?: number[] };
-        }>;
-      };
-      const results: AddressResult[] = (payload.features ?? []).flatMap((feature) => {
-        const [longitude, latitude] = feature.geometry?.coordinates ?? [];
-        const properties = feature.properties ?? {};
-        if (
-          !bounded(latitude, TRICITY_BOUNDS.south, TRICITY_BOUNDS.north) ||
-          !bounded(longitude, TRICITY_BOUNDS.west, TRICITY_BOUNDS.east)
-        ) {
-          return [];
-        }
-        const address = [
-          [properties.street, properties.housenumber].filter(Boolean).join(' ') || properties.name,
-          properties.city || properties.district,
-        ]
-          .filter(Boolean)
-          .join(', ');
-        return address ? [{ address, latitude, longitude }] : [];
-      });
-      return AddressSearchResponseSchema.parse({ results });
+      const payload = (await response.json()) as Parameters<typeof photonResults>[0];
+      return AddressSearchResponseSchema.parse({ results: photonResults(payload) });
     } catch {
       return reply.code(502).send(unavailable);
     }
   });
+}
 
+function registerSearchRoute(app: FastifyInstance, fetcher: Fetcher) {
   app.get<{ Querystring: { q?: string } }>('/api/addresses/search', async (request, reply) => {
     const query = AddressSearchQuerySchema.safeParse(request.query);
     if (!query.success) {
@@ -158,7 +159,9 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
       return reply.code(502).send(unavailable);
     }
   });
+}
 
+function registerCoverageRoute(app: FastifyInstance, store: TimetableStore) {
   // One coverage request per process: the work is synchronous, so concurrency only multiplies
   // the response, JSON and compression buffers held in memory (256 MB limit).
   const coverageGate = createRequestGate();
@@ -192,4 +195,17 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
       return calculateCoverage(store, input.data);
     },
   );
+}
+
+export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (app, options) => {
+  const store = openStore(options, (message) => app.log.info(message));
+  const fetcher = options.fetch ?? globalThis.fetch;
+
+  app.get('/api/health', async () =>
+    HealthResponseSchema.parse({ status: 'ok', database: 'ready' }),
+  );
+  registerAvailabilityRoute(app, store);
+  registerSuggestRoute(app, fetcher);
+  registerSearchRoute(app, fetcher);
+  registerCoverageRoute(app, store);
 };

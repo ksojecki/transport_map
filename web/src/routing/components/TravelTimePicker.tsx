@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
 interface TravelTimePickerProps {
   id: string;
@@ -80,6 +80,26 @@ function MinuteChoices({
   );
 }
 
+/** Runs close while the popup is open and a pointer press lands outside the container. */
+function useCloseOnOutsideClick(
+  open: boolean,
+  container: RefObject<HTMLElement | null>,
+  setOpen: (value: boolean) => void,
+) {
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!container.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, [open, container, setOpen]);
+}
+
 export function TravelTimePicker({
   id,
   value,
@@ -94,27 +114,17 @@ export function TravelTimePicker({
   const [open, setOpen] = useState(false);
   const [draftHour, setDraftHour] = useState<number | null>(null);
   const container = useRef<HTMLDivElement>(null);
+  useCloseOnOutsideClick(open, container, setOpen);
   const [maxHour, maxMinute] = max.split(':').map(Number);
 
-  useEffect(() => {
+  // Closed while locked, so the popup stays shut when the form is enabled again.
+  const [wasDisabled, setWasDisabled] = useState(disabled);
+  if (disabled !== wasDisabled) {
+    setWasDisabled(disabled);
     if (disabled) {
-      // oxlint-disable-next-line react/set-state-in-effect -- Close the popup while the form is locked.
       setOpen(false);
     }
-  }, [disabled]);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (!container.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener('pointerdown', closeOnOutsideClick);
-    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
-  }, [open]);
+  }
 
   return (
     <div
