@@ -81,33 +81,50 @@ function useSuggestions(initialInput: string) {
   };
 }
 
-/** Address entry, suggestions, explicit "set address" lookup and the saved-address history. */
-// oxlint-disable-next-line max-lines-per-function, max-statements -- One hook owns the address state machine.
-export function useAddressPicker() {
-  const [initial] = useState(initialState);
+async function lookupAddress(address: string, signal: AbortSignal): Promise<Lookup> {
+  try {
+    const found = (await searchAddresses(address, signal))[0];
+    return isValidAddress(found) ? { found } : { status: { type: 'notFound' } };
+  } catch (error) {
+    return { status: { type: 'error', error } };
+  }
+}
+
+/** Explicit "set address" lookup; cancelling it or starting another discards the pending result. */
+function useAddressLookup(onOutcome: (outcome: Lookup) => void) {
+  const pending = useRef<AbortController | null>(null);
+  const cancel = useCallback(() => {
+    pending.current?.abort();
+    pending.current = null;
+  }, []);
+  useEffect(() => cancel, [cancel]);
+  const start = useCallback(
+    (address: string) => {
+      const controller = new AbortController();
+      pending.current = controller;
+      const settle = async () => {
+        const outcome = await lookupAddress(address, controller.signal);
+        if (pending.current === controller) {
+          pending.current = null;
+          onOutcome(outcome);
+        }
+      };
+      void settle();
+    },
+    [onOutcome],
+  );
+  return { cancel, start };
+}
+
+/** The chosen address, its lookup status and the saved-address history. */
+function useAddressState(
+  initial: ReturnType<typeof initialState>,
+  setInput: (value: string) => void,
+) {
   const [history, setHistory] = useState(initial.history);
   const [point, setPoint] = useState<AddressPoint | null>(initial.point);
   const [status, setStatus] = useState<AddressStatus>(initial.status);
   const [busy, setBusy] = useState(false);
-  const queryClient = useQueryClient();
-  const [submitted, setSubmitted] = useState<{ address: string; nonce: number } | null>(null);
-  const searchNonce = useRef(0);
-  const { begin, cancel, changeInput, input, setInput, suggestions } = useSuggestions(
-    initial.point?.address ?? '',
-  );
-  const searchQuery = useQuery({
-    queryKey: ['transport-heat-map', 'address-search', submitted?.address, submitted?.nonce],
-    queryFn: async ({ signal }) => {
-      try {
-        const found = (await searchAddresses(submitted!.address, signal))[0];
-        return isValidAddress(found) ? { found } : { status: { type: 'notFound' as const } };
-      } catch (error) {
-        return { status: { type: 'error' as const, error } };
-      }
-    },
-    enabled: submitted !== null,
-    retry: false,
-  });
 
   const select = useCallback(
     (next: AddressPoint, mode: 'set' | 'restored') => {
@@ -131,13 +148,20 @@ export function useAddressPicker() {
     [select],
   );
 
-  useEffect(() => {
-    if (searchQuery.data && submitted) {
-      // oxlint-disable-next-line react/set-state-in-effect -- Apply the completed query to address state.
-      finish(searchQuery.data);
-      setSubmitted(null);
-    }
-  }, [finish, searchQuery.data, submitted]);
+  return { busy, finish, history, point, select, setBusy, setStatus, status };
+}
+
+/** Address entry, suggestions, explicit "set address" lookup and the saved-address history. */
+export function useAddressPicker() {
+  const [initial] = useState(initialState);
+  const { begin, cancel, changeInput, input, setInput, suggestions } = useSuggestions(
+    initial.point?.address ?? '',
+  );
+  const { busy, finish, history, point, select, setBusy, setStatus, status } = useAddressState(
+    initial,
+    setInput,
+  );
+  const { cancel: cancelLookup, start: startLookup } = useAddressLookup(finish);
 
   const submit = useCallback(() => {
     const address = input.trim();
@@ -146,40 +170,37 @@ export function useAddressPicker() {
     }
 
     begin();
-    void queryClient.cancelQueries({ queryKey: ['transport-heat-map', 'address-search'] });
-    setSubmitted(null);
+    cancelLookup();
     setBusy(true);
     setStatus({ type: 'searching' });
     const known = [...suggestions, ...history].find((item) => item.address === address);
     if (known) {
       finish({ found: known });
     } else {
-      setSubmitted({ address, nonce: ++searchNonce.current });
+      startLookup(address);
     }
-  }, [begin, finish, history, input, queryClient, suggestions]);
+  }, [begin, cancelLookup, finish, history, input, setBusy, setStatus, startLookup, suggestions]);
 
   const selectSaved = useCallback(
     (address: string) => {
       const saved = readAddressHistory().find((item) => item.address === address);
       if (saved) {
         cancel();
-        void queryClient.cancelQueries({ queryKey: ['transport-heat-map', 'address-search'] });
-        setSubmitted(null);
+        cancelLookup();
         setBusy(false);
         select(saved, 'restored');
       }
     },
-    [cancel, queryClient, select],
+    [cancel, cancelLookup, select, setBusy],
   );
 
   const selectSuggestion = useCallback(
     (suggestion: AddressPoint) => {
       cancel();
-      void queryClient.cancelQueries({ queryKey: ['transport-heat-map', 'address-search'] });
-      setSubmitted(null);
+      cancelLookup();
       finish({ found: suggestion });
     },
-    [cancel, finish, queryClient],
+    [cancel, cancelLookup, finish],
   );
 
   return {

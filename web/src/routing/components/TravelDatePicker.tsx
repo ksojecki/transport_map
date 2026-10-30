@@ -1,7 +1,12 @@
-// oxlint-disable-next-line import/no-unassigned-import -- registers the custom elements
-import 'cally';
-import { useEffect, useState } from 'react';
+import { CalendarDate, CalendarMonth } from 'cally';
+import { useState } from 'react';
 import { useAppLocale } from '@ksojecki/platform-web-platform';
+
+// Importing cally defines <calendar-date> and <calendar-month>; this export keeps the import in use.
+export const calendarElements: Array<typeof CalendarDate | typeof CalendarMonth> = [
+  CalendarDate,
+  CalendarMonth,
+];
 
 function formatDate(value: string, locale: string) {
   const [year, month, day] = value.split('-').map(Number);
@@ -23,12 +28,14 @@ interface DatePickerProps {
 export function DatePicker({ id, min, max, onChange, value, disabled }: DatePickerProps) {
   const locale = useAppLocale();
   const [open, setOpen] = useState(false);
-  useEffect(() => {
+  // Closing while disabled keeps the calendar from reopening when the control is enabled again.
+  const [wasDisabled, setWasDisabled] = useState(disabled);
+  if (disabled !== wasDisabled) {
+    setWasDisabled(disabled);
     if (disabled) {
-      // oxlint-disable-next-line react/set-state-in-effect -- Closing on disable prevents the calendar reopening when enabled again.
       setOpen(false);
     }
-  }, [disabled]);
+  }
 
   return (
     <div

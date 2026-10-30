@@ -1,4 +1,3 @@
-// oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-element-to-interactive-role -- daisyUI menu used as a combobox listbox.
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AddressPoint } from '../api';
@@ -190,7 +189,7 @@ export function AddressCombobox(props: AddressComboboxProps) {
           </button>
         </div>
         {state.expanded && !props.disabled ? (
-          <ul
+          <div
             aria-label={t('address.listLabel')}
             className="dropdown-content menu z-10 mt-1 max-h-72 w-full flex-nowrap overflow-y-auto rounded-box border border-base-300 bg-base-100 p-1 shadow-md"
             id={listId}
@@ -212,7 +211,7 @@ export function AddressCombobox(props: AddressComboboxProps) {
               onChoose={state.choose}
               options={remote}
             />
-          </ul>
+          </div>
         ) : null}
       </div>
     </div>

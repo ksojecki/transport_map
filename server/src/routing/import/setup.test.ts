@@ -1,4 +1,3 @@
-// oxlint-disable no-await-in-loop -- Fixture files are written in provider order.
 import { access, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,37 +10,42 @@ test('imports the common date window and preserves the previous database on expi
   const directory = await mkdtemp(join(tmpdir(), 'heat-map-import-'));
   const files = new Map<string, Map<string, string>>();
   try {
-    for (const provider of ['gdansk', 'gdynia', 'skm', 'polregio']) {
-      const sources = new Map<string, string>();
-      const add = async (name: string, content: string) => {
-        const path = join(directory, `${provider}-${name}`);
-        await writeFile(path, content);
-        sources.set(`${name}.txt`, path);
-      };
-      if (provider === 'gdansk') {
+    const built = await Promise.all(
+      ['gdansk', 'gdynia', 'skm', 'polregio'].map(async (provider) => {
+        const sources = new Map<string, string>();
+        const add = async (name: string, content: string) => {
+          const path = join(directory, `${provider}-${name}`);
+          await writeFile(path, content);
+          sources.set(`${name}.txt`, path);
+        };
+        if (provider === 'gdansk') {
+          await add(
+            'calendar_dates',
+            'service_id,date,exception_type\nlive,20261024,1\nlive,20261026,1\nnight,20261023,1\nold,20261022,1\n',
+          );
+        } else {
+          await add(
+            'calendar',
+            'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nlive,1,1,1,1,1,1,1,20261024,20261030\nold,1,1,1,1,1,1,1,20261001,20261022\nnight,1,1,1,1,1,1,1,20261023,20261023\n',
+          );
+        }
         await add(
-          'calendar_dates',
-          'service_id,date,exception_type\nlive,20261024,1\nlive,20261026,1\nnight,20261023,1\nold,20261022,1\n',
+          'trips',
+          `route_id,service_id,trip_id\nroute,live,live-trip\nroute,old,old-trip\nroute,night,night-trip\n${provider === 'polregio' ? 'route,live,mixed-trip\nroute,live,mixed-trip:local-2\n' : ''}`,
         );
-      } else {
         await add(
-          'calendar',
-          'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nlive,1,1,1,1,1,1,1,20261024,20261030\nold,1,1,1,1,1,1,1,20261001,20261022\nnight,1,1,1,1,1,1,1,20261023,20261023\n',
+          'stop_times',
+          `trip_id,arrival_time,departure_time,stop_id,stop_sequence\nlive-trip,08:00:00,08:00:00,used,1\nold-trip,08:00:00,08:00:00,unused,1\nnight-trip,24:05:00,24:05:00,used,1\n${provider === 'polregio' ? 'mixed-trip,09:00:00,09:00:00,local-a,1\nmixed-trip,09:30:00,09:30:00,far,2\nmixed-trip,10:00:00,10:00:00,local-b,3\nmixed-trip,10:30:00,10:30:00,local-c,4\nmixed-trip:local-2,11:00:00,11:00:00,local-a,1\n' : ''}`,
         );
-      }
-      await add(
-        'trips',
-        `route_id,service_id,trip_id\nroute,live,live-trip\nroute,old,old-trip\nroute,night,night-trip\n${provider === 'polregio' ? 'route,live,mixed-trip\nroute,live,mixed-trip:local-2\n' : ''}`,
-      );
-      await add(
-        'stop_times',
-        `trip_id,arrival_time,departure_time,stop_id,stop_sequence\nlive-trip,08:00:00,08:00:00,used,1\nold-trip,08:00:00,08:00:00,unused,1\nnight-trip,24:05:00,24:05:00,used,1\n${provider === 'polregio' ? 'mixed-trip,09:00:00,09:00:00,local-a,1\nmixed-trip,09:30:00,09:30:00,far,2\nmixed-trip,10:00:00,10:00:00,local-b,3\nmixed-trip,10:30:00,10:30:00,local-c,4\nmixed-trip:local-2,11:00:00,11:00:00,local-a,1\n' : ''}`,
-      );
-      await add('routes', 'route_id,route_type\nroute,3\nunused-route,3\n');
-      await add(
-        'stops',
-        `stop_id,stop_lat,stop_lon\nused,54.35,18.65\nunused,54.36,18.66\n${provider === 'polregio' ? 'local-a,54.35,18.65\nfar,56,18\nlocal-b,54.36,18.66\nlocal-c,54.37,18.67\n' : ''}`,
-      );
+        await add('routes', 'route_id,route_type\nroute,3\nunused-route,3\n');
+        await add(
+          'stops',
+          `stop_id,stop_lat,stop_lon\nused,54.35,18.65\nunused,54.36,18.66\n${provider === 'polregio' ? 'local-a,54.35,18.65\nfar,56,18\nlocal-b,54.36,18.66\nlocal-c,54.37,18.67\n' : ''}`,
+        );
+        return [provider, sources] as const;
+      }),
+    );
+    for (const [provider, sources] of built) {
       files.set(provider, sources);
     }
     const options = {
