@@ -1,12 +1,7 @@
 import type { ReactNode } from 'react';
+import { Alert, type StatusPurpose } from '@ksojecki/platform-ui';
 
-export type StatusTone = 'error' | 'info' | 'warning';
-
-const TONE_CLASS_NAMES: Record<StatusTone, string> = {
-  error: 'alert-error',
-  info: 'alert-info',
-  warning: 'alert-warning',
-};
+export type StatusTone = Extract<StatusPurpose, 'error' | 'info' | 'warning'>;
 
 export function StatusAlert({
   children,
@@ -16,11 +11,8 @@ export function StatusAlert({
   tone?: StatusTone;
 }) {
   return (
-    <output
-      aria-live="polite"
-      className={`alert alert-soft ${TONE_CLASS_NAMES[tone]} px-3 py-2 text-xs leading-5`}
-    >
+    <Alert className="px-3 py-2 text-xs leading-5" purpose={tone} variant="soft">
       {children}
-    </output>
+    </Alert>
   );
 }

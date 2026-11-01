@@ -1,14 +1,13 @@
 import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
+import { ROUTE_COLORS } from './routeColors';
 
-const UNKNOWN_ROUTE_COLOR = '#6b7280';
-
-const ROUTE_COLORS: Record<number, string> = {
-  0: '#dc2626',
-  3: '#2563eb',
-  11: '#16a34a',
-  700: '#2563eb',
-  800: '#16a34a',
-  900: '#dc2626',
+const ROUTE_TYPE_COLORS: Record<number, string> = {
+  0: ROUTE_COLORS.tram,
+  3: ROUTE_COLORS.bus,
+  11: ROUTE_COLORS.trolleybus,
+  700: ROUTE_COLORS.bus,
+  800: ROUTE_COLORS.trolleybus,
+  900: ROUTE_COLORS.tram,
 };
 
 const isRailRoute = (routeType: number | null) =>
@@ -19,8 +18,8 @@ const isRailRoute = (routeType: number | null) =>
     (routeType >= 400 && routeType <= 499));
 
 export const routeColor = (routeType: number | null) =>
-  (routeType === null ? undefined : ROUTE_COLORS[routeType]) ??
-  (isRailRoute(routeType) ? '#eab308' : UNKNOWN_ROUTE_COLOR);
+  (routeType === null ? undefined : ROUTE_TYPE_COLORS[routeType]) ??
+  (isRailRoute(routeType) ? ROUTE_COLORS.rail : ROUTE_COLORS.unknown);
 
 /** Full weight from zoom 14, thinning by 1px per zoom level down to 1px. */
 export const routeLineWeight = (zoom: number) => Math.max(1, Math.min(3, zoom - 9));

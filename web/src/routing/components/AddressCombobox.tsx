@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IconButton } from '@ksojecki/platform-ui';
 import type { AddressPoint } from '../api';
 import { ROUTING_NS } from '../i18n';
 
@@ -178,15 +179,15 @@ export function AddressCombobox(props: AddressComboboxProps) {
               value={props.input}
             />
           </div>
-          <button
-            aria-label={t('address.search')}
-            className="btn btn-primary btn-sm btn-square join-item"
+          <IconButton
+            className="join-item"
             disabled={props.disabled || props.busy || !props.input.trim()}
+            icon={props.busy ? <span className="loading loading-spinner loading-xs" /> : '⌕'}
+            label={t('address.search')}
             onClick={props.onSubmit}
-            type="button"
-          >
-            {props.busy ? <span className="loading loading-spinner loading-xs" /> : '⌕'}
-          </button>
+            purpose="confirm"
+            size="sm"
+          />
         </div>
         {state.expanded && !props.disabled ? (
           <div

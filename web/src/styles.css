@@ -8,3 +8,14 @@
 
 @source '../../../../libs/ui/src/**/*.{ts,tsx}';
 @source '../../../../libs/web-platform/src/**/*.{ts,tsx}';
+
+/* Route colours for legend classes. Keep in sync with routing/utils/routeColors.ts (ROUTE_COLORS); routeColors.spec.ts checks it. */
+@theme {
+  --color-route-tram: #dc2626;
+  --color-route-bus: #2563eb;
+  --color-route-trolleybus: #16a34a;
+  --color-route-rail: #eab308;
+  --color-route-walk: #7c3aed;
+  --color-route-unknown: #6b7280;
+  --color-route-ink: #111827;
+}

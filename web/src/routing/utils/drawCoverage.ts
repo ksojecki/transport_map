@@ -3,6 +3,7 @@ import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import { journeyColor } from './journey';
 import { shrinkWhenZoomedOut } from './zoomScaling';
 import { arrivalColor, getStopColors, routeColor, STOP_MARKER_MIN_ZOOM } from './routeColor';
+import { ROUTE_COLORS } from './routeColors';
 
 export const DEFAULT_CENTER: L.LatLngTuple = [54.389, 18.625];
 export const DEFAULT_ZOOM = 11;
@@ -10,9 +11,7 @@ export const DEFAULT_ZOOM = 11;
 export const ROUTE_LINE_WEIGHT = 5;
 export const STOP_OUTLINE_WEIGHT = 7;
 export const STOP_RADIUS = 5;
-const WALK_COLOR = '#7c3aed';
 const TRANSFER_OUTLINE_WEIGHT = 3;
-const MIXED_STOP_COLOR = '#111827';
 
 export interface MapLabels {
   contour: (minutes: number) => string;
@@ -83,7 +82,7 @@ export function createOriginMarker(map: L.Map, point: Coordinate, popupText: str
     radius: 9,
     color: '#fff',
     weight: 3,
-    fillColor: '#111827',
+    fillColor: ROUTE_COLORS.ink,
     fillOpacity: 1,
   }).bindPopup(popup(popupText));
 }
@@ -146,7 +145,7 @@ function drawOrigin(drawing: Drawing, origin: Coordinate, data: CoverageResponse
   const { labels, kit, stopColors } = drawing;
   for (const stop of data.originStops) {
     addLine(drawing, origin, stop, {
-      color: WALK_COLOR,
+      color: ROUTE_COLORS.walk,
       weight: 2,
       opacity: 0.9,
     });
@@ -158,7 +157,7 @@ function drawOrigin(drawing: Drawing, origin: Coordinate, data: CoverageResponse
         renderer: kit.stopPoint,
         radius: STOP_RADIUS,
         weight: STOP_OUTLINE_WEIGHT,
-        fillColor: stopColors.get(stop.id) ?? MIXED_STOP_COLOR,
+        fillColor: stopColors.get(stop.id) ?? ROUTE_COLORS.ink,
       },
       labels.originStop(stop.name),
     );
@@ -181,7 +180,7 @@ function drawTransferStop(
     radius: STOP_RADIUS + (STOP_OUTLINE_WEIGHT - TRANSFER_OUTLINE_WEIGHT) / 2,
     color: '#fff',
     weight: TRANSFER_OUTLINE_WEIGHT,
-    fillColor: drawing.stopColors.get(stop.id) ?? MIXED_STOP_COLOR,
+    fillColor: drawing.stopColors.get(stop.id) ?? ROUTE_COLORS.ink,
   });
 }
 
@@ -196,7 +195,7 @@ function markSegment(segments: Set<string>, leg: Extract<Leg, { tripId: string }
 function drawLeg(drawing: Drawing, state: DrawnState, kind: 'direct' | 'transfer', leg: Leg) {
   if (leg.kind === 'transfer_walk') {
     addLine(drawing, leg.from, leg.to, {
-      color: WALK_COLOR,
+      color: ROUTE_COLORS.walk,
       weight: 2,
       opacity: 0.9,
     });
@@ -236,7 +235,7 @@ function drawDestination(drawing: Drawing, state: DrawnState, destination: Desti
       renderer: drawing.kit.stopPoint,
       radius: STOP_RADIUS,
       weight: STOP_OUTLINE_WEIGHT,
-      fillColor: arrivalColor(path) ?? drawing.stopColors.get(stop.id) ?? MIXED_STOP_COLOR,
+      fillColor: arrivalColor(path) ?? drawing.stopColors.get(stop.id) ?? ROUTE_COLORS.ink,
     },
     text,
   );
@@ -277,7 +276,7 @@ function drawContourLines({ group, labels }: Drawing, contour: Contour) {
     group.addLayer(
       L.polyline(coordinates, {
         ...style,
-        color: '#111827',
+        color: ROUTE_COLORS.ink,
         weight: 2.5,
       }).bindTooltip(labels.contour(contour.minutes), { sticky: true }),
     );

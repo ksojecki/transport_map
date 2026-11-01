@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from '@ksojecki/platform-ui';
+import { Heading, Link, Paragraph } from '@ksojecki/platform-ui';
 import landingMap from '../assets/landing-map.png';
 import { projectConfig } from '../projectConfig';
 
@@ -15,9 +15,11 @@ export function LandingPage() {
           src={landingMap}
         />
         <div className="flex max-w-md flex-col gap-4">
-          <h1 className="text-4xl font-bold">{t('title')}</h1>
+          <Heading className="text-4xl font-bold" level={1}>
+            {t('title')}
+          </Heading>
           <p className="text-lg">{t('lead')}</p>
-          <p className="text-base-content/70">{t('why')}</p>
+          <Paragraph tone="muted">{t('why')}</Paragraph>
           <div>
             <Link asButton to={projectConfig.routes.map} tone="primary">
               {t('cta')}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Button } from '@ksojecki/platform-ui';
 
 interface TravelTimePickerProps {
   id: string;
@@ -28,9 +29,9 @@ function HourChoices({
     >
       <legend className="col-span-4 mb-1 text-sm font-medium">{label}</legend>
       {Array.from({ length: maxHour + 1 }, (_, hour) => (
-        <button className="btn btn-sm" key={hour} onClick={() => onSelect(hour)} type="button">
+        <Button key={hour} onClick={() => onSelect(hour)} purpose="neutral" size="sm">
           {String(hour).padStart(2, '0')}
-        </button>
+        </Button>
       ))}
     </fieldset>
   );
@@ -58,23 +59,23 @@ function MinuteChoices({
       <legend className="sr-only">{label}</legend>
       <div className="col-span-4 mb-1 flex items-center justify-between text-sm font-medium">
         <span aria-hidden="true">{label}</span>
-        <button className="btn btn-ghost btn-xs" onClick={onChangeHour} type="button">
+        <Button onClick={onChangeHour} purpose="cancel" size="xs">
           {changeHourLabel}
-        </button>
+        </Button>
       </div>
       {Array.from({ length: 12 }, (_, index) => index * 5)
         .filter((minute) => hour < maxHour || minute <= maxMinute)
         .map((minute) => (
-          <button
-            className="btn btn-sm"
+          <Button
             key={minute}
             onClick={() =>
               onSelect(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`)
             }
-            type="button"
+            purpose="neutral"
+            size="sm"
           >
             {String(minute).padStart(2, '0')}
-          </button>
+          </Button>
         ))}
     </fieldset>
   );
