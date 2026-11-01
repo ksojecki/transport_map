@@ -35,7 +35,7 @@ describe('MapPage address entry', () => {
     renderPage();
     await setDateAndTime();
 
-    await user.type(screen.getByLabelText('Address in Tricity and surroundings'), 'Jana z Kolna 1');
+    await user.type(screen.getByLabelText('Address'), 'Jana z Kolna 1');
     await user.keyboard('{Enter}');
 
     expect(searchAddresses).toHaveBeenCalledWith('Jana z Kolna 1', expect.any(AbortSignal));
@@ -63,20 +63,20 @@ describe('MapPage address entry', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.type(screen.getByLabelText('Address in Tricity and surroundings'), 'Jana');
+    await user.type(screen.getByLabelText('Address'), 'Jana');
     await waitFor(() => expect(suggestAddresses).toHaveBeenCalledTimes(1), { timeout: 3_000 });
     expect(suggestAddresses).toHaveBeenCalledWith('Jana', expect.any(AbortSignal));
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1), {
       timeout: 3_000,
     });
 
-    await user.clear(screen.getByLabelText('Address in Tricity and surroundings'));
-    await user.type(screen.getByLabelText('Address in Tricity and surroundings'), 'Jana');
+    await user.clear(screen.getByLabelText('Address'));
+    await user.type(screen.getByLabelText('Address'), 'Jana');
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
     expect(suggestAddresses).toHaveBeenCalledTimes(1);
 
-    await user.clear(screen.getByLabelText('Address in Tricity and surroundings'));
-    await user.type(screen.getByLabelText('Address in Tricity and surroundings'), home.address);
+    await user.clear(screen.getByLabelText('Address'));
+    await user.type(screen.getByLabelText('Address'), home.address);
     await waitFor(() => expect(suggestAddresses).toHaveBeenCalledTimes(2), { timeout: 3_000 });
     await user.click(await screen.findByRole('option', { name: home.address }, { timeout: 3_000 }));
 
@@ -88,7 +88,7 @@ describe('MapPage address entry', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.type(screen.getByLabelText('Address in Tricity and surroundings'), 'Nowhere');
+    await user.type(screen.getByLabelText('Address'), 'Nowhere');
     await user.keyboard('{Enter}');
 
     await waitFor(() => expect(screen.getByText(/was not found in Tricity/)).toBeTruthy());

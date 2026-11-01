@@ -100,7 +100,7 @@ export function MapPage() {
         <MapLegend includeRail={options.includeRail} />
       </div>
 
-      <div className="relative min-h-[24rem] flex-1 overflow-hidden lg:min-h-0">
+      <div className="relative min-h-[24rem] flex-1 overflow-hidden p-3 lg:min-h-0 lg:pl-0">
         <CoverageMap
           coverage={ready ? { data: ready.data, origin: ready.origin } : null}
           point={picker.point}

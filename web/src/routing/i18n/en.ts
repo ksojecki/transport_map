@@ -7,7 +7,7 @@ export const en: RoutingResource = {
   },
   address: {
     title: 'Starting point',
-    label: 'Address in Tricity and surroundings',
+    label: 'Address',
     placeholder: 'e.g. Jana z Kolna 1',
     saved: 'Saved',
     search: 'Search address',
@@ -55,7 +55,7 @@ export const en: RoutingResource = {
   map: {
     title: 'Connections on the map',
     aria: 'Connections map',
-    includeTransfers: 'Include transfers',
+    includeTransfers: 'Transfers',
     includeRail: 'Include rail',
     originStop: 'Starting stop: {{name}}',
     destination: '{{name}} — {{minutes}} min',

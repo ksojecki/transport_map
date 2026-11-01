@@ -115,7 +115,7 @@ export function TravelTimePicker({
       }}
       open={open}
       trigger={value}
-      triggerClassName="w-32 justify-start"
+      triggerClassName="w-full justify-start"
       triggerId={id}
       triggerLabel={label}
       triggerSize="sm"

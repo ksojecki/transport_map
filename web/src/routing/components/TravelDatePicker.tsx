@@ -44,7 +44,7 @@ export function DatePicker({ id, min, max, onChange, value, disabled }: DatePick
       onOpenChange={setOpen}
       open={open}
       trigger={formatDate(value, locale)}
-      triggerClassName="w-32 justify-start"
+      triggerClassName="w-full justify-start"
       triggerId={id}
       triggerSize="sm"
     >

@@ -5,7 +5,7 @@ export const pl = {
   },
   address: {
     title: 'Punkt początkowy',
-    label: 'Adres w Trójmieście i okolicach',
+    label: 'Adres',
     placeholder: 'np. Jana z Kolna 1',
     saved: 'Zapisane',
     search: 'Szukaj adresu',
@@ -53,7 +53,7 @@ export const pl = {
   map: {
     title: 'Legenda',
     aria: 'Mapa połączeń',
-    includeTransfers: 'Uwzględnij przesiadki',
+    includeTransfers: 'Przesiadki',
     includeRail: 'Uwzględnij kolej',
     originStop: 'Przystanek początkowy: {{name}}',
     destination: '{{name}} — {{minutes}} min',
