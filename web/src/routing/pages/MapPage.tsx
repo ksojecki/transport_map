@@ -74,53 +74,48 @@ export function MapPage() {
   const ready = state.phase === 'ready' ? state : null;
 
   return (
-    <div className="flex flex-col gap-3">
-      <StatusToasts addressStatus={picker.status} coverage={state} />
-      <div className="grid gap-3 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
-        <div className="flex flex-col gap-3">
-          <Card className="card-sm">
-            <div className="grid gap-4">
-              <AddressPanel
-                busy={picker.busy}
-                disabled={searching}
-                history={picker.history}
-                input={picker.input}
-                onInputChange={picker.changeInput}
-                onSelectSaved={picker.selectSaved}
-                onSelectSuggestion={picker.selectSuggestion}
-                onSubmit={() => void picker.submit()}
-                point={picker.point}
-                suggestions={picker.suggestions}
-              />
-              <AvailabilityControls
-                availability={availability}
-                disabled={searching}
-                failed={availabilityFailed}
-                onChange={setOption}
-                options={options}
-              />
-            </div>
-          </Card>
-        </div>
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:overflow-hidden">
+      <div className="flex flex-col gap-3 p-3 lg:overflow-y-auto">
+        <StatusToasts addressStatus={picker.status} coverage={state} />
+        <Card className="card-sm">
+          <div className="grid gap-4">
+            <AddressPanel
+              busy={picker.busy}
+              disabled={searching}
+              history={picker.history}
+              input={picker.input}
+              onInputChange={picker.changeInput}
+              onSelectSaved={picker.selectSaved}
+              onSelectSuggestion={picker.selectSuggestion}
+              onSubmit={() => void picker.submit()}
+              point={picker.point}
+              suggestions={picker.suggestions}
+            />
+            <AvailabilityControls
+              availability={availability}
+              disabled={searching}
+              failed={availabilityFailed}
+              onChange={setOption}
+              options={options}
+            />
+          </div>
+        </Card>
+        <MapLegend includeRail={options.includeRail} />
+      </div>
 
-        <div className="relative h-[70vh] min-h-[28rem] overflow-hidden rounded-box border border-base-300 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[calc(100vh-2rem)]">
-          <CoverageMap
-            coverage={ready ? { data: ready.data, origin: ready.origin } : null}
-            point={picker.point}
-          />
-          {searching ? (
-            <output
-              aria-label={t('results.searching')}
-              className="absolute inset-0 z-[1000] grid place-items-center bg-base-100/40"
-            >
-              <span className="loading loading-spinner loading-lg" />
-            </output>
-          ) : null}
-        </div>
-
-        <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-2">
-          <MapLegend includeRail={options.includeRail} />
-        </div>
+      <div className="relative min-h-[24rem] flex-1 overflow-hidden lg:min-h-0">
+        <CoverageMap
+          coverage={ready ? { data: ready.data, origin: ready.origin } : null}
+          point={picker.point}
+        />
+        {searching ? (
+          <output
+            aria-label={t('results.searching')}
+            className="absolute inset-0 z-[1000] grid place-items-center bg-base-100/40"
+          >
+            <span className="loading loading-spinner loading-lg" />
+          </output>
+        ) : null}
       </div>
     </div>
   );
