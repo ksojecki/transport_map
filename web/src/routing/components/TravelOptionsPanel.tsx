@@ -26,6 +26,8 @@ function WalkSettings({ onChange, options }: TravelOptionsPanelProps) {
         help={`${t('travel.walkHint')} ${t('travel.hint')}`}
         label={t('travel.walk')}
         max={15}
+        min={5}
+        step={5}
         onChange={(value) => onChange('walkMinutes', value)}
         value={options.walkMinutes}
         valueLabel={t('travel.walkValue', {

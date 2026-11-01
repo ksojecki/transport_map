@@ -73,6 +73,7 @@ export const en: RoutingResource = {
     trolleybus: 'Green line: trolleybus',
     rail: 'Yellow line: rail',
     walk: 'Purple line: walk from the address and between stops',
-    points: 'Circle: stop; circle with a white outline: transfer location',
+    stop: 'Stop',
+    transfer: 'Transfer location',
   },
 };

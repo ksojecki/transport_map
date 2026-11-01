@@ -27,6 +27,7 @@ interface RangeFieldProps {
   label: string;
   help?: string;
   max: number;
+  min?: number;
   onChange: (value: number) => void;
   step?: number;
   value: number;
@@ -38,6 +39,7 @@ export function RangeField({
   help,
   label,
   max,
+  min = 0,
   onChange,
   step = 1,
   value,
@@ -71,7 +73,7 @@ export function RangeField({
         disabled={disabled}
         label={label}
         max={max}
-        min={0}
+        min={min}
         onChange={(next) => {
           setDraft(next);
           if (!dragging.current) {
