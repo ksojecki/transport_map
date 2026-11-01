@@ -72,7 +72,8 @@ export const pl = {
     trolleybus: 'Trolejbus',
     rail: 'Kolej',
     walk: 'Na pieszo',
-    points: 'Okrąg: przystanek; okrąg z białą obwódką: miejsce przesiadki',
+    stop: 'Przystanek',
+    transfer: 'Miejsce przesiadki',
   },
 };
 

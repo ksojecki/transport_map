@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card } from '@ksojecki/platform-ui';
 import { ROUTING_NS } from '../i18n';
 import { DISTANCE_GRADIENT_COLORS } from '../utils/journey';
 
@@ -31,12 +30,25 @@ const lineSwatch = (accent: RouteAccent) => (
   />
 );
 
+// Stops are filled circles; transfer locations get a white outline.
+const dotSwatch = (transfer: boolean) => (
+  <i
+    aria-hidden="true"
+    className={`inline-block size-3.5 shrink-0 rounded-full bg-base-content ${
+      transfer ? 'border-2 border-white shadow-sm' : ''
+    }`}
+  />
+);
+
 export function MapLegend({ includeRail }: { includeRail: boolean }) {
   const { t } = useTranslation(ROUTING_NS);
 
   return (
-    <Card size="sm" title={t('map.title')}>
-      <ul aria-label={t('legend.aria')} className="grid gap-1.5 text-xs text-base-content/70">
+    <details className="group rounded-box bg-base-100/60 p-2 text-xs backdrop-blur-sm">
+      <summary className="cursor-pointer list-none text-sm font-medium after:ml-2 after:content-['▸'] group-open:after:content-['▾']">
+        {t('map.title')}
+      </summary>
+      <ul aria-label={t('legend.aria')} className="mt-2 grid gap-1.5 text-base-content/70">
         <LegendItem
           swatch={
             <i
@@ -57,8 +69,9 @@ export function MapLegend({ includeRail }: { includeRail: boolean }) {
           <LegendItem swatch={lineSwatch('rail')}>{t('legend.rail')}</LegendItem>
         ) : null}
         <LegendItem swatch={lineSwatch('walk')}>{t('legend.walk')}</LegendItem>
-        <LegendItem>{t('legend.points')}</LegendItem>
+        <LegendItem swatch={dotSwatch(false)}>{t('legend.stop')}</LegendItem>
+        <LegendItem swatch={dotSwatch(true)}>{t('legend.transfer')}</LegendItem>
       </ul>
-    </Card>
+    </details>
   );
 }

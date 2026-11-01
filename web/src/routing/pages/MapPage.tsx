@@ -97,7 +97,6 @@ export function MapPage() {
             />
           </div>
         </Card>
-        <MapLegend includeRail={options.includeRail} />
       </div>
 
       <div className="relative min-h-[24rem] flex-1 overflow-hidden p-3 lg:min-h-0 lg:pl-0">
@@ -105,6 +104,9 @@ export function MapPage() {
           coverage={ready ? { data: ready.data, origin: ready.origin } : null}
           point={picker.point}
         />
+        <div className="absolute right-6 bottom-8 z-[1000] max-w-56 lg:right-3">
+          <MapLegend includeRail={options.includeRail} />
+        </div>
         {searching ? (
           <output
             aria-label={t('results.searching')}

@@ -48,13 +48,15 @@ describe('MapPage coverage options', () => {
     ).toContain('5 min · up to 360 m');
   });
 
-  it('uses 10-minute journey steps and keeps the walking step', async () => {
+  it('uses 10-minute journey steps and uses 5-minute walking steps', async () => {
     renderPage();
     await screen.findByLabelText('Date');
     expect(screen.getByRole('slider', { name: /Maximum travel time/ }).getAttribute('step')).toBe(
       '10',
     );
-    expect(screen.getByRole('slider', { name: /Walking time/ }).getAttribute('step')).toBe('1');
+    const walk = screen.getByRole('slider', { name: /Walking time/ });
+    expect(walk.getAttribute('step')).toBe('5');
+    expect(walk.getAttribute('min')).toBe('5');
   });
 
   it('shows help behind a click-triggered control', async () => {
