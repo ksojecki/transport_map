@@ -13,8 +13,22 @@ function LegendItem({ children, swatch }: { children: ReactNode; swatch?: ReactN
   );
 }
 
-const lineSwatch = (className: string) => (
-  <i aria-hidden="true" className={`inline-block w-7 shrink-0 border-t-[5px] ${className}`} />
+type RouteAccent = 'tram' | 'bus' | 'trolleybus' | 'rail' | 'walk';
+
+// Literal class names so Tailwind's scanner picks them up; tokens live in styles.css.
+const ROUTE_ACCENT_CLASS_NAMES: Record<RouteAccent, string> = {
+  tram: 'border-route-tram',
+  bus: 'border-route-bus',
+  trolleybus: 'border-route-trolleybus',
+  rail: 'border-route-rail',
+  walk: 'border-route-walk',
+};
+
+const lineSwatch = (accent: RouteAccent) => (
+  <i
+    aria-hidden="true"
+    className={`inline-block w-7 shrink-0 border-t-[5px] ${ROUTE_ACCENT_CLASS_NAMES[accent]}`}
+  />
 );
 
 export function MapLegend({ includeRail }: { includeRail: boolean }) {
@@ -36,13 +50,13 @@ export function MapLegend({ includeRail }: { includeRail: boolean }) {
         >
           {t('legend.gradient')}
         </LegendItem>
-        <LegendItem swatch={lineSwatch('border-[#dc2626]')}>{t('legend.tram')}</LegendItem>
-        <LegendItem swatch={lineSwatch('border-[#2563eb]')}>{t('legend.bus')}</LegendItem>
-        <LegendItem swatch={lineSwatch('border-[#16a34a]')}>{t('legend.trolleybus')}</LegendItem>
+        <LegendItem swatch={lineSwatch('tram')}>{t('legend.tram')}</LegendItem>
+        <LegendItem swatch={lineSwatch('bus')}>{t('legend.bus')}</LegendItem>
+        <LegendItem swatch={lineSwatch('trolleybus')}>{t('legend.trolleybus')}</LegendItem>
         {includeRail ? (
-          <LegendItem swatch={lineSwatch('border-[#eab308]')}>{t('legend.rail')}</LegendItem>
+          <LegendItem swatch={lineSwatch('rail')}>{t('legend.rail')}</LegendItem>
         ) : null}
-        <LegendItem swatch={lineSwatch('border-[#7c3aed]')}>{t('legend.walk')}</LegendItem>
+        <LegendItem swatch={lineSwatch('walk')}>{t('legend.walk')}</LegendItem>
         <LegendItem>{t('legend.points')}</LegendItem>
       </ul>
     </Card>

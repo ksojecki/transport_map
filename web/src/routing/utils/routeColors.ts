@@ -1,0 +1,14 @@
+/**
+ * Single source of route colours for canvas and Leaflet code, which cannot use CSS classes.
+ * The same values are the `--color-route-*` tokens in `src/styles.css`; routeColors.spec.ts fails on drift.
+ */
+export const ROUTE_COLORS = {
+  tram: '#dc2626',
+  bus: '#2563eb',
+  trolleybus: '#16a34a',
+  rail: '#eab308',
+  walk: '#7c3aed',
+  unknown: '#6b7280',
+  /** Dark neutral for mixed-mode stops and point markers. */
+  ink: '#111827',
+} as const;
