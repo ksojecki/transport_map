@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Card } from '@ksojecki/platform-ui';
+import { Card, Checkbox, Spinner } from '@ksojecki/platform-ui';
 import { AddressPanel } from '../components/AddressPanel';
 import { CoverageMap } from '../components/CoverageMap';
 import { MapLegend } from '../components/MapLegend';
@@ -45,16 +45,13 @@ function AvailabilityControls({
         <p className="text-sm text-error" role="alert">
           {t(failed ? 'results.availabilityFailed' : 'results.availabilityNone')}
         </p>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            checked={options.includeRail}
-            className="checkbox checkbox-primary checkbox-sm"
-            disabled={disabled}
-            onChange={(event) => onChange('includeRail', event.target.checked)}
-            type="checkbox"
-          />
-          {t('map.includeRail')}
-        </label>
+        <Checkbox
+          checked={options.includeRail}
+          controlSize="sm"
+          disabled={disabled}
+          label={t('map.includeRail')}
+          onChange={(event) => onChange('includeRail', event.target.checked)}
+        />
       </div>
     );
   }
@@ -77,7 +74,7 @@ export function MapPage() {
     <div className="flex h-full min-h-0 flex-col overflow-y-auto lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:overflow-hidden">
       <div className="flex flex-col gap-3 p-3 lg:overflow-y-auto">
         <StatusToasts addressStatus={picker.status} coverage={state} />
-        <Card className="card-sm">
+        <Card size="sm">
           <div className="grid gap-4">
             <AddressPanel
               busy={picker.busy}
@@ -113,7 +110,7 @@ export function MapPage() {
             aria-label={t('results.searching')}
             className="absolute inset-0 z-[1000] grid place-items-center bg-base-100/40"
           >
-            <span className="loading loading-spinner loading-lg" />
+            <Spinner size="lg" />
           </output>
         ) : null}
       </div>

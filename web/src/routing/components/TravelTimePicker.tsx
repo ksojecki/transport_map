@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Button } from '@ksojecki/platform-ui';
+import { useState } from 'react';
+import { Button, Dropdown } from '@ksojecki/platform-ui';
 
 interface TravelTimePickerProps {
   id: string;
@@ -81,26 +81,6 @@ function MinuteChoices({
   );
 }
 
-/** Runs close while the popup is open and a pointer press lands outside the container. */
-function useCloseOnOutsideClick(
-  open: boolean,
-  container: RefObject<HTMLElement | null>,
-  setOpen: (value: boolean) => void,
-) {
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (!container.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener('pointerdown', closeOnOutsideClick);
-    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
-  }, [open, container, setOpen]);
-}
-
 export function TravelTimePicker({
   id,
   value,
@@ -114,8 +94,6 @@ export function TravelTimePicker({
 }: TravelTimePickerProps) {
   const [open, setOpen] = useState(false);
   const [draftHour, setDraftHour] = useState<number | null>(null);
-  const container = useRef<HTMLDivElement>(null);
-  useCloseOnOutsideClick(open, container, setOpen);
   const [maxHour, maxMinute] = max.split(':').map(Number);
 
   // Closed while locked, so the popup stays shut when the form is enabled again.
@@ -128,46 +106,37 @@ export function TravelTimePicker({
   }
 
   return (
-    <div
-      className={`dropdown ${open ? 'dropdown-open' : ''}`}
-      onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}
-      role="presentation"
-      ref={container}
+    <Dropdown
+      contentClassName="w-64"
+      disabled={disabled}
+      onOpenChange={(next) => {
+        setOpen(next);
+        setDraftHour(null);
+      }}
+      open={open}
+      trigger={value}
+      triggerClassName="w-32 justify-start"
+      triggerId={id}
+      triggerLabel={label}
+      triggerSize="sm"
     >
-      <button
-        aria-expanded={open}
-        aria-label={label}
-        className="input input-sm w-32 justify-start"
-        disabled={disabled}
-        id={id}
-        onClick={() => {
-          setDraftHour(null);
-          setOpen((current) => !current);
-        }}
-        type="button"
-      >
-        {value}
-      </button>
-      {open && !disabled && (
-        <div className="dropdown-content z-10 mt-1 w-64 rounded-box bg-base-100 p-3 shadow-lg">
-          {draftHour === null ? (
-            <HourChoices label={selectHourLabel} maxHour={maxHour} onSelect={setDraftHour} />
-          ) : (
-            <MinuteChoices
-              changeHourLabel={changeHourLabel}
-              hour={draftHour}
-              label={selectMinuteLabel}
-              maxHour={maxHour}
-              maxMinute={maxMinute}
-              onChangeHour={() => setDraftHour(null)}
-              onSelect={(time) => {
-                onChange(time);
-                setOpen(false);
-              }}
-            />
-          )}
-        </div>
+      {draftHour === null ? (
+        <HourChoices label={selectHourLabel} maxHour={maxHour} onSelect={setDraftHour} />
+      ) : (
+        <MinuteChoices
+          changeHourLabel={changeHourLabel}
+          hour={draftHour}
+          label={selectMinuteLabel}
+          maxHour={maxHour}
+          maxMinute={maxMinute}
+          onChangeHour={() => setDraftHour(null)}
+          onSelect={(time) => {
+            onChange(time);
+            setDraftHour(null);
+            setOpen(false);
+          }}
+        />
       )}
-    </div>
+    </Dropdown>
   );
 }
