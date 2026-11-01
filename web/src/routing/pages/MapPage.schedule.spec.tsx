@@ -151,7 +151,11 @@ describe('MapPage date, time and rail', () => {
     );
 
     fireEvent.click(screen.getByLabelText('Date'));
-    expect(document.querySelector('calendar-date')).toBeTruthy();
+    const datePanel = document.querySelector('calendar-date')!.closest<HTMLElement>('[popover]')!;
+    const toggle = new Event('toggle');
+    Object.defineProperty(toggle, 'newState', { value: 'open' });
+    fireEvent(datePanel, toggle);
+    datePanel.hidePopover = vi.fn<() => void>();
     let resolveSecond: ((value: CoverageResponse) => void) | undefined;
     calculateCoverage.mockImplementationOnce(
       () => new Promise<CoverageResponse>((done) => (resolveSecond = done)),
@@ -161,7 +165,7 @@ describe('MapPage date, time and rail', () => {
     });
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled();
-    await waitFor(() => expect(document.querySelector('calendar-date')).toBeNull());
+    await waitFor(() => expect(datePanel.hidePopover).toHaveBeenCalled());
     expect(screen.getByRole('combobox')).toBeDisabled();
     await act(async () => resolveSecond?.(coverageResponse()));
   });

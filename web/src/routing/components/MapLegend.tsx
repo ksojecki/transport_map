@@ -35,7 +35,7 @@ export function MapLegend({ includeRail }: { includeRail: boolean }) {
   const { t } = useTranslation(ROUTING_NS);
 
   return (
-    <Card className="card-sm" title={t('map.title')}>
+    <Card size="sm" title={t('map.title')}>
       <ul aria-label={t('legend.aria')} className="grid gap-1.5 text-xs text-base-content/70">
         <LegendItem
           swatch={

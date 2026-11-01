@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FilterBar } from '@ksojecki/platform-ui';
+import { Checkbox, FilterBar } from '@ksojecki/platform-ui';
 import type { TravelOptions } from '../hooks/useTravelOptions';
 import { ROUTING_NS } from '../i18n';
 import { formatCount, walkMeters } from '../utils/journey';
@@ -103,24 +103,18 @@ export function TravelOptionsPanel({
         options={options}
       />
       <WalkSettings availability={availability} onChange={onChange} options={options} />
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          checked={options.includeRail}
-          className="checkbox checkbox-primary checkbox-sm"
-          onChange={(event) => onChange('includeRail', event.target.checked)}
-          type="checkbox"
-        />
-        {t('map.includeRail')}
-      </label>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          checked={options.includeTransfers}
-          className="checkbox checkbox-primary checkbox-sm"
-          onChange={(event) => onChange('includeTransfers', event.target.checked)}
-          type="checkbox"
-        />
-        {t('map.includeTransfers')}
-      </label>
+      <Checkbox
+        checked={options.includeRail}
+        controlSize="sm"
+        label={t('map.includeRail')}
+        onChange={(event) => onChange('includeRail', event.target.checked)}
+      />
+      <Checkbox
+        checked={options.includeTransfers}
+        controlSize="sm"
+        label={t('map.includeTransfers')}
+        onChange={(event) => onChange('includeTransfers', event.target.checked)}
+      />
       <RangeField
         disabled={!options.includeTransfers}
         label={t('travel.minimumTransfer')}

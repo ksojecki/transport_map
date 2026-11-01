@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { Toast, ToastRegion, type StatusPurpose } from '@ksojecki/platform-ui';
 import { formatDate, useAppLocale, type AppLocale } from '@ksojecki/platform-web-platform';
 import type { AddressStatus } from '../hooks/useAddressPicker';
 import type { CoverageState } from '../hooks/useCoverage';
 import { ROUTING_NS } from '../i18n';
 import { describeError } from '../utils/errors';
-import { StatusAlert, type StatusTone } from './StatusAlert';
 
 const TOAST_VISIBLE_MS = 8000;
 
 interface ToastMessage {
   id: string;
   text: string;
-  tone: StatusTone;
+  tone: StatusPurpose;
 }
 
 export interface StatusToastsProps {
@@ -82,7 +82,7 @@ function sourceId(source: object): number {
   return sourceIds.get(source)!;
 }
 
-function Toast({ message }: { message: ToastMessage }) {
+function ExpiringToast({ message }: { message: ToastMessage }) {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
@@ -90,7 +90,7 @@ function Toast({ message }: { message: ToastMessage }) {
     return () => clearTimeout(timer);
   }, []);
 
-  return visible ? <StatusAlert tone={message.tone}>{message.text}</StatusAlert> : null;
+  return visible ? <Toast purpose={message.tone}>{message.text}</Toast> : null;
 }
 
 export function StatusToasts({ addressStatus, coverage }: StatusToastsProps) {
@@ -102,10 +102,10 @@ export function StatusToasts({ addressStatus, coverage }: StatusToastsProps) {
   ];
 
   return (
-    <div className="toast toast-end toast-top z-[1100] max-w-sm">
+    <ToastRegion className="z-[1100] max-w-sm" position="top-end">
       {entries.map(({ message, source }) => (
-        <Toast key={`${message.id}-${sourceId(source)}`} message={message} />
+        <ExpiringToast key={`${message.id}-${sourceId(source)}`} message={message} />
       ))}
-    </div>
+    </ToastRegion>
   );
 }

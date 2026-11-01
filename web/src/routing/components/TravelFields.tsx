@@ -1,27 +1,24 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Dropdown, Range } from '@ksojecki/platform-ui';
 import { ROUTING_NS } from '../i18n';
 
 function HelpButton({ text }: { text: string }) {
   const { t } = useTranslation(ROUTING_NS);
 
   return (
-    <details className="dropdown dropdown-end">
-      <summary
-        aria-label={t('travel.help')}
-        className="btn btn-circle btn-ghost btn-xs"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.currentTarget.parentElement?.removeAttribute('open');
-          }
-        }}
-      >
-        ?
-      </summary>
-      <div className="dropdown-content z-10 mt-1 w-64 rounded-box bg-base-100 p-3 text-xs shadow-lg">
-        {text}
-      </div>
-    </details>
+    <Dropdown
+      align="end"
+      contentClassName="w-64 text-xs"
+      trigger="?"
+      triggerClassName="rounded-full"
+      triggerLabel={t('travel.help')}
+      triggerSize="xs"
+      triggerSquare
+      triggerTone="ghost"
+    >
+      {text}
+    </Dropdown>
   );
 }
 
@@ -70,14 +67,12 @@ export function RangeField({
           {help ? <HelpButton text={help} /> : null}
         </span>
       </span>
-      <input
-        aria-label={label}
-        className="range range-primary range-xs w-full"
+      <Range
         disabled={disabled}
+        label={label}
         max={max}
         min={0}
-        onChange={(event) => {
-          const next = Number(event.target.value);
+        onChange={(next) => {
           setDraft(next);
           if (!dragging.current) {
             onChange(next);
@@ -88,53 +83,10 @@ export function RangeField({
           dragging.current = true;
         }}
         onPointerUp={commit}
+        size="xs"
         step={step}
-        type="range"
         value={draft}
       />
     </div>
-  );
-}
-
-interface ChoiceGroupProps<T extends string> {
-  choices: readonly T[];
-  help?: string;
-  label: string;
-  name: string;
-  onChange: (value: T) => void;
-  optionLabel: (value: T) => string;
-  value: T;
-}
-
-export function ChoiceGroup<T extends string>({
-  choices,
-  help,
-  label,
-  name,
-  onChange,
-  optionLabel,
-  value,
-}: ChoiceGroupProps<T>) {
-  return (
-    <fieldset className="flex flex-col gap-1 text-sm">
-      <legend className="mb-1 flex w-full items-center justify-between">
-        {label}
-        {help ? <HelpButton text={help} /> : null}
-      </legend>
-      <div className="join w-full">
-        {choices.map((choice) => (
-          <input
-            aria-label={optionLabel(choice)}
-            checked={choice === value}
-            className="btn btn-sm join-item flex-1"
-            key={choice}
-            name={name}
-            onChange={() => onChange(choice)}
-            type="radio"
-            value={optionLabel(choice)}
-          />
-        ))}
-      </div>
-    </fieldset>
   );
 }

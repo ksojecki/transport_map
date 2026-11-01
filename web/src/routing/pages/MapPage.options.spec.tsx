@@ -60,10 +60,13 @@ describe('MapPage coverage options', () => {
   it('shows help behind a click-triggered control', async () => {
     renderPage();
     await screen.findByLabelText('Date');
-    const [help] = screen.getAllByLabelText('Show help');
-    expect(help?.closest('details')?.hasAttribute('open')).toBe(false);
-    fireEvent.click(help!);
-    expect(help?.closest('details')?.hasAttribute('open')).toBe(true);
+    const [help] = screen.getAllByRole('button', { name: 'Show help' });
+    expect(help).toHaveAttribute('aria-expanded', 'false');
+    const panel = document.getElementById(help!.getAttribute('popovertarget')!)!;
+    const toggle = new Event('toggle');
+    Object.defineProperty(toggle, 'newState', { value: 'open' });
+    fireEvent(panel, toggle);
+    expect(help).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('reuses fresh coverage for an exact request after changing and restoring an option', async () => {
