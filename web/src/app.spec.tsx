@@ -63,24 +63,21 @@ describe('transport heat map app', () => {
     expect(screen.getAllByRole('link', { name: 'Sources' }).length).toBeGreaterThan(0);
   });
 
-  it('offers the navigation in the burger menu and the language dropdown beside it', async () => {
-    await renderApp(['en'], '/sources');
+  it('offers the navigation and the language choice in the megamenu', async () => {
+    const { container } = await renderApp(['en'], '/sources');
 
-    const burger = within(
-      screen.getByRole('button', { name: 'Menu' }).parentElement as HTMLElement,
-    );
-    expect(burger.getByRole('link', { hidden: true, name: 'Map' }).getAttribute('href')).toBe(
+    const megaMenu = within(container.querySelector('.megamenu') as HTMLElement);
+    expect(megaMenu.getByRole('link', { hidden: true, name: 'Map' }).getAttribute('href')).toBe(
       '/map',
     );
     expect(
-      burger.getByRole('link', { hidden: true, name: 'Sources' }).getAttribute('aria-current'),
+      megaMenu.getByRole('link', { hidden: true, name: 'Sources' }).getAttribute('aria-current'),
     ).toBe('page');
-    fireEvent.click(screen.getByRole('button', { name: 'Language' }));
     expect(
-      screen.getByRole('button', { hidden: true, name: 'Polski' }).getAttribute('aria-pressed'),
+      megaMenu.getByRole('button', { hidden: true, name: 'Polski' }).getAttribute('aria-pressed'),
     ).toBe('false');
     expect(
-      screen.getByRole('button', { hidden: true, name: 'English' }).getAttribute('aria-pressed'),
+      megaMenu.getByRole('button', { hidden: true, name: 'English' }).getAttribute('aria-pressed'),
     ).toBe('true');
   });
 

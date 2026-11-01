@@ -13,7 +13,7 @@ export function AppLayout() {
 
   return (
     <PublicLayout
-      end={<LanguageSwitcher {...languageProps} />}
+      megaEnd={<LanguageSwitcher {...languageProps} variant="megamenu" />}
       fullScreen={onMap}
       items={[
         { label: t('navMap'), to: projectConfig.routes.map },
