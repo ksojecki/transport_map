@@ -52,7 +52,8 @@ describe('transport heat map app', () => {
 
   it('persists an explicit language choice and prefers it over the browser language', async () => {
     const { unmount } = await renderApp(['pl-PL']);
-    fireEvent.click(screen.getAllByRole('button', { name: 'English' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Język' }));
+    fireEvent.click(screen.getByRole('button', { hidden: true, name: 'English' }));
 
     expect(screen.getAllByRole('link', { name: 'Sources' }).length).toBeGreaterThan(0);
     expect(localStorage.getItem(projectConfig.languageStorageKey)).toBe('en');
@@ -62,7 +63,7 @@ describe('transport heat map app', () => {
     expect(screen.getAllByRole('link', { name: 'Sources' }).length).toBeGreaterThan(0);
   });
 
-  it('offers the same navigation and language list in the burger menu', async () => {
+  it('offers the navigation in the burger menu and the language dropdown beside it', async () => {
     await renderApp(['en'], '/sources');
 
     const burger = within(
@@ -74,11 +75,12 @@ describe('transport heat map app', () => {
     expect(
       burger.getByRole('link', { hidden: true, name: 'Sources' }).getAttribute('aria-current'),
     ).toBe('page');
+    fireEvent.click(screen.getByRole('button', { name: 'Language' }));
     expect(
-      burger.getByRole('button', { hidden: true, name: 'Polski' }).getAttribute('aria-pressed'),
+      screen.getByRole('button', { hidden: true, name: 'Polski' }).getAttribute('aria-pressed'),
     ).toBe('false');
     expect(
-      burger.getByRole('button', { hidden: true, name: 'English' }).getAttribute('aria-pressed'),
+      screen.getByRole('button', { hidden: true, name: 'English' }).getAttribute('aria-pressed'),
     ).toBe('true');
   });
 
