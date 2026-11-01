@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type * as RoutingUi from './routing';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,6 +37,9 @@ describe('transport heat map app', () => {
 
     expect(screen.getByTestId('map-page')).not.toBeNull();
     expect(screen.getAllByRole('link', { name: 'Źródła' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Mapa' })[0].getAttribute('aria-current')).toBe(
+      'page',
+    );
     expect(document.documentElement.lang).toBe('pl');
   }, 10_000);
 
@@ -57,6 +60,22 @@ describe('transport heat map app', () => {
 
     await renderApp(['pl-PL']);
     expect(screen.getAllByRole('link', { name: 'Sources' }).length).toBeGreaterThan(0);
+  });
+
+  it('offers the same navigation and language list in the burger menu', async () => {
+    await renderApp(['en'], '/sources');
+
+    const burger = within(
+      screen.getByRole('button', { name: 'Menu' }).parentElement as HTMLElement,
+    );
+    expect(burger.getByRole('link', { name: 'Map' }).getAttribute('href')).toBe('/map');
+    expect(burger.getByRole('link', { name: 'Sources' }).getAttribute('aria-current')).toBe('page');
+    expect(burger.getByRole('button', { name: 'Polski' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+    expect(burger.getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
   });
 
   it('renders the landing page with a link to the map', async () => {
