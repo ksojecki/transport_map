@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconButton } from '@ksojecki/platform-ui';
+import { IconButton, TbSearch } from '@ksojecki/platform-ui';
 import type { AddressPoint } from '../api';
 import { ROUTING_NS } from '../i18n';
 
@@ -139,6 +139,28 @@ function useComboboxState(props: AddressComboboxProps, options: Option[]) {
   };
 }
 
+function SearchButton({ busy, disabled, input, onSubmit }: AddressComboboxProps) {
+  const { t } = useTranslation(ROUTING_NS);
+
+  return (
+    <IconButton
+      className="join-item"
+      disabled={disabled || busy || !input.trim()}
+      icon={
+        busy ? (
+          <span className="loading loading-spinner loading-xs" />
+        ) : (
+          <TbSearch className="size-5" />
+        )
+      }
+      label={t('address.search')}
+      onClick={onSubmit}
+      purpose="confirm"
+      size="sm"
+    />
+  );
+}
+
 export function AddressCombobox(props: AddressComboboxProps) {
   const { t } = useTranslation(ROUTING_NS);
   const id = useId();
@@ -148,9 +170,6 @@ export function AddressCombobox(props: AddressComboboxProps) {
 
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <label className="text-base-content/70" htmlFor={`${id}-input`}>
-        {t('address.label')}
-      </label>
       <div className={`dropdown w-full ${state.expanded ? 'dropdown-open' : ''}`}>
         <div className="join w-full">
           <div className="input input-sm join-item w-full">
@@ -161,6 +180,7 @@ export function AddressCombobox(props: AddressComboboxProps) {
               aria-autocomplete="list"
               aria-controls={state.expanded ? listId : undefined}
               aria-expanded={state.expanded}
+              aria-label={t('address.label')}
               autoComplete="off"
               className="grow"
               disabled={props.disabled}
@@ -179,15 +199,7 @@ export function AddressCombobox(props: AddressComboboxProps) {
               value={props.input}
             />
           </div>
-          <IconButton
-            className="join-item"
-            disabled={props.disabled || props.busy || !props.input.trim()}
-            icon={props.busy ? <span className="loading loading-spinner loading-xs" /> : '⌕'}
-            label={t('address.search')}
-            onClick={props.onSubmit}
-            purpose="confirm"
-            size="sm"
-          />
+          <SearchButton {...props} />
         </div>
         {state.expanded && !props.disabled ? (
           <div

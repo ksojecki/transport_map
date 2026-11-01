@@ -94,7 +94,7 @@ describe('MapPage status and errors', () => {
   it('renders Polish copy for the Polish language', async () => {
     renderPage('pl');
 
-    expect(screen.getByRole('combobox', { name: 'Adres w Trójmieście i okolicach' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Adres' })).toBeTruthy();
     await screen.findByText('Zapas na przesiadkę');
     expect(screen.queryByRole('button', { name: 'Ustaw adres' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Oblicz połączenia' })).toBeNull();

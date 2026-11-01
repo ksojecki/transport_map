@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Checkbox, FilterBar } from '@ksojecki/platform-ui';
+import { Checkbox, Toggle } from '@ksojecki/platform-ui';
 import type { TravelOptions } from '../hooks/useTravelOptions';
 import { ROUTING_NS } from '../i18n';
 import { formatCount, walkMeters } from '../utils/journey';
@@ -45,7 +45,7 @@ function DateTimeSettings({ onChange, options, availability, disabled }: TravelO
 
   return (
     <>
-      <FilterBar>
+      <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1 text-sm">
           <label htmlFor={dateId}>{t('travel.date')}</label>
           <DatePicker
@@ -71,7 +71,7 @@ function DateTimeSettings({ onChange, options, availability, disabled }: TravelO
             value={options.time}
           />
         </div>
-      </FilterBar>
+      </div>
     </>
   );
 }
@@ -109,20 +109,28 @@ export function TravelOptionsPanel({
         label={t('map.includeRail')}
         onChange={(event) => onChange('includeRail', event.target.checked)}
       />
-      <Checkbox
+      <Toggle
         checked={options.includeTransfers}
-        controlSize="sm"
         label={t('map.includeTransfers')}
         onChange={(event) => onChange('includeTransfers', event.target.checked)}
       />
-      <RangeField
-        disabled={!options.includeTransfers}
-        label={t('travel.minimumTransfer')}
-        max={5}
-        onChange={(value) => onChange('minimumTransfer', value)}
-        value={options.minimumTransfer}
-        valueLabel={t('travel.minutes', { value: options.minimumTransfer })}
-      />
+      <div
+        aria-hidden={!options.includeTransfers}
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ${
+          options.includeTransfers ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+        inert={!options.includeTransfers}
+      >
+        <div className="overflow-hidden">
+          <RangeField
+            label={t('travel.minimumTransfer')}
+            max={5}
+            onChange={(value) => onChange('minimumTransfer', value)}
+            value={options.minimumTransfer}
+            valueLabel={t('travel.minutes', { value: options.minimumTransfer })}
+          />
+        </div>
+      </div>
     </fieldset>
   );
 }

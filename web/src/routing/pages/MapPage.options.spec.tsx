@@ -35,7 +35,7 @@ describe('MapPage coverage options', () => {
     fireEvent.change(screen.getByRole('slider', { name: /Maximum travel time/ }), {
       target: { value: '45' },
     });
-    fireEvent.click(screen.getByLabelText('Include transfers'));
+    fireEvent.click(screen.getByLabelText('Transfers'));
 
     await waitFor(() =>
       expect(calculateCoverage).toHaveBeenLastCalledWith(
@@ -163,12 +163,12 @@ describe('MapPage coverage options', () => {
     expect(calculateCoverage.mock.calls[1][0]).toMatchObject({ journeyLimit: 50 });
   });
 
-  it('disables the minimum transfer slider without transfers', async () => {
+  it('hides the minimum transfer slider without transfers', async () => {
     renderPage();
     await screen.findByLabelText('Date');
     const slider = screen.getByRole('slider', { name: 'Transfer time' });
-    expect(slider).toBeEnabled();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Include transfers' }));
-    expect(slider).toBeDisabled();
+    expect(slider.closest('[inert]')).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Transfers' }));
+    expect(slider.closest('[inert]')).not.toBeNull();
   });
 });
