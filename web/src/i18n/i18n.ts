@@ -14,6 +14,7 @@ export const layoutResources = {
     notFoundBack: 'Back to the map',
     navMap: 'Map',
     navSources: 'Sources',
+    menuLabel: 'Menu',
   },
   pl: {
     appName: 'Transport Heat Map',
@@ -24,6 +25,7 @@ export const layoutResources = {
     notFoundBack: 'Wróć do mapy',
     navMap: 'Mapa',
     navSources: 'Źródła',
+    menuLabel: 'Menu',
   },
 };
 

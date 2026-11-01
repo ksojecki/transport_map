@@ -36,27 +36,27 @@ describe('transport heat map app', () => {
     await renderApp(['pl-PL', 'en']);
 
     expect(screen.getByTestId('map-page')).not.toBeNull();
-    expect(screen.getByRole('link', { name: 'Źródła' })).not.toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Źródła' }).length).toBeGreaterThan(0);
     expect(document.documentElement.lang).toBe('pl');
   }, 10_000);
 
   it('falls back to English for other languages', async () => {
     await renderApp(['de-DE', 'fr']);
 
-    expect(screen.getByRole('link', { name: 'Sources' })).not.toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Sources' }).length).toBeGreaterThan(0);
     expect(document.documentElement.lang).toBe('en');
   });
 
   it('persists an explicit language choice and prefers it over the browser language', async () => {
     const { unmount } = await renderApp(['pl-PL']);
-    fireEvent.change(screen.getByLabelText('Język'), { target: { value: 'en' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'English' })[0]);
 
-    expect(screen.getByRole('link', { name: 'Sources' })).not.toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Sources' }).length).toBeGreaterThan(0);
     expect(localStorage.getItem(projectConfig.languageStorageKey)).toBe('en');
     unmount();
 
     await renderApp(['pl-PL']);
-    expect(screen.getByRole('link', { name: 'Sources' })).not.toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Sources' }).length).toBeGreaterThan(0);
   });
 
   it('renders the landing page with a link to the map', async () => {
