@@ -1,7 +1,7 @@
 export const pagesResources = {
   en: {
     landing: {
-      title: 'Transport Heat Map',
+      title: 'Tricity Public Transport Coverage',
       lead: 'See which stops of Tricity public transport you can reach from any address.',
       why: 'A city should offer public transport good enough to live without a car. This map shows how close we are.',
       cta: 'Open the map',
@@ -29,7 +29,7 @@ export const pagesResources = {
   },
   pl: {
     landing: {
-      title: 'Transport Heat Map',
+      title: 'Zakres transportu miejskiego w Trójmieście',
       lead: 'Zobacz, do których przystanków trójmiejskiej komunikacji publicznej dojedziesz z dowolnego adresu.',
       why: 'Miasto powinno oferować komunikację publiczną na tyle dobrą, by dało się żyć bez samochodu. Ta mapa pokazuje, jak blisko jesteśmy.',
       cta: 'Otwórz mapę',

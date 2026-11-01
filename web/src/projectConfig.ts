@@ -1,7 +1,7 @@
 import type { PlatformFooterLink } from '@ksojecki/platform-web-platform';
 
 export const projectConfig = {
-  title: 'Transport Heat Map',
+  title: 'Zakres transportu miejskiego w Trójmieście',
   languageStorageKey: 'transport-heat-map-language',
   routes: { home: '/', map: '/map', sources: '/sources' },
 } as const;

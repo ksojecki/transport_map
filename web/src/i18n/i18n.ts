@@ -6,7 +6,7 @@ import { pagesResources } from './pages';
 
 export const layoutResources = {
   en: {
-    appName: 'Transport Heat Map',
+    appName: 'Tricity Public Transport Coverage',
     languageLabel: 'Language',
     dataSources: 'Data sources',
     footerText: 'Timetable results are indicative and based on published GTFS feeds.',
@@ -17,7 +17,7 @@ export const layoutResources = {
     menuLabel: 'Menu',
   },
   pl: {
-    appName: 'Transport Heat Map',
+    appName: 'Zakres transportu miejskiego w Trójmieście',
     languageLabel: 'Język',
     dataSources: 'Źródła danych',
     footerText: 'Wyniki są orientacyjne i opierają się na opublikowanych danych GTFS.',
