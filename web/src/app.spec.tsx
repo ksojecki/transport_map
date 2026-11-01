@@ -68,14 +68,18 @@ describe('transport heat map app', () => {
     const burger = within(
       screen.getByRole('button', { name: 'Menu' }).parentElement as HTMLElement,
     );
-    expect(burger.getByRole('link', { name: 'Map' }).getAttribute('href')).toBe('/map');
-    expect(burger.getByRole('link', { name: 'Sources' }).getAttribute('aria-current')).toBe('page');
-    expect(burger.getByRole('button', { name: 'Polski' }).getAttribute('aria-pressed')).toBe(
-      'false',
+    expect(burger.getByRole('link', { hidden: true, name: 'Map' }).getAttribute('href')).toBe(
+      '/map',
     );
-    expect(burger.getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    );
+    expect(
+      burger.getByRole('link', { hidden: true, name: 'Sources' }).getAttribute('aria-current'),
+    ).toBe('page');
+    expect(
+      burger.getByRole('button', { hidden: true, name: 'Polski' }).getAttribute('aria-pressed'),
+    ).toBe('false');
+    expect(
+      burger.getByRole('button', { hidden: true, name: 'English' }).getAttribute('aria-pressed'),
+    ).toBe('true');
   });
 
   it('renders the landing page with a link to the map', async () => {
