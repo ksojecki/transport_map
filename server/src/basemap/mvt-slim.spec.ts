@@ -69,6 +69,21 @@ describe('slimTile', () => {
     expect(slim).toEqual(landuse([polygon(100, [0, 0])]));
   });
 
+  it('drops decorative landuse kinds', () => {
+    const tile = layer('landuse', [polygon(100, [0, 0]), polygon(100, [0, 1])], ['park', 'grass']);
+    expect(slimTile(tile)).toEqual(layer('landuse', [polygon(100, [0, 0])], ['park', 'grass']));
+  });
+
+  it('drops path roads but keeps other roads', () => {
+    const tile = layer('roads', [polygon(5, [0, 0]), polygon(5, [0, 1])], ['residential', 'path']);
+    expect(slimTile(tile)).toEqual(layer('roads', [polygon(5, [0, 0])], ['residential', 'path']));
+  });
+
+  it('removes the buildings layer entirely', () => {
+    const tile = Buffer.concat([layer('buildings', [polygon(100, [0, 0])], ['x']), roads]);
+    expect(slimTile(tile)).toEqual(roads);
+  });
+
   it('copies other layers byte for byte, even tiny ones', () => {
     const tile = Buffer.concat([roads, landuse([polygon(100, [0, 0])])]);
     expect(slimTile(tile)).toEqual(tile);

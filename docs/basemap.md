@@ -29,17 +29,23 @@ Zoom 14 is the shipped extract zoom: half the size of zoom 15, and overzoomed ve
 
 ## Slimming
 
-The `landuse` layer is the bulk of every low-zoom tile (81% of a zoom-10 tile, 65% at zoom 12). `mvt-slim.ts` rewrites it, leaving all other layers byte for byte: it drops features whose `kind` the grayscale style never paints (for example `residential`) and polygons smaller than about 3 screen pixels. `basemap-slim.ts` copies every tile of the extract through MBTiles (`better-sqlite3`), slimming each one, and `pmtiles convert` turns the result back into PMTiles. `PAINTED_LANDUSE_KINDS` mirrors the landuse rules of protomaps-leaflet's default style; add a kind there if a style change starts painting it.
+The `landuse` layer is the bulk of low-zoom tiles (81% of a zoom-10 tile) and buildings plus footpaths dominate at city zoom (about half of a zoom-13 tile). The map is a transit-reach map and the walking estimate is a straight line, so `mvt-slim.ts` rewrites each tile and leaves the other layers byte for byte:
+
+- drops the whole `buildings` layer;
+- drops every `roads` feature with `kind=path` (trails, footways, tracks, steps, sidewalks); other roads, including service roads, and rail stay;
+- drops `landuse` features whose `kind` the grayscale style never paints, the faint `grass`, `grassland` and `scrub` kinds, and polygons smaller than about 3 screen pixels.
+
+`basemap-slim.ts` copies every tile of the extract through MBTiles (`better-sqlite3`), slimming each one, and `pmtiles convert` turns the result back into PMTiles. `PAINTED_LANDUSE_KINDS` mirrors the landuse rules of protomaps-leaflet's default style; add a kind there if a style change starts painting it, and remove a layer from `DROPPED_LAYERS` if buildings are wanted again.
 
 Measured on build `20261102` in headless Chrome with a cold cache (same requests, fewer bytes):
 
-| Scenario                | Before  | After   | Change |
-| ----------------------- | ------- | ------- | ------ |
-| Initial load (zoom ~10) | 345 KB  | 207 KB  | -40%   |
-| +3 zoom-ins (city)      | 1.23 MB | 885 KB  | -28%   |
-| Max zoom (15)           | 1.61 MB | 1.23 MB | -24%   |
+| Scenario                | Unslimmed | Landuse only | Final  | Change vs unslimmed |
+| ----------------------- | --------- | ------------ | ------ | ------------------- |
+| Initial load (zoom ~10) | 345 KB    | 207 KB       | 174 KB | -49%                |
+| +3 zoom-ins (city)      | 1.23 MB   | 885 KB       | 566 KB | -54%                |
+| Max zoom (15)           | 1.61 MB   | 1.23 MB      | 697 KB | -57%                |
 
-The file shrinks from 114 MB to 82 MB and the whole build takes about 22 s. Screenshots at zoom 12 and 15 are pixel-identical to the unslimmed map; zoom 10 shows no visible difference. Savings fade at higher zoom, where roads and buildings dominate the tiles; slimming those needs per-class rules and is not done.
+The file shrinks from 114 MB to 52 MB and the whole build takes about 22 s. The map stays legible: roads, rail, water, labels and large land-use blocks remain; building outlines and the thin footpath network are gone, so zoom 13 and 15 look cleaner and emptier. Only the Gdańsk-Gdynia centre was inspected.
 
 ## Serving
 
