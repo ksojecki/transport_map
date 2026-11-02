@@ -18,8 +18,9 @@ export const pagesResources = {
       geocodingAttributionBefore: 'Address data © ',
       geocodingAttributionLink: 'OpenStreetMap contributors',
       geocodingAttributionAfter: ', available under the Open Database Licence (ODbL).',
-      tilesTitle: 'Map tiles',
-      tilesText: 'Base map tiles come from OpenStreetMap.',
+      tilesTitle: 'Base map',
+      tilesText:
+        'The base map is served from this site as vector tiles cut from the Protomaps basemap build. It is derived from OpenStreetMap data and published under the Open Database Licence (ODbL).',
       tilesAttribution: '© OpenStreetMap contributors',
       methodologyTitle: 'Methodology',
       methodology: [
@@ -51,8 +52,9 @@ export const pagesResources = {
       geocodingAttributionBefore: 'Dane adresowe © ',
       geocodingAttributionLink: 'współtwórcy OpenStreetMap',
       geocodingAttributionAfter: ', dostępne na licencji Open Database Licence (ODbL).',
-      tilesTitle: 'Kafelki mapy',
-      tilesText: 'Kafelki mapy podkładowej pochodzą z OpenStreetMap.',
+      tilesTitle: 'Mapa podkładowa',
+      tilesText:
+        'Mapa podkładowa jest serwowana z tej strony jako kafelki wektorowe wycięte z kompilacji Protomaps basemap. Powstała z danych OpenStreetMap i jest udostępniana na licencji Open Database Licence (ODbL).',
       tilesAttribution: '© współtwórcy OpenStreetMap',
       methodologyTitle: 'Metodologia',
       methodology: [

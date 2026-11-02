@@ -4,7 +4,9 @@ import fastifyHelmet from '@fastify/helmet';
 import fastifyStatic from '@fastify/static';
 import { resolve } from 'node:path';
 import { projectConfig } from './projectConfig.ts';
+import { basemapPlugin } from './basemap/basemap-plugin.ts';
 import { routingPlugin } from './routing/index.ts';
+import { resolveDataDirectory } from './routing/data-directory.ts';
 import { createRootLogger, shutdownLogger } from '@ksojecki/platform-server-platform/logger';
 
 export const serverProject = projectConfig.projectId;
@@ -19,13 +21,14 @@ await app.register(fastifyHelmet, {
     process.env.NODE_ENV === 'production'
       ? {
           directives: {
-            'img-src': ["'self'", 'data:', 'blob:', 'https://*.tile.openstreetmap.org'],
+            'img-src': ["'self'", 'data:', 'blob:'],
             'upgrade-insecure-requests': null,
           },
         }
       : false,
 });
 await app.register(routingPlugin);
+await app.register(basemapPlugin, { directory: resolveDataDirectory() });
 await app.register(fastifyStatic, {
   root: webDirectory,
   prefix: '/',

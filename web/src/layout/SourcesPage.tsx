@@ -9,6 +9,7 @@ const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 
 const gtfsLabels = ['ZTM Gdańsk', 'ZKM Gdynia', 'SKM', 'POLREGIO'];
 const geocodingLabels = ['Photon', 'Nominatim'];
+const tilesLabels = ['Protomaps'];
 
 function SourceGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -62,6 +63,7 @@ export function SourcesPage() {
       </SourceGroup>
       <SourceGroup title={t('tilesTitle')}>
         <Paragraph>{t('tilesText')}</Paragraph>
+        <LinkList labels={tilesLabels} />
         <Paragraph>
           <Link rel="noreferrer" target="_blank" to={OSM_COPYRIGHT_URL}>
             {t('tilesAttribution')}

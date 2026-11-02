@@ -13,5 +13,6 @@ export const dataSourceLinks: PlatformFooterLink[] = [
   { external: true, label: 'POLREGIO', to: 'https://polregio.pl/pl/bip/rozklad-jazdy/' },
   { external: true, label: 'Photon', to: 'https://photon.komoot.io/' },
   { external: true, label: 'Nominatim', to: 'https://nominatim.org/' },
+  { external: true, label: 'Protomaps', to: 'https://docs.protomaps.com/basemaps/downloads' },
   { external: true, label: 'OpenStreetMap', to: 'https://www.openstreetmap.org/copyright' },
 ];
