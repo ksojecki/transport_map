@@ -13,9 +13,9 @@
     "test": "vitest run --config vitest.config.mts"
   },
   "dependencies": {
-    "@fastify/compress": "9.2.2",
+    "@fastify/compress": "9.3.0",
     "@fastify/helmet": "13.2.0",
-    "@fastify/static": "10.1.7",
+    "@fastify/static": "10.1.8",
     "@ksojecki/platform-server-platform": "workspace:*",
     "@ksojecki/transport-heat-map-shared": "workspace:*",
     "better-sqlite3": "13.0.3",
