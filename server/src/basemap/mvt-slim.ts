@@ -1,6 +1,6 @@
 /**
  * Slims a decoded (not gzipped) Mapbox Vector Tile for a transit map: drops the `buildings` layer,
- * every `path` road (trails, footways, tracks, steps), and landuse the grayscale Protomaps style
+ * every `path` road (trails, footways, tracks, steps), minor `locality` place labels, and landuse the grayscale Protomaps style
  * never paints, only paints faintly, or that is too small to see. Other layers are copied byte
  * for byte. Works on the raw protobuf, so no geometry is re-encoded.
  */
@@ -162,18 +162,33 @@ function isVisible(feature: Buffer): boolean {
   );
 }
 
-type FeatureRule = (kind: string | undefined, feature: Buffer) => boolean;
+type Property = (key: string) => string | undefined;
+type FeatureRule = (property: Property, feature: Buffer) => boolean;
 
-const keepLanduse: FeatureRule = (kind, feature) =>
-  kind !== undefined &&
-  PAINTED_LANDUSE_KINDS.has(kind) &&
-  !DECORATIVE_LANDUSE_KINDS.has(kind) &&
-  isVisible(feature);
+const keepLanduse: FeatureRule = (property, feature) => {
+  const kind = property('kind');
+  return (
+    kind !== undefined &&
+    PAINTED_LANDUSE_KINDS.has(kind) &&
+    !DECORATIVE_LANDUSE_KINDS.has(kind) &&
+    isVisible(feature)
+  );
+};
 
 /** `kind=path` is every footway, trail, track, steps and sidewalk. */
-const keepRoad: FeatureRule = (kind) => kind !== 'path';
+const keepRoad: FeatureRule = (property) => property('kind') !== 'path';
 
-const FEATURE_RULES: Record<string, FeatureRule> = { landuse: keepLanduse, roads: keepRoad };
+/** Nameless-in-practice spots (meadows, hollows, single farms) that locals never use as places. */
+const MINOR_PLACE_DETAILS: ReadonlySet<string> = new Set(['locality', 'isolated_dwelling']);
+
+const keepPlace: FeatureRule = (property) =>
+  !(property('kind') === 'locality' && MINOR_PLACE_DETAILS.has(property('kind_detail') ?? ''));
+
+const FEATURE_RULES: Record<string, FeatureRule> = {
+  landuse: keepLanduse,
+  roads: keepRoad,
+  places: keepPlace,
+};
 /** Layers left out of the tile completely. */
 const DROPPED_LAYERS: ReadonlySet<string> = new Set(['buildings']);
 
@@ -184,22 +199,24 @@ function filterLayerPayload(layer: Buffer, rule: FeatureRule): Buffer {
   const values = fields
     .filter((f) => f.tag === 4)
     .map((f) => readStringValue(layer.subarray(f.start, f.end)));
-  const kindKey = keys.indexOf('kind');
-  const kindOf = (feature: Buffer): string | undefined => {
+  const propertyOf = (feature: Buffer): Property => {
     const tags = featureTags(feature);
-    for (let i = 0; i < tags.length; i += 2) {
-      if (tags[i] === kindKey) {
-        return values[tags[i + 1]!];
+    return (key) => {
+      const keyIndex = keys.indexOf(key);
+      for (let i = 0; i < tags.length; i += 2) {
+        if (tags[i] === keyIndex) {
+          return values[tags[i + 1]!];
+        }
       }
-    }
-    return undefined;
+      return undefined;
+    };
   };
   const kept = fields.filter((field) => {
     if (field.tag !== 2) {
       return true;
     }
     const feature = layer.subarray(field.start, field.end);
-    return rule(kindOf(feature), feature);
+    return rule(propertyOf(feature), feature);
   });
   return Buffer.concat(kept.map((field) => fieldBytes(layer, field)));
 }

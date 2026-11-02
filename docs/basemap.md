@@ -33,6 +33,7 @@ The `landuse` layer is the bulk of low-zoom tiles (81% of a zoom-10 tile) and bu
 
 - drops the whole `buildings` layer;
 - drops every `roads` feature with `kind=path` (trails, footways, tracks, steps, sidewalks); other roads, including service roads, and rail stay;
+- drops `places` labels with `kind=locality` and `kind_detail` `locality` or `isolated_dwelling` (generic spots such as meadows, hollows and single farms; towns, villages, hamlets and city districts stay);
 - drops `landuse` features whose `kind` the grayscale style never paints, the faint `grass`, `grassland` and `scrub` kinds, and polygons smaller than about 3 screen pixels.
 
 `basemap-slim.ts` copies every tile of the extract through MBTiles (`better-sqlite3`), slimming each one, and `pmtiles convert` turns the result back into PMTiles. `PAINTED_LANDUSE_KINDS` mirrors the landuse rules of protomaps-leaflet's default style; add a kind there if a style change starts painting it, and remove a layer from `DROPPED_LAYERS` if buildings are wanted again.
