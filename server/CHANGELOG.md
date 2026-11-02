@@ -1,5 +1,15 @@
 # @ksojecki/transport-heat-map-server
 
+## 0.1.1
+
+### Patch Changes
+
+- cd0cfa7: Send standard security headers (helmet) from the server platform and the Transport Heat Map server, and enforce a Content-Security-Policy in production.
+- 817871e: Stop excluding every `data/` folder from the container build context so `libs/ui/src/data` is available to the image build.
+- 4bd6d5c: Remove inline lint suppressions by splitting oversized modules and sequencing async work through a shared helper.
+- Updated dependencies [4bd6d5c]
+  - @ksojecki/transport-heat-map-shared@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
