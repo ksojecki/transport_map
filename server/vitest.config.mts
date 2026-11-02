@@ -20,6 +20,7 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    fsModuleCachePath: fileURLToPath(new URL('./node_modules/.vitest-cache', import.meta.url)),
     environment: 'node',
     reporters: [
       'default',
