@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Checkbox, Switch } from '@ksojecki/platform-ui/forms';
 import type { TravelOptions } from '../hooks/useTravelOptions';
 import { ROUTING_NS } from '../i18n';
-import { formatCount, walkMeters } from '../utils/journey';
+import { formatCount, walkMeters } from '../journey';
 import { useAppLocale } from '@ksojecki/platform-web-platform';
 import { RangeField } from './TravelFields';
 import { DatePicker } from './TravelDatePicker';

@@ -12,7 +12,7 @@ import {
   drawCoverage,
   getMapKit,
   type MapLabels,
-} from '../utils/drawCoverage';
+} from '../drawCoverage';
 
 export interface CoverageMapProps {
   /** The result together with the origin it was calculated for. */

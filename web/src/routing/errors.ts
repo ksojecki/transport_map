@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { ApiError } from '../api';
+import { ApiError } from './api';
 
 export function describeError(error: unknown, t: TFunction): string {
   if (error instanceof ApiError) {

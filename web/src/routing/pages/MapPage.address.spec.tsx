@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import type * as api from '../api';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ADDRESS_HISTORY_KEY, LEGACY_ADDRESS_KEY } from '../utils/addressHistory';
+import { ADDRESS_HISTORY_KEY, LEGACY_ADDRESS_KEY } from '../addressHistory';
 import {
   home,
   work,

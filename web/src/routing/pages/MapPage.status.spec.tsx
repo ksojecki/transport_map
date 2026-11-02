@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import * as api from '../api';
 import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ADDRESS_HISTORY_KEY } from '../utils/addressHistory';
+import { ADDRESS_HISTORY_KEY } from '../addressHistory';
 import {
   home,
   coverageResponse,

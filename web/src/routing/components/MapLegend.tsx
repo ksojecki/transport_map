@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ROUTING_NS } from '../i18n';
-import { DISTANCE_GRADIENT_COLORS } from '../utils/journey';
+import { DISTANCE_GRADIENT_COLORS } from '../journey';
 
 function LegendItem({ children, swatch }: { children: ReactNode; swatch?: ReactNode }) {
   return (
