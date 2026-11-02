@@ -15,9 +15,9 @@ pnpm --filter=@ksojecki/transport-heat-map-server setup:basemap
 - The bbox is `TARGET_REGION_BOUNDS` (`west,south,east,north`). The script probes today and the previous seven days for the newest build (the bucket keeps a week) and logs the build date. Set `BASEMAP_BUILD_DATE=YYYYMMDD` to pin one; `PMTILES_BIN` overrides the binary.
 - `--maxzoom=14` (`BASEMAP_MAX_DATA_ZOOM`). The map goes to zoom 15, so the client overzooms one level (`maxDataZoom` in protomaps-leaflet). Each extra zoom level roughly doubles the file.
 - `setup:ensure` (run by `dev`) builds the file only when it is missing. A failure logs a warning and leaves the map without a base layer.
-- The extract is written to a temporary name and renamed, so a failed run never leaves a half-written file.
+- The extract is then slimmed (see [Slimming](#slimming)) and verified with `pmtiles verify`. Everything is written to temporary names and renamed, so a failed run never leaves a half-written file.
 
-Measured on 2026-11-02 with build `20261102` (planetiler 0.10.2, over a home connection; the CLI reads only the needed byte ranges of the 139 GB planet file):
+Measured on 2026-11-02 with build `20261102` (the raw extract, before slimming) (planetiler 0.10.2, over a home connection; the CLI reads only the needed byte ranges of the 139 GB planet file):
 
 | `--maxzoom` | File size | Extract time |
 | ----------- | --------- | ------------ |
@@ -25,7 +25,21 @@ Measured on 2026-11-02 with build `20261102` (planetiler 0.10.2, over a home con
 | **14**      | 114 MB    | 15 s         |
 | 15          | 220 MB    | 20 s         |
 
-Zoom 14 is shipped: half the size of zoom 15, and overzoomed vector tiles stay sharp.
+Zoom 14 is the shipped extract zoom: half the size of zoom 15, and overzoomed vector tiles stay sharp.
+
+## Slimming
+
+The `landuse` layer is the bulk of every low-zoom tile (81% of a zoom-10 tile, 65% at zoom 12). `mvt-slim.ts` rewrites it, leaving all other layers byte for byte: it drops features whose `kind` the grayscale style never paints (for example `residential`) and polygons smaller than about 3 screen pixels. `basemap-slim.ts` copies every tile of the extract through MBTiles (`better-sqlite3`), slimming each one, and `pmtiles convert` turns the result back into PMTiles. `PAINTED_LANDUSE_KINDS` mirrors the landuse rules of protomaps-leaflet's default style; add a kind there if a style change starts painting it.
+
+Measured on build `20261102` in headless Chrome with a cold cache (same requests, fewer bytes):
+
+| Scenario                | Before  | After   | Change |
+| ----------------------- | ------- | ------- | ------ |
+| Initial load (zoom ~10) | 345 KB  | 207 KB  | -40%   |
+| +3 zoom-ins (city)      | 1.23 MB | 885 KB  | -28%   |
+| Max zoom (15)           | 1.61 MB | 1.23 MB | -24%   |
+
+The file shrinks from 114 MB to 82 MB and the whole build takes about 22 s. Screenshots at zoom 12 and 15 are pixel-identical to the unslimmed map; zoom 10 shows no visible difference. Savings fade at higher zoom, where roads and buildings dominate the tiles; slimming those needs per-class rules and is not done.
 
 ## Serving
 
