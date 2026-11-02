@@ -9,7 +9,8 @@
     "start": "node dist/main.js",
     "setup": "pnpm --filter=@ksojecki/transport-heat-map-shared build && pnpm run build && node dist/routing/import/setup.js",
     "setup:address-index": "node dist/routing/address-index/build-address-index.js",
-    "setup:ensure": "node dist/routing/import/ensure-data.js && node dist/routing/address-index/ensure-address-index.js",
+    "setup:basemap": "node dist/basemap/build-basemap.js",
+    "setup:ensure": "node dist/routing/import/ensure-data.js && node dist/routing/address-index/ensure-address-index.js && node dist/basemap/ensure-basemap.js",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json",
     "test": "vitest run --config vitest.config.mts"
   },

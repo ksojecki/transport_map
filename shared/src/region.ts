@@ -5,3 +5,9 @@ export const TARGET_REGION_BOUNDS = {
   north: 55.25,
   east: 20.2,
 } as const;
+
+/** Same-origin URL of the self-hosted vector basemap (PMTiles, read with HTTP Range requests). */
+export const BASEMAP_URL = '/api/basemap/basemap.pmtiles';
+
+/** The basemap has no data beyond this zoom; the client overzooms past it. */
+export const BASEMAP_MAX_DATA_ZOOM = 14;

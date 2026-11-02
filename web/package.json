@@ -16,6 +16,7 @@
     "cally": "0.9.2",
     "i18next": "^26.5.11",
     "leaflet": "1.9.4",
+    "protomaps-leaflet": "5.1.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-i18next": "^17.1.9",

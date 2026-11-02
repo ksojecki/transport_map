@@ -2,7 +2,7 @@ import 'leaflet/dist/leaflet.css';
 import type L from 'leaflet';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MapContainer, TileLayer, useMap } from 'react-leaflet';
+import { MapContainer, useMap } from 'react-leaflet';
 import { TARGET_REGION_BOUNDS, type CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import type { AddressPoint } from '../api';
 import { ROUTING_NS } from '../i18n';
@@ -14,6 +14,7 @@ import {
   getMapKit,
   type MapLabels,
 } from '../drawCoverage';
+import { createBasemapLayer } from '../basemapLayer';
 
 export interface CoverageMapProps {
   /** The result together with the origin it was calculated for. */
@@ -28,6 +29,21 @@ const MAX_BOUNDS: L.LatLngBoundsLiteral = [
   [TARGET_REGION_BOUNDS.south, TARGET_REGION_BOUNDS.west],
   [TARGET_REGION_BOUNDS.north, TARGET_REGION_BOUNDS.east],
 ];
+
+function Basemap() {
+  const map = useMap();
+  const { t } = useTranslation(ROUTING_NS);
+
+  useEffect(() => {
+    const layer = createBasemapLayer({ attribution: t('map.attribution'), maxZoom: MAX_ZOOM });
+    layer.addTo(map);
+    return () => {
+      layer.remove();
+    };
+  }, [map, t]);
+
+  return null;
+}
 
 function MapOverlays({ coverage, point }: CoverageMapProps) {
   const map = useMap();
@@ -96,12 +112,7 @@ export function CoverageMap({ coverage, point }: CoverageMapProps) {
       preferCanvas
       zoom={DEFAULT_ZOOM}
     >
-      <TileLayer
-        attribution={t('map.attribution')}
-        className="grayscale brightness-80"
-        maxZoom={MAX_ZOOM}
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      <Basemap />
       <MapOverlays coverage={coverage} point={point} />
     </MapContainer>
   );
