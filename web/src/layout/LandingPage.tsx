@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Heading, Link, Paragraph } from '@ksojecki/platform-ui';
+import { Link } from '@ksojecki/platform-ui/navigation';
+import { Heading, Paragraph } from '@ksojecki/platform-ui/typography';
 import landingMap from '../assets/landing-map.png';
 import { projectConfig } from '../projectConfig';
 

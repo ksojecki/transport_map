@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Checkbox, Toggle } from '@ksojecki/platform-ui';
+import { Checkbox, Switch } from '@ksojecki/platform-ui/forms';
 import type { TravelOptions } from '../hooks/useTravelOptions';
 import { ROUTING_NS } from '../i18n';
 import { formatCount, walkMeters } from '../utils/journey';
@@ -111,7 +111,7 @@ export function TravelOptionsPanel({
         label={t('map.includeRail')}
         onChange={(event) => onChange('includeRail', event.target.checked)}
       />
-      <Toggle
+      <Switch
         checked={options.includeTransfers}
         label={t('map.includeTransfers')}
         onChange={(event) => onChange('includeTransfers', event.target.checked)}

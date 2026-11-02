@@ -1,6 +1,6 @@
 import { CalendarDate, CalendarMonth } from 'cally';
 import { useState } from 'react';
-import { Dropdown } from '@ksojecki/platform-ui';
+import { Dropdown } from '@ksojecki/platform-ui/navigation';
 import { useAppLocale } from '@ksojecki/platform-web-platform';
 
 // Importing cally defines <calendar-date> and <calendar-month>; this export keeps the import in use.

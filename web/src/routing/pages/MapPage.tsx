@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Card, Checkbox, Spinner } from '@ksojecki/platform-ui';
+import { Spinner } from '@ksojecki/platform-ui/feedback';
+import { Checkbox } from '@ksojecki/platform-ui/forms';
+import { Card } from '@ksojecki/platform-ui/layout';
 import { AddressPanel } from '../components/AddressPanel';
 import { CoverageMap } from '../components/CoverageMap';
 import { MapLegend } from '../components/MapLegend';

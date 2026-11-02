@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dropdown, Range } from '@ksojecki/platform-ui';
+import { Range } from '@ksojecki/platform-ui/forms';
+import { Dropdown } from '@ksojecki/platform-ui/navigation';
 import { ROUTING_NS } from '../i18n';
 
 function HelpButton({ text }: { text: string }) {
