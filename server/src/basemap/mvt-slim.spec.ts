@@ -55,6 +55,18 @@ function layer(name: string, features: Buffer[], values: string[]): Buffer {
   );
 }
 
+const placesLayer = (features: Buffer[]) =>
+  bytes(
+    3,
+    Buffer.concat([
+      bytes(1, Buffer.from('places')),
+      ...features,
+      bytes(3, Buffer.from('kind')),
+      bytes(3, Buffer.from('kind_detail')),
+      ...['locality', 'locality', 'village'].map((v) => bytes(4, bytes(1, Buffer.from(v)))),
+    ]),
+  );
+
 const roads = layer('roads', [polygon(5, [0, 0])], ['residential']);
 const landuse = (features: Buffer[]) => layer('landuse', features, ['park', 'residential']);
 
@@ -77,6 +89,12 @@ describe('slimTile', () => {
   it('drops path roads but keeps other roads', () => {
     const tile = layer('roads', [polygon(5, [0, 0]), polygon(5, [0, 1])], ['residential', 'path']);
     expect(slimTile(tile)).toEqual(layer('roads', [polygon(5, [0, 0])], ['residential', 'path']));
+  });
+
+  it('drops minor locality places but keeps villages', () => {
+    const minor = polygon(5, [0, 0, 1, 1]);
+    const village = polygon(5, [0, 0, 1, 2]);
+    expect(slimTile(placesLayer([minor, village]))).toEqual(placesLayer([village]));
   });
 
   it('removes the buildings layer entirely', () => {
