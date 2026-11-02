@@ -9,13 +9,14 @@ A public-transport heat map: a Leaflet map of travel times computed from timetab
 - Shared contracts: [`shared`](./shared)
 - Routing feature: [`server/src/routing`](./server/src/routing) and [`web/src/routing`](./web/src/routing)
 - Timetable store (binary format, builder, runtime flow): [`docs/timetable-store.md`](./docs/timetable-store.md)
+- Address index (local OSM-derived search, fallback to Photon/Nominatim): [`docs/address-index.md`](./docs/address-index.md)
 - Agent instructions: [`AGENTS.md`](./AGENTS.md)
 
 The layout follows the [project structure plan](../../docs/architecture/project-structure-plan.md). Use the root [`README.md`](../../README.md) and [`AGENTS.md`](../../AGENTS.md) for shared workspace rules.
 
 ## Data
 
-SQLite databases and downloaded feeds live in `apps/transport-heat-map/data/`, which is git-ignored along with `*.zip` archives. Set `TRANSPORT_HEAT_MAP_DATA_DIR` to use another directory. Container images ship only the derived `timetable.bin`; `gtfs.sqlite` stays a build artifact.
+SQLite databases and downloaded feeds live in `apps/transport-heat-map/data/`, which is git-ignored along with `*.zip` archives. Set `TRANSPORT_HEAT_MAP_DATA_DIR` to use another directory. Container images ship only the derived `timetable.bin` and `address-index.sqlite`; `gtfs.sqlite` and the raw OSM extract stay build artifacts.
 
 ## Commands
 
@@ -25,6 +26,7 @@ pnpm exec turbo run typecheck build test --filter=@ksojecki/transport-heat-map-*
 pnpm --filter=@ksojecki/transport-heat-map-server dev
 pnpm --filter=@ksojecki/transport-heat-map-web dev
 pnpm --filter=@ksojecki/transport-heat-map-server setup
+pnpm --filter=@ksojecki/transport-heat-map-server setup:address-index   # rebuild data/address-index.sqlite
 ```
 
 Defaults: API port `3300`, web dev port `4500`, Chrome debug port `9555`. The server hosts `web/dist/client` as a static SPA; `TRANSPORT_HEAT_MAP_WEB_DIR` overrides its location.

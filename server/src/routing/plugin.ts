@@ -1,6 +1,6 @@
-import type { FastifyInstance, FastifyPluginAsync, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   AddressSearchQuerySchema,
   AddressSearchResponseSchema,
@@ -22,10 +22,14 @@ import {
 import { readTimetableStore } from './timetable-store-read.ts';
 import { createRequestGate, type GateTicket } from './request-gate.ts';
 import type { TimetableStore } from './timetable-store-load.ts';
+import { resolveAddressIndexPath } from './address-index/address-index-build.ts';
+import { openAddressIndex, type AddressIndex } from './address-index/address-index-read.ts';
 
 export type RoutingPluginOptions = {
   dataDirectory?: string;
   storePath?: string;
+  /** Local address index (default `address-index.sqlite` in the data directory). */
+  addressIndexPath?: string;
   fetch?: typeof globalThis.fetch;
   /** Minimum gap between outbound geocoder calls; defaults to one second. */
   addressProviderIntervalMs?: number;
@@ -36,7 +40,12 @@ export type RoutingPluginOptions = {
 type AddressResult = { address: string; latitude: number; longitude: number };
 type Fetcher = typeof globalThis.fetch;
 type AddressLookup = ReturnType<typeof createAddressLookup<AddressResult[]>>;
-type ProviderClient = { fetcher: Fetcher; lookup: AddressLookup; userAgent: string };
+type ProviderClient = {
+  fetcher: Fetcher;
+  lookup: AddressLookup;
+  userAgent: string;
+  index?: AddressIndex;
+};
 const bounded = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 const unavailable = ErrorResponseSchema.parse({ error: 'Address provider unavailable' });
@@ -99,6 +108,24 @@ function photonResults(payload: {
   });
 }
 
+/** Answers from the local index; otherwise logs the fallback so its frequency stays visible. */
+function localResults(
+  provider: ProviderClient,
+  request: FastifyRequest,
+  query: string,
+  fallbackProvider: 'photon' | 'nominatim',
+): AddressResult[] | undefined {
+  const results = provider.index?.search(query, 5);
+  if (results?.length) {
+    return results;
+  }
+  request.log.warn(
+    { query, provider: fallbackProvider },
+    'Address lookup fell back to a third-party provider',
+  );
+  return undefined;
+}
+
 function replyProviderFailure(reply: FastifyReply, error: unknown) {
   if (error instanceof ProviderRateLimitedError) {
     return reply.code(429).header('Retry-After', '60').send(rateLimited);
@@ -122,6 +149,10 @@ function registerSuggestRoute(app: FastifyInstance, provider: ProviderClient) {
       return reply.code(400).send(invalidQuery);
     }
     const q = normalizeQuery(query.data.q);
+    const local = localResults(provider, request, q, 'photon');
+    if (local) {
+      return AddressSearchResponseSchema.parse({ results: local });
+    }
     const params = new URLSearchParams({
       q,
       limit: '5',
@@ -153,6 +184,10 @@ function registerSearchRoute(app: FastifyInstance, provider: ProviderClient) {
       return reply.code(400).send(invalidQuery);
     }
     const q = normalizeQuery(query.data.q);
+    const local = localResults(provider, request, q, 'nominatim');
+    if (local) {
+      return AddressSearchResponseSchema.parse({ results: local });
+    }
     const params = new URLSearchParams({
       q,
       format: 'jsonv2',
@@ -239,7 +274,20 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
     fetcher: options.fetch ?? globalThis.fetch,
     lookup: createAddressLookup<AddressResult[]>({ intervalMs: options.addressProviderIntervalMs }),
     userAgent: options.addressProviderUserAgent ?? providerUserAgent(),
+    index: openAddressIndex(
+      options.addressIndexPath ??
+        resolveAddressIndexPath(
+          options.storePath ? dirname(options.storePath) : options.dataDirectory,
+        ),
+    ),
   };
+  if (provider.index) {
+    app.addHook('onClose', async () => provider.index?.close());
+  } else {
+    app.log.warn(
+      'Address index not found; every address lookup falls back to Photon and Nominatim',
+    );
+  }
 
   app.get('/api/health', async () =>
     HealthResponseSchema.parse({ status: 'ok', database: 'ready' }),

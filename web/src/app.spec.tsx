@@ -104,6 +104,14 @@ describe('transport heat map app', () => {
     }
   });
 
+  it('credits OpenStreetMap under the ODbL for the address data', async () => {
+    await renderApp(['en'], '/sources');
+
+    const credit = screen.getByRole('link', { name: 'OpenStreetMap contributors' });
+    expect(credit.getAttribute('href')).toBe('https://www.openstreetmap.org/copyright');
+    expect(credit.parentElement?.textContent).toMatch(/Address data ©.*\(ODbL\)/);
+  });
+
   it('renders the not-found page for unknown routes', async () => {
     await renderApp(['en'], '/missing');
 

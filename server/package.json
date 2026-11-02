@@ -8,7 +8,8 @@
     "dev": "node --watch --experimental-strip-types src/main.ts",
     "start": "node dist/main.js",
     "setup": "pnpm --filter=@ksojecki/transport-heat-map-shared build && pnpm run build && node dist/routing/import/setup.js",
-    "setup:ensure": "node dist/routing/import/ensure-data.js",
+    "setup:address-index": "node dist/routing/address-index/build-address-index.js",
+    "setup:ensure": "node dist/routing/import/ensure-data.js && node dist/routing/address-index/ensure-address-index.js",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json",
     "test": "vitest run --config vitest.config.mts"
   },
@@ -18,6 +19,7 @@
     "@fastify/static": "10.1.8",
     "@ksojecki/platform-server-platform": "workspace:*",
     "@ksojecki/transport-heat-map-shared": "workspace:*",
+    "@osmix/pbf": "0.0.10",
     "better-sqlite3": "13.0.3",
     "csv-parse": "7.0.3",
     "fastify": "5.12.7",
