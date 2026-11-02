@@ -153,13 +153,15 @@ describe('routingPlugin', () => {
     const { db } = fixture();
     writeStore(db);
     const calls: Array<{ url: string; userAgent: string | undefined }> = [];
-    let limited = false;
+    let limited: false | 'blocked' | 'overused' = false;
     const counting: typeof fetch = async (input, init) => {
       calls.push({
         url: String(input),
         userAgent: (init?.headers as Record<string, string> | undefined)?.['User-Agent'],
       });
-      return limited ? new Response('overused', { status: 429 }) : fetcher(input, init);
+      return limited
+        ? new Response('overused', { status: limited === 'blocked' ? 403 : 429 })
+        : fetcher(input, init);
     };
     const app = Fastify({ logger: false });
     await app.register(routingPlugin, {
@@ -185,11 +187,15 @@ describe('routingPlugin', () => {
       expect(calls).toHaveLength(2);
       expect(calls[1]?.url).toContain('viewbox=17.1%2C55.25%2C20.2%2C53.45');
 
-      limited = true;
-      const rateLimited = await app.inject('/api/addresses/suggest?q=Sopot');
-      expect(rateLimited.statusCode).toBe(429);
-      expect(rateLimited.headers['retry-after']).toBe('60');
-      expect(rateLimited.json()).toMatchObject({ code: 'rate_limited' });
+      const expectRateLimited = async (mode: 'blocked' | 'overused', query: string) => {
+        limited = mode;
+        const rateLimited = await app.inject(`/api/addresses/suggest?q=${query}`);
+        expect(rateLimited.statusCode).toBe(429);
+        expect(rateLimited.headers['retry-after']).toBe('60');
+        expect(rateLimited.json()).toMatchObject({ code: 'rate_limited' });
+      };
+      await expectRateLimited('blocked', 'Sopot');
+      await expectRateLimited('overused', 'Gdynia');
     } finally {
       await app.close();
     }
