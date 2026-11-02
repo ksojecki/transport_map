@@ -13,7 +13,7 @@ pnpm --filter=@ksojecki/transport-heat-map-server setup:basemap
 ```
 
 - The bbox is `TARGET_REGION_BOUNDS` (`west,south,east,north`). The script probes today and the previous seven days for the newest build (the bucket keeps a week) and logs the build date. Set `BASEMAP_BUILD_DATE=YYYYMMDD` to pin one; `PMTILES_BIN` overrides the binary.
-- `--maxzoom=14` (`BASEMAP_MAX_DATA_ZOOM`). The map goes to zoom 17, so the client overzooms three levels (`maxDataZoom` in protomaps-leaflet). Each extra zoom level roughly doubles the file.
+- `--maxzoom=14` (`BASEMAP_MAX_DATA_ZOOM`). The map goes to zoom 15, so the client overzooms one level (`maxDataZoom` in protomaps-leaflet). Each extra zoom level roughly doubles the file.
 - `setup:ensure` (run by `dev`) builds the file only when it is missing. A failure logs a warning and leaves the map without a base layer.
 - The extract is written to a temporary name and renamed, so a failed run never leaves a half-written file.
 
@@ -33,7 +33,7 @@ Zoom 14 is shipped: half the size of zoom 15, and overzoomed vector tiles stay s
 
 ## Client
 
-`web/src/routing/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so `maxBounds`, zoom 9-17 and the coverage drawing are unchanged. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
+`web/src/routing/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so `maxBounds`, zoom 9-15 and the coverage drawing are unchanged. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
 
 ## Refresh
 

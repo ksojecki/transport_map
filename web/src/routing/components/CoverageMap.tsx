@@ -24,7 +24,7 @@ export interface CoverageMapProps {
 
 const ORIGIN_ZOOM = 15;
 const MIN_ZOOM = 9;
-const MAX_ZOOM = 17;
+const MAX_ZOOM = 15;
 const MAX_BOUNDS: L.LatLngBoundsLiteral = [
   [TARGET_REGION_BOUNDS.south, TARGET_REGION_BOUNDS.west],
   [TARGET_REGION_BOUNDS.north, TARGET_REGION_BOUNDS.east],
