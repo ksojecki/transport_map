@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Dropdown } from '@ksojecki/platform-ui';
+import { Button } from '@ksojecki/platform-ui/actions';
+import { Dropdown } from '@ksojecki/platform-ui/navigation';
 
 interface TravelTimePickerProps {
   id: string;

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Route, Routes } from 'react-router';
-import { Link, PageHeader } from '@ksojecki/platform-ui';
+import { PageHeader } from '@ksojecki/platform-ui/layout';
+import { Link } from '@ksojecki/platform-ui/navigation';
 import { MapPage } from './routing';
 import { AppLayout } from './layout/AppLayout';
 import { LandingPage } from './layout/LandingPage';

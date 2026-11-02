@@ -1,6 +1,7 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconButton, TbSearch } from '@ksojecki/platform-ui';
+import { IconButton } from '@ksojecki/platform-ui/actions';
+import { TbSearch } from '@ksojecki/platform-ui/icons';
 import type { AddressPoint } from '../api';
 import { ROUTING_NS } from '../i18n';
 

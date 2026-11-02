@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Heading, Link, Paragraph } from '@ksojecki/platform-ui';
+import { Link } from '@ksojecki/platform-ui/navigation';
+import { Heading, Paragraph } from '@ksojecki/platform-ui/typography';
 import { dataSourceLinks } from '../projectConfig';
 
 const POLREGIO_URL = 'https://polregio.pl/pl/bip/rozklad-jazdy/';

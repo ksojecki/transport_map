@@ -24,7 +24,7 @@ export function AppLayout() {
       footerText={t('footerText')}
       width="wide"
     >
-      <LanguageSwitcher {...languageProps} variant="megamenu" />
+      <LanguageSwitcher {...languageProps} variant="nav" />
     </PublicLayout>
   );
 }
