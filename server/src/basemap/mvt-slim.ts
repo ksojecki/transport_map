@@ -1,6 +1,7 @@
 /**
  * Slims a decoded (not gzipped) Mapbox Vector Tile for a transit map: drops the `buildings` layer,
- * every `path` road (trails, footways, tracks, steps), minor `locality` place labels, and landuse the grayscale Protomaps style
+ * every `path` road (trails, footways, tracks, steps), minor `locality` place labels, settlement
+ * labels with no served stop nearby, and landuse the grayscale Protomaps style
  * never paints, only paints faintly, or that is too small to see. Other layers are copied byte
  * for byte. Works on the raw protobuf, so no geometry is re-encoded.
  */
@@ -181,14 +182,40 @@ const keepRoad: FeatureRule = (property) => property('kind') !== 'path';
 /** Nameless-in-practice spots (meadows, hollows, single farms) that locals never use as places. */
 const MINOR_PLACE_DETAILS: ReadonlySet<string> = new Set(['locality', 'isolated_dwelling']);
 
-const keepPlace: FeatureRule = (property) =>
-  !(property('kind') === 'locality' && MINOR_PLACE_DETAILS.has(property('kind_detail') ?? ''));
+/** Settlement labels; country and region labels are not tied to a place you travel to. */
+const SETTLEMENT_KINDS: ReadonlySet<string> = new Set(['locality', 'neighbourhood', 'macrohood']);
+const TILE_EXTENT = 4096;
 
-const FEATURE_RULES: Record<string, FeatureRule> = {
+/** The tile position (0-1 fractions) of a point feature, from its MoveTo command. */
+function pointOf(feature: Buffer): [number, number] | undefined {
+  const geometry = readFields(feature).find((field) => field.tag === 4);
+  const commands = geometry ? readPacked(feature, geometry) : [];
+  return commands.length >= 3
+    ? [unzigzag(commands[1]!) / TILE_EXTENT, unzigzag(commands[2]!) / TILE_EXTENT]
+    : undefined;
+}
+
+export type SlimOptions = {
+  /** True when a served stop is near the given tile position (0-1 fractions). Omit to keep all. */
+  isReachable?: (x: number, y: number) => boolean;
+};
+
+const placeRule =
+  ({ isReachable }: SlimOptions): FeatureRule =>
+  (property, feature) => {
+    const kind = property('kind') ?? '';
+    if (kind === 'locality' && MINOR_PLACE_DETAILS.has(property('kind_detail') ?? '')) {
+      return false;
+    }
+    const point = isReachable && SETTLEMENT_KINDS.has(kind) ? pointOf(feature) : undefined;
+    return !point || !isReachable || isReachable(point[0], point[1]);
+  };
+
+const featureRules = (options: SlimOptions): Record<string, FeatureRule> => ({
   landuse: keepLanduse,
   roads: keepRoad,
-  places: keepPlace,
-};
+  places: placeRule(options),
+});
 /** Layers left out of the tile completely. */
 const DROPPED_LAYERS: ReadonlySet<string> = new Set(['buildings']);
 
@@ -226,14 +253,14 @@ function featureTags(feature: Buffer): number[] {
   return tags ? readPacked(feature, tags) : [];
 }
 
-function slimLayer(tile: Buffer, field: Field): Buffer {
+function slimLayer(tile: Buffer, field: Field, rules: Record<string, FeatureRule>): Buffer {
   const layer = tile.subarray(field.start, field.end);
   const nameField = readFields(layer).find((f) => f.tag === 1);
   const name = nameField ? layer.toString('utf8', nameField.start, nameField.end) : '';
   if (DROPPED_LAYERS.has(name)) {
     return Buffer.alloc(0);
   }
-  const rule = FEATURE_RULES[name];
+  const rule = rules[name];
   if (!rule) {
     return fieldBytes(tile, field);
   }
@@ -241,10 +268,11 @@ function slimLayer(tile: Buffer, field: Field): Buffer {
   return Buffer.concat([writeVarint(LAYER_FIELD * 8 + 2), writeVarint(slim.length), slim]);
 }
 
-export function slimTile(tile: Buffer): Buffer {
+export function slimTile(tile: Buffer, options: SlimOptions = {}): Buffer {
+  const rules = featureRules(options);
   const parts = readFields(tile).map((field) =>
     field.tag === LAYER_FIELD && field.wire === 2
-      ? slimLayer(tile, field)
+      ? slimLayer(tile, field, rules)
       : fieldBytes(tile, field),
   );
   return Buffer.concat(parts);

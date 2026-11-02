@@ -1,11 +1,13 @@
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, rename, rm, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { BASEMAP_MAX_DATA_ZOOM, TARGET_REGION_BOUNDS } from '@ksojecki/transport-heat-map-shared';
 import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
 import { resolveDataDirectory } from '../routing/data-directory.ts';
 import { slimToMbtiles } from './basemap-slim.ts';
+import { readServedStops } from './stop-reach.ts';
 
 export const BASEMAP_FILE = 'basemap.pmtiles';
 const BUILDS_URL = 'https://build.protomaps.com';
@@ -53,6 +55,16 @@ async function latestBuildDate(): Promise<string> {
   return newest;
 }
 
+/** Stops from the timetable store next to the output, or undefined (labels stay) when it is missing. */
+function servedStops(output: string) {
+  const timetable = join(dirname(output), 'timetable.bin');
+  if (existsSync(timetable)) {
+    return readServedStops(timetable);
+  }
+  logger.warn(`No ${timetable}; keeping place labels that no stop serves.`);
+  return undefined;
+}
+
 /** Extracts the region, slims the landuse layer through MBTiles and converts back to PMTiles. */
 async function extractToFile(buildDate: string, output: string): Promise<void> {
   const full = `${output}.full-${process.pid}`;
@@ -62,7 +74,7 @@ async function extractToFile(buildDate: string, output: string): Promise<void> {
   const options = { maxBuffer: 64 * 1024 * 1024 };
   try {
     await run(pmtiles, extractArguments(basemapBuildUrl(buildDate), full), options);
-    logger.info(`Slimmed ${await slimToMbtiles(full, mbtiles)} tiles`);
+    logger.info(`Slimmed ${await slimToMbtiles(full, mbtiles, servedStops(output))} tiles`);
     await run(pmtiles, ['convert', mbtiles, temporary], options);
     await run(pmtiles, ['verify', temporary], options);
     await rename(temporary, output);
