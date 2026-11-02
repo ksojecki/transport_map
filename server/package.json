@@ -19,11 +19,13 @@
     "@fastify/helmet": "13.2.0",
     "@fastify/static": "10.1.8",
     "@ksojecki/platform-server-platform": "workspace:*",
+    "@ksojecki/platform-shared": "workspace:*",
     "@ksojecki/transport-heat-map-shared": "workspace:*",
     "@osmix/pbf": "0.0.10",
     "better-sqlite3": "13.0.3",
     "csv-parse": "7.0.3",
     "fastify": "5.12.7",
+    "pmtiles": "4.5.0",
     "unzipper": "0.12.5"
   },
   "devDependencies": {

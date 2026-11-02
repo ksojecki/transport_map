@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { slimTile } from './mvt-slim.ts';
+
+const varint = (value: number): number[] => {
+  const bytes: number[] = [];
+  let rest = value;
+  while (rest >= 0x80) {
+    bytes.push((rest % 0x80) | 0x80);
+    rest = Math.floor(rest / 0x80);
+  }
+  return [...bytes, rest];
+};
+const bytes = (tag: number, payload: Buffer | number[]): Buffer =>
+  Buffer.concat([
+    Buffer.from([...varint(tag * 8 + 2), ...varint(payload.length)]),
+    Buffer.from(payload),
+  ]);
+const intField = (tag: number, value: number): Buffer =>
+  Buffer.from([...varint(tag * 8), ...varint(value)]);
+const zigzag = (value: number): number => (value << 1) ^ (value >> 31);
+
+/** A closed right-triangle polygon with the given side length. */
+function polygon(side: number, tags: number[]): Buffer {
+  const geometry = [
+    9,
+    zigzag(0),
+    zigzag(0),
+    18,
+    zigzag(side),
+    zigzag(0),
+    zigzag(0),
+    zigzag(side),
+    15,
+  ];
+  return bytes(
+    2,
+    Buffer.concat([
+      bytes(2, tags.flatMap(varint)),
+      intField(3, 3),
+      bytes(4, geometry.flatMap(varint)),
+    ]),
+  );
+}
+
+function layer(name: string, features: Buffer[], values: string[]): Buffer {
+  return bytes(
+    3,
+    Buffer.concat([
+      bytes(1, Buffer.from(name)),
+      ...features,
+      bytes(3, Buffer.from('kind')),
+      ...values.map((value) => bytes(4, bytes(1, Buffer.from(value)))),
+      intField(5, 4096),
+    ]),
+  );
+}
+
+const roads = layer('roads', [polygon(5, [0, 0])], ['residential']);
+const landuse = (features: Buffer[]) => layer('landuse', features, ['park', 'residential']);
+
+describe('slimTile', () => {
+  it('keeps painted landuse kinds and drops unpainted ones', () => {
+    const slim = slimTile(Buffer.concat([landuse([polygon(100, [0, 0]), polygon(100, [0, 1])])]));
+    expect(slim).toEqual(landuse([polygon(100, [0, 0])]));
+  });
+
+  it('drops polygons too small to see', () => {
+    const slim = slimTile(landuse([polygon(100, [0, 0]), polygon(5, [0, 0])]));
+    expect(slim).toEqual(landuse([polygon(100, [0, 0])]));
+  });
+
+  it('copies other layers byte for byte, even tiny ones', () => {
+    const tile = Buffer.concat([roads, landuse([polygon(100, [0, 0])])]);
+    expect(slimTile(tile)).toEqual(tile);
+  });
+});

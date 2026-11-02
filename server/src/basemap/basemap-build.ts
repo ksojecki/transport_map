@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import { BASEMAP_MAX_DATA_ZOOM, TARGET_REGION_BOUNDS } from '@ksojecki/transport-heat-map-shared';
 import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
 import { resolveDataDirectory } from '../routing/data-directory.ts';
+import { slimToMbtiles } from './basemap-slim.ts';
 
 export const BASEMAP_FILE = 'basemap.pmtiles';
 const BUILDS_URL = 'https://build.protomaps.com';
@@ -52,17 +53,21 @@ async function latestBuildDate(): Promise<string> {
   return newest;
 }
 
+/** Extracts the region, slims the landuse layer through MBTiles and converts back to PMTiles. */
 async function extractToFile(buildDate: string, output: string): Promise<void> {
+  const full = `${output}.full-${process.pid}`;
+  const mbtiles = `${output}.mbtiles-${process.pid}`;
   const temporary = `${output}.tmp-${process.pid}`;
+  const pmtiles = process.env.PMTILES_BIN ?? 'pmtiles';
+  const options = { maxBuffer: 64 * 1024 * 1024 };
   try {
-    await run(
-      process.env.PMTILES_BIN ?? 'pmtiles',
-      extractArguments(basemapBuildUrl(buildDate), temporary),
-      { maxBuffer: 64 * 1024 * 1024 },
-    );
+    await run(pmtiles, extractArguments(basemapBuildUrl(buildDate), full), options);
+    logger.info(`Slimmed ${await slimToMbtiles(full, mbtiles)} tiles`);
+    await run(pmtiles, ['convert', mbtiles, temporary], options);
+    await run(pmtiles, ['verify', temporary], options);
     await rename(temporary, output);
   } finally {
-    await rm(temporary, { force: true });
+    await Promise.all([full, mbtiles, temporary].map((path) => rm(path, { force: true })));
   }
 }
 
