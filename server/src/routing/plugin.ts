@@ -107,7 +107,7 @@ function replyProviderFailure(reply: FastifyReply, error: unknown) {
 }
 
 function assertProviderOk(response: Response) {
-  if (response.status === 429) {
+  if (response.status === 429 || response.status === 403) {
     throw new ProviderRateLimitedError();
   }
   if (!response.ok) {
