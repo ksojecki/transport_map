@@ -10,8 +10,8 @@ export type AddressStatus =
   | { type: 'notFound' }
   | { type: 'error'; error: unknown };
 
-export const SUGGESTION_DELAY_MS = 350;
-const MIN_QUERY_LENGTH = 3;
+export const SUGGESTION_DELAY_MS = 500;
+const MIN_QUERY_LENGTH = 4;
 
 function initialState() {
   const history = readAddressHistory();
@@ -24,7 +24,7 @@ function initialState() {
 
 type Lookup = { found: AddressPoint } | { found?: undefined; status: AddressStatus };
 
-/** Debounced Photon suggestions for the address input. */
+/** Debounced Photon suggestions for the address input; typing never triggers a search. */
 function useSuggestions(initialInput: string) {
   const [input, setInput] = useState(initialInput);
   const [query, setQuery] = useState('');

@@ -41,6 +41,7 @@ export const en: RoutingResource = {
     needAddress: 'Set an address to find the starting stops.',
     invalidInput: 'Check the travel date and time.',
     failed: 'Could not calculate connections: {{message}}',
+    rateLimited: 'The address service is busy. Wait a minute and try again.',
     serverError: 'Server error (HTTP {{status}})',
     invalidResponse: 'The server returned an invalid response.',
     status: {

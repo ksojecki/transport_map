@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type * as api from '../api';
+import { ApiError } from '../api';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADDRESS_HISTORY_KEY, LEGACY_ADDRESS_KEY } from '../addressHistory';
@@ -57,6 +58,28 @@ describe('MapPage address entry', () => {
       expect.any(AbortSignal),
     );
   }, 10_000);
+
+  it('does not suggest below four characters and never searches while typing', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(screen.getByLabelText('Address'), 'Jan');
+    await new Promise((resolve) => setTimeout(resolve, 800));
+
+    expect(suggestAddresses).not.toHaveBeenCalled();
+    expect(searchAddresses).not.toHaveBeenCalled();
+  });
+
+  it('tells the user when the address service is rate limited', async () => {
+    searchAddresses.mockRejectedValue(new ApiError(429, 'Address provider rate limit reached.'));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(screen.getByLabelText('Address'), 'Jana z Kolna 1');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('Address provider rate limit reached.')).toBeTruthy();
+  });
 
   it('shows debounced suggestions and sets a suggested address without a search request', async () => {
     suggestAddresses.mockResolvedValue([home]);

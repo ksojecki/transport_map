@@ -22,7 +22,7 @@ const fetcher: typeof fetch = async (input) => {
           },
           {
             properties: { name: 'Outside' },
-            geometry: { coordinates: [20, 55] },
+            geometry: { coordinates: [21, 56] },
           },
         ],
       }),
@@ -145,6 +145,51 @@ describe('routingPlugin', () => {
       const invalidQuery = await app.inject('/api/addresses/suggest?q=x');
       expect(invalidQuery.statusCode).toBe(400);
       expect(invalidQuery.json()).toEqual({ error: 'q must contain 3 to 200 characters' });
+    } finally {
+      await app.close();
+    }
+  });
+  it('caches and coalesces address lookups, identifies itself and maps provider limits to 429', async () => {
+    const { db } = fixture();
+    writeStore(db);
+    const calls: Array<{ url: string; userAgent: string | undefined }> = [];
+    let limited = false;
+    const counting: typeof fetch = async (input, init) => {
+      calls.push({
+        url: String(input),
+        userAgent: (init?.headers as Record<string, string> | undefined)?.['User-Agent'],
+      });
+      return limited ? new Response('overused', { status: 429 }) : fetcher(input, init);
+    };
+    const app = Fastify({ logger: false });
+    await app.register(routingPlugin, {
+      storePath,
+      fetch: counting,
+      addressProviderIntervalMs: 0,
+      addressProviderUserAgent: 'test-agent/1 (ops@example.com)',
+    });
+    try {
+      const responses = await Promise.all([
+        app.inject('/api/addresses/suggest?q=Długa'),
+        app.inject('/api/addresses/suggest?q=%20%20DŁUGA%20'),
+        app.inject('/api/addresses/suggest?q=długa'),
+      ]);
+      expect(responses.map(({ statusCode }) => statusCode)).toEqual([200, 200, 200]);
+      await app.inject('/api/addresses/suggest?q=Długa');
+      expect(calls).toHaveLength(1);
+      expect(calls[0]?.userAgent).toBe('test-agent/1 (ops@example.com)');
+      expect(calls[0]?.url).toContain('bbox=17.1%2C53.45%2C20.2%2C55.25');
+
+      await app.inject('/api/addresses/search?q=Jana%20Gdansk');
+      await app.inject('/api/addresses/search?q=jana%20%20gdansk');
+      expect(calls).toHaveLength(2);
+      expect(calls[1]?.url).toContain('viewbox=17.1%2C55.25%2C20.2%2C53.45');
+
+      limited = true;
+      const rateLimited = await app.inject('/api/addresses/suggest?q=Sopot');
+      expect(rateLimited.statusCode).toBe(429);
+      expect(rateLimited.headers['retry-after']).toBe('60');
+      expect(rateLimited.json()).toMatchObject({ code: 'rate_limited' });
     } finally {
       await app.close();
     }

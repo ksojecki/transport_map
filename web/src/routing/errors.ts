@@ -6,6 +6,9 @@ export function describeError(error: unknown, t: TFunction): string {
     if (error.serverMessage) {
       return error.serverMessage;
     }
+    if (error.status === 429) {
+      return t('results.rateLimited');
+    }
     return error.status < 400
       ? t('results.invalidResponse')
       : t('results.serverError', { status: error.status });
