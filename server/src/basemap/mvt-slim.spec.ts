@@ -55,6 +55,17 @@ function layer(name: string, features: Buffer[], values: string[]): Buffer {
   );
 }
 
+/** A point feature at the given tile units. */
+const point = (x: number, y: number, tags: number[]): Buffer =>
+  bytes(
+    2,
+    Buffer.concat([
+      bytes(2, tags.flatMap(varint)),
+      intField(3, 1),
+      bytes(4, [9, zigzag(x), zigzag(y)].flatMap(varint)),
+    ]),
+  );
+
 const placesLayer = (features: Buffer[]) =>
   bytes(
     3,
@@ -95,6 +106,18 @@ describe('slimTile', () => {
     const minor = polygon(5, [0, 0, 1, 1]);
     const village = polygon(5, [0, 0, 1, 2]);
     expect(slimTile(placesLayer([minor, village]))).toEqual(placesLayer([village]));
+  });
+
+  it('drops settlement labels that no served stop is near', () => {
+    const near = point(1000, 2000, [0, 0, 1, 2]);
+    const far = point(3000, 2000, [0, 0, 1, 2]);
+    const slim = slimTile(placesLayer([near, far]), { isReachable: (x) => x < 0.5 });
+    expect(slim).toEqual(placesLayer([near]));
+  });
+
+  it('keeps every place when no stops are known', () => {
+    const tile = placesLayer([point(1000, 2000, [0, 0, 1, 2]), point(3000, 2000, [0, 0, 1, 2])]);
+    expect(slimTile(tile)).toEqual(tile);
   });
 
   it('removes the buildings layer entirely', () => {

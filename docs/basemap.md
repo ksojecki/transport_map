@@ -34,6 +34,7 @@ The `landuse` layer is the bulk of low-zoom tiles (81% of a zoom-10 tile) and bu
 - drops the whole `buildings` layer;
 - drops every `roads` feature with `kind=path` (trails, footways, tracks, steps, sidewalks); other roads, including service roads, and rail stay;
 - drops `places` labels with `kind=locality` and `kind_detail` `locality` or `isolated_dwelling` (generic spots such as meadows, hollows and single farms; towns, villages, hamlets and city districts stay);
+- drops settlement labels (`locality`, `neighbourhood`, `macrohood`) with no served stop within 2 km, using the stops in `data/timetable.bin` (without that file the labels stay and the build logs a warning), so the map names only places the network reaches;
 - drops `landuse` features whose `kind` the grayscale style never paints, the faint `grass`, `grassland` and `scrub` kinds, and polygons smaller than about 3 screen pixels.
 
 `basemap-slim.ts` copies every tile of the extract through MBTiles (`better-sqlite3`), slimming each one, and `pmtiles convert` turns the result back into PMTiles. `PAINTED_LANDUSE_KINDS` mirrors the landuse rules of protomaps-leaflet's default style; add a kind there if a style change starts painting it, and remove a layer from `DROPPED_LAYERS` if buildings are wanted again.
@@ -46,7 +47,7 @@ Measured on build `20261102` in headless Chrome with a cold cache (same requests
 | +3 zoom-ins (city)      | 1.23 MB   | 885 KB       | 566 KB | -54%                |
 | Max zoom (15)           | 1.61 MB   | 1.23 MB      | 697 KB | -57%                |
 
-The file shrinks from 114 MB to 52 MB and the whole build takes about 22 s. The map stays legible: roads, rail, water, labels and large land-use blocks remain; building outlines and the thin footpath network are gone, so zoom 13 and 15 look cleaner and emptier. Only the Gdańsk-Gdynia centre was inspected.
+The file shrinks from 114 MB to 51 MB and the whole build takes about 22 s. The map stays legible: roads, rail, water, labels and large land-use blocks remain; building outlines and the thin footpath network are gone, so zoom 13 and 15 look cleaner and emptier. Only the Gdańsk-Gdynia centre was inspected.
 
 ## Serving
 
@@ -54,7 +55,7 @@ The file shrinks from 114 MB to 52 MB and the whole build takes about 22 s. The 
 
 ## Client
 
-`web/src/routing/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so `maxBounds`, zoom 9-15 and the coverage drawing are unchanged. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
+`web/src/routing/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so `maxBounds`, zoom 9-15 and the coverage drawing are unchanged. At the minimum zoom (10) the map is a fixed overview of the network: dragging and keyboard panning are off and it returns to the default centre (while a result is shown, it keeps the centre where the result was fitted). `LockAtMinZoom` in `CoverageMap.tsx` does this. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
 
 ## Refresh
 

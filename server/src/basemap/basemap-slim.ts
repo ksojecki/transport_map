@@ -5,6 +5,7 @@ import { PMTiles, type Header, type RangeResponse, type Source } from 'pmtiles';
 import { forEachSequential } from '@ksojecki/platform-shared';
 import { TARGET_REGION_BOUNDS } from '@ksojecki/transport-heat-map-shared';
 import { slimTile } from './mvt-slim.ts';
+import { createStopReach, tilePointToLatLon, type StopPoint } from './stop-reach.ts';
 
 function fileSource(descriptor: number, path: string): Source {
   return {
@@ -43,6 +44,11 @@ function coordinates(maxZoom: number): Array<[number, number, number]> {
   return all;
 }
 
+const latLon = (zoom: number, x: number, y: number, px: number, py: number): [number, number] => {
+  const { lat, lon } = tilePointToLatLon(zoom, x, y, px, py);
+  return [lat, lon];
+};
+
 function createMbtiles(path: string, header: Header, metadata: Record<string, unknown>) {
   const db = new Database(path);
   db.exec(`
@@ -66,7 +72,13 @@ function createMbtiles(path: string, header: Header, metadata: Record<string, un
   return db;
 }
 
-async function copySlimTiles(archive: PMTiles, header: Header, db: Database.Database) {
+async function copySlimTiles(
+  archive: PMTiles,
+  header: Header,
+  db: Database.Database,
+  stops: readonly StopPoint[] | undefined,
+) {
+  const reach = stops && createStopReach(stops);
   const addTile = db.prepare('INSERT INTO tiles VALUES (?, ?, ?, ?)');
   const insert = db.transaction((rows: Array<[number, number, number, Buffer]>) => {
     rows.forEach((row) => addTile.run(...row));
@@ -83,7 +95,12 @@ async function copySlimTiles(archive: PMTiles, header: Header, db: Database.Data
       zoom,
       x,
       2 ** zoom - 1 - y,
-      gzipSync(slimTile(Buffer.from(tile.data)), { level: 9 }),
+      gzipSync(
+        slimTile(Buffer.from(tile.data), {
+          isReachable: reach && ((px: number, py: number) => reach(...latLon(zoom, x, y, px, py))),
+        }),
+        { level: 9 },
+      ),
     ]);
     written += 1;
     if (batch.length >= 500) {
@@ -96,9 +113,14 @@ async function copySlimTiles(archive: PMTiles, header: Header, db: Database.Data
 
 /**
  * Copies every tile of `source` into an MBTiles file with its landuse layer slimmed. Run
- * `pmtiles convert` on the result to get a PMTiles archive again.
+ * `pmtiles convert` on the result to get a PMTiles archive again. With `stops`, settlement labels
+ * far from every stop are dropped.
  */
-export async function slimToMbtiles(source: string, mbtilesPath: string): Promise<number> {
+export async function slimToMbtiles(
+  source: string,
+  mbtilesPath: string,
+  stops?: readonly StopPoint[],
+): Promise<number> {
   const descriptor = openSync(source, 'r');
   const archive = new PMTiles(fileSource(descriptor, source));
   const db = createMbtiles(
@@ -107,7 +129,7 @@ export async function slimToMbtiles(source: string, mbtilesPath: string): Promis
     (await archive.getMetadata()) as Record<string, unknown>,
   );
   try {
-    return await copySlimTiles(archive, await archive.getHeader(), db);
+    return await copySlimTiles(archive, await archive.getHeader(), db, stops);
   } finally {
     db.close();
     closeSync(descriptor);
