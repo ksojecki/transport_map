@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type * as api from '../api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ADDRESS_HISTORY_KEY } from '../utils/addressHistory';
+import { ADDRESS_HISTORY_KEY } from '../addressHistory';
 import {
   home,
   coverageResponse,

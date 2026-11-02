@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ROUTE_COLORS } from './routeColors';
 
 const stylesheet = readFileSync(
-  resolve(dirname(fileURLToPath(import.meta.url)), '../../styles.css'),
+  resolve(dirname(fileURLToPath(import.meta.url)), '../styles.css'),
   'utf8',
 );
 const themeBlock = /@theme\s*\{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';

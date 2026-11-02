@@ -6,7 +6,7 @@ import { formatDate, useAppLocale, type AppLocale } from '@ksojecki/platform-web
 import type { AddressStatus } from '../hooks/useAddressPicker';
 import type { CoverageState } from '../hooks/useCoverage';
 import { ROUTING_NS } from '../i18n';
-import { describeError } from '../utils/errors';
+import { describeError } from '../errors';
 
 const TOAST_VISIBLE_MS = 8000;
 

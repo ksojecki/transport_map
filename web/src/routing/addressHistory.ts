@@ -1,4 +1,4 @@
-import type { AddressPoint } from '../api';
+import type { AddressPoint } from './api';
 
 export const ADDRESS_HISTORY_KEY = 'gdansk-transit-addresses';
 export const LEGACY_ADDRESS_KEY = 'gdansk-transit-start';

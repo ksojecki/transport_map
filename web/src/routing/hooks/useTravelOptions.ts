@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { defaultTravelDate, defaultTravelTime } from '../utils/journey';
+import { defaultTravelDate, defaultTravelTime } from '../journey';
 export interface TravelOptions {
   date: string;
   time: string;

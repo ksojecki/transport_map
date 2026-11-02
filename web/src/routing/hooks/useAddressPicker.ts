@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { searchAddresses, suggestAddresses, type AddressPoint } from '../api';
-import { isValidAddress, readAddressHistory, saveAddress } from '../utils/addressHistory';
+import { isValidAddress, readAddressHistory, saveAddress } from '../addressHistory';
 
 export type AddressStatus =
   | { type: 'initial' }

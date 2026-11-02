@@ -259,8 +259,8 @@ Golden tests guard this (`server/src/routing/`):
 
 | Test                          | Data                                                     | Notes                                                      |
 | ----------------------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
-| `routing-golden.test.ts`      | Fixture feed, `golden/fixture-matrix.json` committed     | Runs in normal `test`. Fails on any diff.                  |
-| `routing-golden.real.test.ts` | Local `data/gtfs.sqlite`, report `data/golden-real.json` | Runs only with `GOLDEN_REAL=1`. Local file, not committed. |
+| `routing-golden.spec.ts`      | Fixture feed, `golden/fixture-matrix.json` committed     | Runs in normal `test`. Fails on any diff.                  |
+| `routing-golden.real.spec.ts` | Local `data/gtfs.sqlite`, report `data/golden-real.json` | Runs only with `GOLDEN_REAL=1`. Local file, not committed. |
 
 Never regenerate a golden to make a test pass. A diff means output changed. `UPDATE_GOLDEN=1` rewrites the fixture golden and exists only for an intended behavior change that the owner approves. For the real data, run with `GOLDEN_REAL=1 GOLDEN_REAL_COMPARE=1` to compare against the saved `golden-real.json`. Without `GOLDEN_REAL_COMPARE=1` the test overwrites that report with the current output, so a plain `GOLDEN_REAL=1` run destroys the baseline.
 
@@ -270,7 +270,7 @@ Never regenerate a golden to make a test pass. A diff means output changed. `UPD
 2. Bump `FORMAT_VERSION`.
 3. Update the builder (`timetable-store-build.ts`, `-index.ts`, `-calendar.ts`) and the reader (`-load.ts`, `-access.ts`).
 4. Keep a width check for every new id column (`assertFits` in `checkLimits`).
-5. Run `timetable-store.test.ts`, `timetable-store-calendar.test.ts` and the fixture golden. They must pass with an unchanged `fixture-matrix.json`.
+5. Run `timetable-store.spec.ts`, `timetable-store-calendar.spec.ts` and the fixture golden. They must pass with an unchanged `fixture-matrix.json`.
 6. With a local `gtfs.sqlite`, rebuild and run `GOLDEN_REAL=1 GOLDEN_REAL_COMPARE=1` (see below). Compare size and request time against the table above.
 7. Update the version and size numbers in this page, `docs/operations/container-images.md`, and `AGENTS.md` if they changed.
 8. Add a changeset (`pnpm changeset`).
