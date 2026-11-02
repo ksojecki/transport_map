@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ErrorResponseSchema, TARGET_REGION_BOUNDS } from './index.js';
 import { AddressSearchQuerySchema, AddressSearchResponseSchema } from './address.dto.js';
 
 describe('address search contracts', () => {
@@ -17,5 +18,14 @@ describe('address search contracts', () => {
     expect(
       AddressSearchResponseSchema.safeParse({ results: [{ address: 'Gdańsk' }] }).success,
     ).toBe(false);
+  });
+
+  it('describes the region and the rate-limit error code', () => {
+    expect(TARGET_REGION_BOUNDS.south).toBeLessThan(TARGET_REGION_BOUNDS.north);
+    expect(TARGET_REGION_BOUNDS.west).toBeLessThan(TARGET_REGION_BOUNDS.east);
+    expect(ErrorResponseSchema.parse({ error: 'busy', code: 'rate_limited' }).code).toBe(
+      'rate_limited',
+    );
+    expect(ErrorResponseSchema.safeParse({ error: 'x', code: 'other' }).success).toBe(false);
   });
 });

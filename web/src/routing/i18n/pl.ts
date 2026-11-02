@@ -39,6 +39,7 @@ export const pl = {
     needAddress: 'Ustaw adres, aby wyznaczyć przystanki początkowe.',
     invalidInput: 'Sprawdź datę i godzinę podróży.',
     failed: 'Nie udało się obliczyć połączeń: {{message}}',
+    rateLimited: 'Usługa adresów jest przeciążona. Poczekaj minutę i spróbuj ponownie.',
     serverError: 'Błąd serwera (HTTP {{status}})',
     invalidResponse: 'Serwer zwrócił nieprawidłową odpowiedź.',
     status: {
