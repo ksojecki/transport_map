@@ -10,3 +10,4 @@
 - Data (SQLite databases, downloaded timetable feeds, `*.zip` archives) lives in the untracked `apps/transport-heat-map/data/`. Never commit it.
 - Port defaults are registered in `libs/shared/src/lib/workspaceConfig.ts`; override them in `apps/transport-heat-map/.env.local`.
 - Timetable store format, builder and change checklist: [`docs/timetable-store.md`](docs/timetable-store.md). Read it before touching `timetable-store*.ts`.
+- Address search: `/api/addresses/suggest` and `/api/addresses/search` answer from `data/address-index.sqlite` (OSM-derived FTS5, built by `setup:address-index`, imported by `setup:ensure` when missing). Photon and Nominatim are only a cached, throttled fallback that logs a warning per use. Build, runtime flow, refresh and ODbL notes: [`docs/address-index.md`](docs/address-index.md).

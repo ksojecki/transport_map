@@ -52,6 +52,13 @@ export function SourcesPage() {
       <SourceGroup title={t('geocodingTitle')}>
         <Paragraph>{t('geocodingText')}</Paragraph>
         <LinkList labels={geocodingLabels} />
+        <Paragraph>
+          {t('geocodingAttributionBefore')}
+          <Link rel="noreferrer" target="_blank" to={OSM_COPYRIGHT_URL}>
+            {t('geocodingAttributionLink')}
+          </Link>
+          {t('geocodingAttributionAfter')}
+        </Paragraph>
       </SourceGroup>
       <SourceGroup title={t('tilesTitle')}>
         <Paragraph>{t('tilesText')}</Paragraph>
