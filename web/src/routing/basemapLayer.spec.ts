@@ -3,7 +3,7 @@ import { BASEMAP_URL } from '@ksojecki/transport-heat-map-shared';
 import { basemapLayerOptions } from './basemapLayer';
 
 describe('basemap layer', () => {
-  const options = basemapLayerOptions({ attribution: '© OpenStreetMap contributors', maxZoom: 17 });
+  const options = basemapLayerOptions({ attribution: '© OpenStreetMap contributors', maxZoom: 15 });
 
   it('reads the same-origin PMTiles file and never an OpenStreetMap tile host', () => {
     expect(options.url).toBe(BASEMAP_URL);
@@ -12,7 +12,7 @@ describe('basemap layer', () => {
 
   it('overzooms past the archive data zoom up to the map maximum', () => {
     expect(options.maxDataZoom).toBe(14);
-    expect(options.maxZoom).toBe(17);
+    expect(options.maxZoom).toBe(15);
   });
 
   it('credits OpenStreetMap contributors and Protomaps', () => {
