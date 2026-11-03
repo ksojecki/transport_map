@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import Database, { type Statement } from 'better-sqlite3';
 import { rankExplicitLocality } from '../api/geocoding.ts';
 import { foldAddressText, foldedTokens } from './address-fold.ts';
 import { ADDRESS_INDEX_VERSION } from './address-index-write.ts';
@@ -47,6 +47,28 @@ function rankRows(query: string, tokens: string[], rows: Row[]): Row[] {
   return [...withLocality(exact), ...withLocality(rest)];
 }
 
+type Select = Statement<[string, number], Row>;
+
+/** OSM often lacks a house number, and then the street is the best answer. */
+function candidatesFor(tokens: string[], select: Select, selectStreets: Select): Row[] {
+  const rows = select.all(matchExpression(tokens), CANDIDATES);
+  const words = tokens.filter((token) => !/^\d+\p{L}?$/u.test(token));
+  return rows.length > 0 || words.length === 0 || words.length === tokens.length
+    ? rows
+    : selectStreets.all(matchExpression(words), CANDIDATES);
+}
+
+function prepareSelects(db: Database.Database) {
+  const sql = `SELECT address, kind, housenumber, city, latitude, longitude
+         FROM entries WHERE entries MATCH ?`;
+  return {
+    select: db.prepare<[string, number], Row>(`${sql} ORDER BY rank LIMIT ?`),
+    selectStreets: db.prepare<[string, number], Row>(
+      `${sql} AND kind = 'street' ORDER BY rank LIMIT ?`,
+    ),
+  };
+}
+
 /** Returns undefined when the file is missing, unreadable or built by another layout version. */
 export function openAddressIndex(path: string): AddressIndex | undefined {
   let db: Database.Database;
@@ -60,10 +82,7 @@ export function openAddressIndex(path: string): AddressIndex | undefined {
       db.close();
       return undefined;
     }
-    const select = db.prepare<[string, number], Row>(
-      `SELECT address, kind, housenumber, city, latitude, longitude
-         FROM entries WHERE entries MATCH ? ORDER BY rank LIMIT ?`,
-    );
+    const { select, selectStreets } = prepareSelects(db);
     return {
       search(query, limit = 5) {
         const tokens = foldedTokens(query);
@@ -71,7 +90,7 @@ export function openAddressIndex(path: string): AddressIndex | undefined {
           return [];
         }
         const seen = new Set<string>();
-        return rankRows(query, tokens, select.all(matchExpression(tokens), CANDIDATES))
+        return rankRows(query, tokens, candidatesFor(tokens, select, selectStreets))
           .filter((row) => !seen.has(row.address) && seen.add(row.address))
           .slice(0, limit)
           .map(({ address, latitude, longitude }) => ({ address, latitude, longitude }));

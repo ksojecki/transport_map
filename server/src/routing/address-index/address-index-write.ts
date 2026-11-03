@@ -5,7 +5,7 @@ import { formatAddress, type AddressEntry } from './address-entry.ts';
 import { foldAddressText } from './address-fold.ts';
 
 /** Bump when the table layout changes; the reader rejects other versions so ensure rebuilds. */
-export const ADDRESS_INDEX_VERSION = 1;
+export const ADDRESS_INDEX_VERSION = 2;
 
 export type AddressIndexSummary = { rows: number; bytes: number };
 

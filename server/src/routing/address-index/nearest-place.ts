@@ -1,22 +1,8 @@
 export type Place = { name: string; latitude: number; longitude: number };
 
-const CELL_DEGREES = 0.05;
-const MAX_RING = 6;
+type Options = { cellDegrees?: number; maxRing?: number };
 
 const cellKey = (row: number, column: number) => `${row}:${column}`;
-const cellOf = (latitude: number, longitude: number) => [
-  Math.floor(latitude / CELL_DEGREES),
-  Math.floor(longitude / CELL_DEGREES),
-];
-
-function buildGrid(places: Place[]): Map<string, Place[]> {
-  const grid = new Map<string, Place[]>();
-  for (const place of places) {
-    const key = cellKey(...(cellOf(place.latitude, place.longitude) as [number, number]));
-    grid.set(key, [...(grid.get(key) ?? []), place]);
-  }
-  return grid;
-}
 
 /** Keys of the cells exactly `ring` steps away from the centre cell. */
 function ringKeys(row: number, column: number, ring: number): string[] {
@@ -41,12 +27,29 @@ function closest(candidates: Place[], latitude: number, longitude: number): Plac
   );
 }
 
-/** Nearest town, village or city by growing ring search; returns '' when none is close. */
-export function createNearestPlace(places: Place[]) {
-  const grid = buildGrid(places);
+/**
+ * Nearest named point by growing ring search; returns '' when none lies within `maxRing` cells of
+ * `cellDegrees`. The defaults suit towns and villages; a small cell and ring suit dense points.
+ */
+export function createNearestPlace(places: Place[], options: Options = {}) {
+  const { cellDegrees = 0.05, maxRing = 6 } = options;
+  const cellOf = (latitude: number, longitude: number): [number, number] => [
+    Math.floor(latitude / cellDegrees),
+    Math.floor(longitude / cellDegrees),
+  ];
+  const grid = new Map<string, Place[]>();
+  for (const place of places) {
+    const key = cellKey(...cellOf(place.latitude, place.longitude));
+    const cell = grid.get(key);
+    if (cell) {
+      cell.push(place);
+    } else {
+      grid.set(key, [place]);
+    }
+  }
   return (latitude: number, longitude: number): string => {
-    const [row, column] = cellOf(latitude, longitude) as [number, number];
-    for (let ring = 0; ring <= MAX_RING; ring += 1) {
+    const [row, column] = cellOf(latitude, longitude);
+    for (let ring = 0; ring <= maxRing; ring += 1) {
       const found = closest(
         ringKeys(row, column, ring).flatMap((key) => grid.get(key) ?? []),
         latitude,

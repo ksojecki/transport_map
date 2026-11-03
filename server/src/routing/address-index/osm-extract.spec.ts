@@ -34,6 +34,14 @@ beforeAll(async () => {
       { id: 20, lat: 54.351, lon: 18.655 },
       { id: 30, lat: 52.2, lon: 21 },
       { id: 31, lat: 52.201, lon: 21.001 },
+      { id: 40, lat: 54.3, lon: 18.55 },
+      {
+        id: 41,
+        lat: 54.3003,
+        lon: 18.5503,
+        tags: { 'addr:street': 'Graniczna', 'addr:housenumber': '1', 'addr:city': 'Miasto' },
+      },
+      { id: 42, lat: 54.3005, lon: 18.55, tags: { name: 'Wioska', place: 'village' } },
     ],
     plainNodes: [
       { id: 100, lat: 54.25, lon: 18.5, tags: { name: 'Kolbudy', place: 'village' } },
@@ -49,6 +57,7 @@ beforeAll(async () => {
       { id: 1000, refs: [10, 11, 12], tags: { highway: 'residential', name: 'Świętojańska' } },
       { id: 1001, refs: [20, 20], tags: { 'addr:street': 'Długa', 'addr:housenumber': '7' } },
       { id: 1002, refs: [30, 31], tags: { highway: 'residential', name: 'Poza regionem' } },
+      { id: 1004, refs: [40, 40], tags: { highway: 'residential', name: 'Graniczna' } },
       { id: 1003, refs: [10, 11], tags: { highway: 'footway', name: 'Ścieżka' } },
     ],
   });
@@ -72,6 +81,11 @@ describe('extractAddressEntries', () => {
     expect(addresses()).toContain('Kolbudy');
     expect(addresses()).not.toContain('Ścieżka, Gdańsk');
     expect(addresses()).not.toContain('Hidden');
+  });
+
+  it('gives a street the city of the addresses beside it, not of the nearest village node', () => {
+    expect(addresses()).toContain('Graniczna, Miasto');
+    expect(addresses()).not.toContain('Graniczna, Wioska');
   });
 
   it('drops anything outside the region bounds', () => {
