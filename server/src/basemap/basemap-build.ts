@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
-import { BASEMAP_MAX_DATA_ZOOM, TARGET_REGION_BOUNDS } from '@ksojecki/transport-heat-map-shared';
+import { BASEMAP_MAX_DATA_ZOOM, MAP_BOUNDS } from '@ksojecki/transport-heat-map-shared';
 import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
 import { resolveDataDirectory } from '../routing/data-directory.ts';
 import { slimToMbtiles } from './basemap-slim.ts';
@@ -28,7 +28,7 @@ export function basemapBuildUrl(buildDate: string): string {
 
 /** `pmtiles extract` takes `--bbox` as west,south,east,north. */
 export function extractArguments(source: string, output: string): string[] {
-  const { west, south, east, north } = TARGET_REGION_BOUNDS;
+  const { west, south, east, north } = MAP_BOUNDS;
   return [
     'extract',
     source,

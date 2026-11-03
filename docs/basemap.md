@@ -12,7 +12,7 @@ pnpm --filter=@ksojecki/transport-heat-map-server setup:basemap
 #   --bbox=17.1,53.45,20.2,55.25 --maxzoom=14
 ```
 
-- The bbox is `TARGET_REGION_BOUNDS` (`west,south,east,north`). The script probes today and the previous seven days for the newest build (the bucket keeps a week) and logs the build date. Set `BASEMAP_BUILD_DATE=YYYYMMDD` to pin one; `PMTILES_BIN` overrides the binary.
+- The bbox is `MAP_BOUNDS` (`west,south,east,north`). The script probes today and the previous seven days for the newest build (the bucket keeps a week) and logs the build date. Set `BASEMAP_BUILD_DATE=YYYYMMDD` to pin one; `PMTILES_BIN` overrides the binary.
 - `--maxzoom=14` (`BASEMAP_MAX_DATA_ZOOM`). The map goes to zoom 15, so the client overzooms one level (`maxDataZoom` in protomaps-leaflet). Each extra zoom level roughly doubles the file.
 - `setup:ensure` (run by `dev`) builds the file only when it is missing. A failure logs a warning and leaves the map without a base layer.
 - The extract is then slimmed (see [Slimming](#slimming)) and verified with `pmtiles verify`. Everything is written to temporary names and renamed, so a failed run never leaves a half-written file.
@@ -47,7 +47,7 @@ Measured on build `20261102` in headless Chrome with a cold cache (same requests
 | +3 zoom-ins (city)      | 1.23 MB   | 885 KB       | 566 KB | -54%                |
 | Max zoom (15)           | 1.61 MB   | 1.23 MB      | 697 KB | -57%                |
 
-The file shrinks from 114 MB to 51 MB and the whole build takes about 22 s. The map stays legible: roads, rail, water, labels and large land-use blocks remain; building outlines and the thin footpath network are gone, so zoom 13 and 15 look cleaner and emptier. Only the Gdańsk-Gdynia centre was inspected.
+The extract at zoom 14 over the full region was 114 MB (15 s); slimming brought it to 51 MB, and cutting the extract to `MAP_BOUNDS` brings the file to 21 MB. The whole build takes about 20 s. The map stays legible: roads, rail, water, labels and large land-use blocks remain; building outlines and the thin footpath network are gone, so zoom 13 and 15 look cleaner and emptier. Only the Gdańsk-Gdynia centre was inspected.
 
 ## Serving
 
@@ -55,7 +55,7 @@ The file shrinks from 114 MB to 51 MB and the whole build takes about 22 s. The 
 
 ## Client
 
-`web/src/routing/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so zoom and the coverage drawing are unchanged. `maxBounds` and the address search use `MAP_BOUNDS` (shared `region.ts`): Pelplin on the south edge, Lębork west, Elbląg east, the stop extent to the north. The tile file still covers the larger `TARGET_REGION_BOUNDS`. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
+`web/src/routing/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so zoom and the coverage drawing are unchanged. `maxBounds` and the address search use `MAP_BOUNDS` (shared `region.ts`): Pelplin on the south edge, Lębork west, Elbląg east, the stop extent to the north. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
 
 ## Refresh
 
