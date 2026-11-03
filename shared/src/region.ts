@@ -6,12 +6,12 @@ export const TARGET_REGION_BOUNDS = {
   east: 20.2,
 } as const;
 
-/** The area users can pan over: the extent of the served stops plus a small margin, without the empty sea to the north. */
+/** The area users can pan over and start from: Pelplin on the south edge, Lębork west, Elbląg east. */
 export const MAP_BOUNDS = {
-  south: 53.43,
-  west: 17.07,
+  south: 53.92,
+  west: 17.72,
   north: 54.85,
-  east: 20.2,
+  east: 19.43,
 } as const;
 
 /** Same-origin URL of the self-hosted vector basemap (PMTiles, read with HTTP Range requests). */

@@ -55,7 +55,7 @@ The file shrinks from 114 MB to 51 MB and the whole build takes about 22 s. The 
 
 ## Client
 
-`web/src/routing/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so `maxBounds`, zoom 9-15 and the coverage drawing are unchanged. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
+`web/src/routing/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so zoom and the coverage drawing are unchanged. `maxBounds` and the address search use `MAP_BOUNDS` (shared `region.ts`): Pelplin on the south edge, Lębork west, Elbląg east, the stop extent to the north. The tile file still covers the larger `TARGET_REGION_BOUNDS`. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
 
 ## Refresh
 
