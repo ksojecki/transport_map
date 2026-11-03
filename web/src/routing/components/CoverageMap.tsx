@@ -30,36 +30,6 @@ const MAX_BOUNDS: L.LatLngBoundsLiteral = [
   [TARGET_REGION_BOUNDS.north, TARGET_REGION_BOUNDS.east],
 ];
 
-/**
- * The most zoomed-out view is a fixed overview of the network: it cannot be dragged and returns to
- * the default centre. While a result is shown the centre stays where the result was fitted.
- */
-function LockAtMinZoom({ recenter }: { recenter: boolean }) {
-  const map = useMap();
-
-  useEffect(() => {
-    const sync = () => {
-      if (map.getZoom() > map.getMinZoom()) {
-        map.dragging.enable();
-        map.keyboard.enable();
-        return;
-      }
-      map.dragging.disable();
-      map.keyboard.disable();
-      if (recenter) {
-        map.setView(DEFAULT_CENTER, map.getZoom(), { animate: false });
-      }
-    };
-    sync();
-    map.on('zoomend', sync);
-    return () => {
-      map.off('zoomend', sync);
-    };
-  }, [map, recenter]);
-
-  return null;
-}
-
 function Basemap() {
   const map = useMap();
   const { t } = useTranslation(ROUTING_NS);
@@ -142,7 +112,6 @@ export function CoverageMap({ coverage, point }: CoverageMapProps) {
       preferCanvas
       zoom={DEFAULT_ZOOM}
     >
-      <LockAtMinZoom recenter={!coverage} />
       <Basemap />
       <MapOverlays coverage={coverage} point={point} />
     </MapContainer>
