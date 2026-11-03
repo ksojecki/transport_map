@@ -3,7 +3,7 @@ import { BASEMAP_URL } from '@ksojecki/transport-heat-map-shared';
 import { basemapLayerOptions } from './basemapLayer';
 
 describe('basemap layer', () => {
-  const options = basemapLayerOptions({ attribution: '© OpenStreetMap contributors', maxZoom: 15 });
+  const options = basemapLayerOptions({ maxZoom: 15 });
 
   it('reads the same-origin PMTiles file and never an OpenStreetMap tile host', () => {
     expect(options.url).toBe(BASEMAP_URL);
@@ -15,9 +15,7 @@ describe('basemap layer', () => {
     expect(options.maxZoom).toBe(15);
   });
 
-  it('credits OpenStreetMap contributors and Protomaps', () => {
-    expect(options.attribution).toContain('https://www.openstreetmap.org/copyright');
-    expect(options.attribution).toContain('© OpenStreetMap contributors');
-    expect(options.attribution).toContain('Protomaps');
+  it('uses the grayscale flavor', () => {
+    expect(options.flavor).toBe('grayscale');
   });
 });

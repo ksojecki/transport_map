@@ -15,7 +15,7 @@ export function defaultTravelOptions(now = new Date()): TravelOptions {
   return {
     date: defaultTravelDate(now),
     time: `${hour}:${String(Math.floor(Number(minute) / 5) * 5).padStart(2, '0')}`,
-    journeyLimit: 20,
+    journeyLimit: 30,
     walkMinutes: 5,
     minimumTransfer: 2,
     includeTransfers: true,

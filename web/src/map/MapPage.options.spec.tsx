@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type * as api from './api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADDRESS_HISTORY_KEY } from './hooks/addressHistory';
@@ -32,14 +32,12 @@ describe('MapPage coverage options', () => {
     renderPage();
     await setDateAndTime();
 
-    fireEvent.change(screen.getByRole('slider', { name: /Maximum travel time/ }), {
-      target: { value: '45' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: '60 min' }));
     fireEvent.click(screen.getByLabelText('Transfers'));
 
     await waitFor(() =>
       expect(calculateCoverage).toHaveBeenLastCalledWith(
-        expect.objectContaining({ journeyLimit: 45, includeTransfers: false }),
+        expect.objectContaining({ journeyLimit: 60, includeTransfers: false }),
         expect.any(AbortSignal),
       ),
     );
@@ -48,12 +46,33 @@ describe('MapPage coverage options', () => {
     ).toContain('5 min · up to 360 m');
   });
 
-  it('uses 10-minute journey steps and uses 5-minute walking steps', async () => {
+  it('offers journey limit presets and sends the chosen one to the coverage API', async () => {
+    localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([home]));
+    renderPage();
+    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
+
+    const group = screen.getByRole('group', { name: 'Maximum travel time' });
+    const presets = within(group).getAllByRole('button');
+    expect(presets.map((button) => button.textContent)).toEqual([
+      '20 min',
+      '30 min',
+      '60 min',
+      '90 min',
+    ]);
+    expect(screen.getByRole('button', { name: '30 min' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: '90 min' }));
+    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
+    expect(calculateCoverage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ journeyLimit: 90 }),
+      expect.any(AbortSignal),
+    );
+    expect(screen.getByRole('button', { name: '90 min' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('uses 5-minute walking steps', async () => {
     renderPage();
     await screen.findByLabelText('Date');
-    expect(screen.getByRole('slider', { name: /Maximum travel time/ }).getAttribute('step')).toBe(
-      '10',
-    );
     const walk = screen.getByRole('slider', { name: /Walking time/ });
     expect(walk.getAttribute('step')).toBe('5');
     expect(walk.getAttribute('min')).toBe('5');
@@ -76,19 +95,12 @@ describe('MapPage coverage options', () => {
     renderPage();
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
 
-    const limit = screen.getByRole('slider', { name: /Maximum travel time/ });
-    fireEvent.change(limit, { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: '60 min' }));
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
-    await waitFor(() =>
-      expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled(),
-    );
+    await waitFor(() => expect(screen.getByRole('button', { name: '60 min' })).toBeEnabled());
 
-    fireEvent.change(screen.getByRole('slider', { name: /Maximum travel time/ }), {
-      target: { value: '20' },
-    });
-    await waitFor(() =>
-      expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled(),
-    );
+    fireEvent.click(screen.getByRole('button', { name: '30 min' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: '60 min' })).toBeEnabled());
     expect(calculateCoverage).toHaveBeenCalledTimes(2);
   });
 
@@ -97,20 +109,12 @@ describe('MapPage coverage options', () => {
     renderPage();
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
 
-    fireEvent.change(screen.getByRole('slider', { name: /Maximum travel time/ }), {
-      target: { value: '40' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: '90 min' }));
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
-    await waitFor(() =>
-      expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled(),
-    );
+    await waitFor(() => expect(screen.getByRole('button', { name: '90 min' })).toBeEnabled());
 
-    fireEvent.change(screen.getByRole('slider', { name: /Maximum travel time/ }), {
-      target: { value: '10' },
-    });
-    await waitFor(() =>
-      expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled(),
-    );
+    fireEvent.click(screen.getByRole('button', { name: '20 min' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: '90 min' })).toBeEnabled());
     expect(calculateCoverage).toHaveBeenCalledTimes(2);
   });
 
@@ -121,9 +125,7 @@ describe('MapPage coverage options', () => {
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
     expect(await screen.findByText('No stops within walking time of the address.')).toBeTruthy();
 
-    fireEvent.change(screen.getByRole('slider', { name: /Maximum travel time/ }), {
-      target: { value: '30' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: '60 min' }));
     expect(screen.queryByText('No stops within walking time of the address.')).toBeNull();
     expect(screen.getByRole('status', { name: 'Searching connections' })).toBeTruthy();
   });
@@ -133,18 +135,17 @@ describe('MapPage coverage options', () => {
     renderPage();
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
 
-    const limit = screen.getByRole('slider', { name: /Maximum travel time/ });
-    fireEvent.change(limit, { target: { value: '30' } });
-    fireEvent.change(limit, { target: { value: '40' } });
+    fireEvent.click(screen.getByRole('button', { name: '60 min' }));
+    fireEvent.click(screen.getByRole('button', { name: '90 min' }));
 
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
     expect(calculateCoverage).toHaveBeenLastCalledWith(
-      expect.objectContaining({ journeyLimit: 40 }),
+      expect.objectContaining({ journeyLimit: 90 }),
       expect.any(AbortSignal),
     );
   });
 
-  it('applies a slider drag only on pointer release', async () => {
+  it('applies a walking slider drag only on pointer release', async () => {
     localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([home]));
     renderPage();
     await setDateAndTime();
@@ -152,17 +153,17 @@ describe('MapPage coverage options', () => {
     await waitFor(() =>
       expect(screen.queryByRole('status', { name: 'Searching connections' })).toBeNull(),
     );
-    const limit = screen.getByRole('slider', { name: /Maximum travel time/ });
+    const walk = screen.getByRole('slider', { name: /Walking time/ });
 
-    fireEvent.pointerDown(limit);
-    fireEvent.change(limit, { target: { value: '40' } });
-    fireEvent.change(limit, { target: { value: '50' } });
+    fireEvent.pointerDown(walk);
+    fireEvent.change(walk, { target: { value: '10' } });
+    fireEvent.change(walk, { target: { value: '15' } });
     await new Promise((done) => setTimeout(done, 400));
     expect(calculateCoverage).toHaveBeenCalledTimes(1);
 
-    fireEvent.pointerUp(limit);
+    fireEvent.pointerUp(walk);
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
-    expect(calculateCoverage.mock.calls[1][0]).toMatchObject({ journeyLimit: 50 });
+    expect(calculateCoverage.mock.calls[1][0]).toMatchObject({ walkMinutes: 15 });
   });
 
   it('hides the minimum transfer slider without transfers', async () => {

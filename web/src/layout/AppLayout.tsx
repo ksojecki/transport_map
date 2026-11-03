@@ -16,6 +16,7 @@ export function AppLayout() {
       fullScreen={onMap}
       items={[
         { label: t('navMap'), to: projectConfig.routes.map },
+        { label: t('navIdea'), to: projectConfig.routes.idea },
         { label: t('navSources'), to: projectConfig.routes.sources },
       ]}
       menuLabel={t('menuLabel')}

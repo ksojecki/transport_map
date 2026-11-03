@@ -64,9 +64,11 @@ export function RangeField({
   return (
     <div className="flex flex-col gap-1 text-sm">
       <span className="flex items-center justify-between gap-2">
-        <span>{label}</span>
-        <span className="flex items-center gap-1">
-          <output className="tabular-nums text-base-content/70">{valueLabel}</output>
+        <span className="min-w-0">{label}</span>
+        <span className="flex shrink-0 items-center gap-1">
+          <output className="whitespace-nowrap tabular-nums text-base-content/70">
+            {valueLabel}
+          </output>
           {help ? <HelpButton text={help} /> : null}
         </span>
       </span>

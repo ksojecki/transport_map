@@ -33,17 +33,32 @@ const MAX_BOUNDS: L.LatLngBoundsLiteral = [
   [MAP_BOUNDS.north, MAP_BOUNDS.east],
 ];
 
-function Basemap() {
+/** Leaflet measures its container once; tell it when the layout (e.g. the phone sheet) resizes it. */
+function ResizeSync() {
   const map = useMap();
-  const { t } = useTranslation(MAP_NS);
 
   useEffect(() => {
-    const layer = createBasemapLayer({ attribution: t('map.attribution'), maxZoom: MAX_ZOOM });
+    if (typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+
+  return null;
+}
+
+function Basemap() {
+  const map = useMap();
+
+  useEffect(() => {
+    const layer = createBasemapLayer({ maxZoom: MAX_ZOOM });
     layer.addTo(map);
     return () => {
       layer.remove();
     };
-  }, [map, t]);
+  }, [map]);
 
   return null;
 }
@@ -106,6 +121,7 @@ export function CoverageMap({ coverage, point }: CoverageMapProps) {
   return (
     <MapContainer
       aria-label={t('map.aria')}
+      attributionControl={false}
       center={DEFAULT_CENTER}
       maxBounds={MAX_BOUNDS}
       maxBoundsViscosity={1}
@@ -116,6 +132,7 @@ export function CoverageMap({ coverage, point }: CoverageMapProps) {
       zoom={DEFAULT_ZOOM}
     >
       <Basemap />
+      <ResizeSync />
       <MapOverlays coverage={coverage} point={point} />
     </MapContainer>
   );

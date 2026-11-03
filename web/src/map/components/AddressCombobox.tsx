@@ -1,7 +1,5 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconButton } from '@ksojecki/platform-ui/actions';
-import { TbSearch } from '@ksojecki/platform-ui/icons';
 import type { AddressPoint } from '../api';
 import { MAP_NS } from '../i18n';
 
@@ -11,7 +9,6 @@ interface Option {
 }
 
 interface AddressComboboxProps {
-  busy: boolean;
   disabled?: boolean;
   history: AddressPoint[];
   input: string;
@@ -140,28 +137,6 @@ function useComboboxState(props: AddressComboboxProps, options: Option[]) {
   };
 }
 
-function SearchButton({ busy, disabled, input, onSubmit }: AddressComboboxProps) {
-  const { t } = useTranslation(MAP_NS);
-
-  return (
-    <IconButton
-      className="join-item"
-      disabled={disabled || busy || !input.trim()}
-      icon={
-        busy ? (
-          <span className="loading loading-spinner loading-xs" />
-        ) : (
-          <TbSearch className="size-5" />
-        )
-      }
-      label={t('address.search')}
-      onClick={onSubmit}
-      purpose="confirm"
-      size="sm"
-    />
-  );
-}
-
 export function AddressCombobox(props: AddressComboboxProps) {
   const { t } = useTranslation(MAP_NS);
   const id = useId();
@@ -200,7 +175,6 @@ export function AddressCombobox(props: AddressComboboxProps) {
               value={props.input}
             />
           </div>
-          <SearchButton {...props} />
         </div>
         {state.expanded && !props.disabled ? (
           <div

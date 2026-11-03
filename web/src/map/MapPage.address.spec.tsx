@@ -49,7 +49,7 @@ describe('MapPage address entry', () => {
         longitude: home.longitude,
         date: '2030-01-02',
         time: '08:30',
-        journeyLimit: 20,
+        journeyLimit: 30,
         walkMinutes: 5,
         minimumTransfer: 2,
         includeTransfers: true,
@@ -149,5 +149,22 @@ describe('MapPage address entry', () => {
     await screen.findByLabelText('Date');
     expect(screen.queryByRole('button', { name: 'Calculate connections' })).toBeNull();
     expect(calculateCoverage).not.toHaveBeenCalled();
+  });
+
+  it('keeps advanced options in a disclosure and submits the address from the primary button', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await setDateAndTime();
+
+    const transfers = screen.getByLabelText('Transfers');
+    expect(transfers.closest('details')).toContainElement(transfers);
+    expect(screen.getByText('Walking, rail, transfers').closest('details')).toContainElement(
+      transfers,
+    );
+
+    await user.type(screen.getByLabelText('Address'), 'Jana z Kolna 1');
+    await user.click(screen.getByRole('button', { name: 'Show what I can reach' }));
+
+    expect(searchAddresses).toHaveBeenCalledWith('Jana z Kolna 1', expect.any(AbortSignal));
   });
 });

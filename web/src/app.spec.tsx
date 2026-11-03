@@ -36,6 +36,7 @@ describe('transport heat map app', () => {
     await renderApp(['pl-PL', 'en']);
 
     expect(screen.getByTestId('map-page')).not.toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Idea' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Źródła' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Mapa' })[0].getAttribute('aria-current')).toBe(
       'page',
@@ -71,6 +72,14 @@ describe('transport heat map app', () => {
       '/map',
     );
     expect(
+      megaMenu.getByRole('link', { hidden: true, name: 'The idea' }).getAttribute('href'),
+    ).toBe('/idea');
+    const navOrder = megaMenu
+      .getAllByRole('link', { hidden: true })
+      .map((link) => link.textContent)
+      .filter((name) => ['Map', 'The idea', 'Sources'].includes(name ?? ''));
+    expect(navOrder).toEqual(['Map', 'The idea', 'Sources']);
+    expect(
       megaMenu.getByRole('link', { hidden: true, name: 'Sources' }).getAttribute('aria-current'),
     ).toBe('page');
     expect(
@@ -87,6 +96,15 @@ describe('transport heat map app', () => {
     expect(screen.getByRole('img', { name: /heat map/i })).not.toBeNull();
     expect(screen.queryByTestId('map-page')).toBeNull();
     expect(screen.getByRole('link', { name: 'Open the map' }).getAttribute('href')).toBe('/map');
+    expect(screen.getByRole('link', { name: 'Read the idea' }).getAttribute('href')).toBe('/idea');
+  });
+
+  it('renders the idea page with a link to the map', async () => {
+    await renderApp(['en'], '/idea');
+
+    expect(screen.getByRole('heading', { level: 1, name: 'The 15-minute city' })).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Open the map' }).getAttribute('href')).toBe('/map');
+    expect(screen.queryByTestId('map-page')).toBeNull();
   });
 
   it('renders the sources page with methodology notes', async () => {
