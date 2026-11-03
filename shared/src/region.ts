@@ -20,5 +20,11 @@ export const BASEMAP_URL = '/api/basemap/basemap.pmtiles';
 /** The basemap has no data beyond this zoom; the client overzooms past it. */
 export const BASEMAP_MAX_DATA_ZOOM = 13;
 
-/** The most zoomed-out level the map shows; the basemap holds no tiles below it. */
+/** The most zoomed-out level the map shows. */
 export const MAP_MIN_ZOOM = 10;
+
+/**
+ * The lowest data zoom the basemap holds. protomaps-leaflet draws 512 px tiles (its `levelDiff`
+ * defaults to 1), so display zoom N reads data zoom N - 1.
+ */
+export const BASEMAP_MIN_DATA_ZOOM = MAP_MIN_ZOOM - 1;
