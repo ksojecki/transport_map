@@ -157,17 +157,25 @@ function positionOf(item: Pending, located: Located) {
   return { latitude: located.latitudes[at], longitude: located.longitudes[at] };
 }
 
+type CityLookup = (latitude: number, longitude: number) => string;
+
+/** Streets and city-less addresses take the city of the closest tagged address, then the nearest place. */
 function toEntry(
   item: Pending,
   located: Located,
   bounds: Bounds,
-  nearestPlace: (latitude: number, longitude: number) => string,
+  cityNear: CityLookup,
+  nearestPlace: CityLookup,
 ): AddressEntry | undefined {
   const { latitude, longitude } = positionOf(item, located);
   if (latitude === undefined || longitude === undefined || !inside(bounds, latitude, longitude)) {
     return undefined;
   }
-  const city = item.city || (item.kind === 'place' ? '' : nearestPlace(latitude, longitude));
+  const city =
+    item.city ||
+    (item.kind === 'place'
+      ? ''
+      : cityNear(latitude, longitude) || nearestPlace(latitude, longitude));
   return {
     kind: item.kind,
     street: item.street,
@@ -176,6 +184,21 @@ function toEntry(
     latitude,
     longitude,
   };
+}
+
+/** One point per city per ~200 m keeps the lookup small; ~500 m cells with one ring reach ~1 km. */
+function createCityNear(pending: Pending[], located: Located, bounds: Bounds): CityLookup {
+  const sampled = new Map<string, Place>();
+  for (const item of pending) {
+    const { latitude, longitude } = positionOf(item, located);
+    if (item.kind === 'address' && item.city && latitude !== undefined && longitude !== undefined) {
+      if (inside(bounds, latitude, longitude)) {
+        const key = `${item.city}|${Math.round(latitude / 0.002)}|${Math.round(longitude / 0.002)}`;
+        sampled.set(key, { name: item.city, latitude, longitude });
+      }
+    }
+  }
+  return createNearestPlace([...sampled.values()], { cellDegrees: 0.005, maxRing: 1 });
 }
 
 const dedupeKey = (entry: AddressEntry) =>
@@ -191,9 +214,10 @@ export async function extractAddressEntries(path: string, bounds: Bounds): Promi
   const { pending, places, nodeIds } = await collect(path, bounds);
   const located = await locate(path, nodeIds);
   const nearestPlace = createNearestPlace(places);
+  const cityNear = createCityNear(pending, located, bounds);
   const seen = new Set<string>();
   return pending.flatMap((item) => {
-    const entry = toEntry(item, located, bounds, nearestPlace);
+    const entry = toEntry(item, located, bounds, cityNear, nearestPlace);
     if (!entry || seen.has(dedupeKey(entry))) {
       return [];
     }

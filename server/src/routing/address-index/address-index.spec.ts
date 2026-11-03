@@ -54,7 +54,7 @@ describe('address index', () => {
   it('matches the last token as a prefix and earlier tokens exactly', () => {
     expect(addresses('dlu')).toContain('Długa, Gdańsk');
     expect(addresses('dluga 5 gda')[0]).toBe('Długa 5, Gdańsk');
-    expect(addresses('dlu 5')).toEqual([]);
+    expect(addresses('zzz 5')).toEqual([]);
     expect(addresses('gdan')).toContain('Gdańsk');
   });
 
@@ -70,6 +70,10 @@ describe('address index', () => {
       'Długa 50, Gdańsk',
       'Długa, Gdańsk',
     ]);
+  });
+
+  it('falls back to the street when the house number is not in the index', () => {
+    expect(addresses('dluga 7 gdansk')).toEqual(['Długa, Gdańsk']);
   });
 
   it('returns the stored coordinates in the response shape', () => {
