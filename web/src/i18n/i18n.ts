@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import { initPlatformI18n, resolveInitialLocale } from '@ksojecki/platform-web-platform';
-import { routingResources } from '../routing';
+import { mapResources } from '../map/i18n';
 import { projectConfig } from '../projectConfig';
 import { pagesResources } from './pages';
 
@@ -31,8 +31,8 @@ export const layoutResources = {
 
 initPlatformI18n(i18n, {
   resources: {
-    en: { ...routingResources.en, layout: layoutResources.en, pages: pagesResources.en },
-    pl: { ...routingResources.pl, layout: layoutResources.pl, pages: pagesResources.pl },
+    en: { ...mapResources.en, layout: layoutResources.en, pages: pagesResources.en },
+    pl: { ...mapResources.pl, layout: layoutResources.pl, pages: pagesResources.pl },
   },
   defaultNS: 'layout',
   lng: resolveInitialLocale(projectConfig.languageStorageKey),

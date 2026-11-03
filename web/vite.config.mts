@@ -14,7 +14,7 @@ export default defineConfig(({ command }) =>
     test: {
       globals: true,
       environment: 'jsdom',
-      setupFiles: ['./src/routing/test-setup.ts'],
+      setupFiles: ['./src/map/test-setup.ts'],
       reporters: [
         'default',
         ...(process.env.CI ? ['github-actions'] : []),
