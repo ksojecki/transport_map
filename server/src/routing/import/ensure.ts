@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
-import { writeTimetableStore } from '../timetable-store-file.ts';
-import { loadTimetableStore } from '../timetable-store.ts';
+import { writeTimetableStore } from '../timetable-store/file.ts';
+import { loadTimetableStore } from '../timetable-store/store.ts';
 
 const logger = createRootLogger('transport-heat-map');
 

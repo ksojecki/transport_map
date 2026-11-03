@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
 import { resolveDataDirectory } from '../data-directory.ts';
-import { writeTimetableStore } from '../timetable-store-file.ts';
+import { writeTimetableStore } from '../timetable-store/file.ts';
 import { collectFeedFiles, feeds, type SourceFiles } from './feeds.ts';
 import { createSchema } from './schema.ts';
 import { polregioSections } from './polregio.ts';

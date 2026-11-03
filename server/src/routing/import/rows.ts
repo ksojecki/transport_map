@@ -1,7 +1,7 @@
 import { createReadStream } from 'node:fs';
 import type Database from 'better-sqlite3';
-import { namespaceId } from '../namespace-id.ts';
-import { createGtfsParser } from '../gtfs-csv.ts';
+import { namespaceId } from './namespace-id.ts';
+import { createGtfsParser } from './gtfs-csv.ts';
 import { feeds, type SourceFiles } from './feeds.ts';
 import { columns, quote, required, requiredColumns, type TableName } from './schema.ts';
 import type { PolregioSections } from './polregio.ts';

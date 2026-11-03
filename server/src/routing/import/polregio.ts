@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { createGtfsParser } from '../gtfs-csv.ts';
+import { createGtfsParser } from './gtfs-csv.ts';
 
 const gdanskCenter = { lat: 54.352, lon: 18.646 };
 const polregioRadiusKm = 100;

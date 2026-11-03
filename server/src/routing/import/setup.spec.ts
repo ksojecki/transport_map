@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { expect, test } from 'vitest';
-import { loadTimetableStore } from '../timetable-store.ts';
+import { loadTimetableStore } from '../timetable-store/store.ts';
 import { main } from './setup.ts';
 
 test('imports the common date window and preserves the previous database on expiry', async () => {
