@@ -52,7 +52,7 @@ export const MIN_POLYGON_EXTENT = 24;
 /** Zooms up to this one are the overview, where only large, clearly visible land areas stay. */
 export const OVERVIEW_MAX_ZOOM = 11;
 
-/** Polygon size floor for the overview (~6 px at zoom 10). */
+/** Polygon size floor for the overview (~12 px on the 512 px tiles the client draws). */
 export const OVERVIEW_MIN_POLYGON_EXTENT = 96;
 
 /** Landuse kinds still readable at overview scale; small facilities (schools, cemeteries) are not. */

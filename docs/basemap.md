@@ -13,7 +13,7 @@ pnpm --filter=@ksojecki/transport-heat-map-server setup:basemap
 ```
 
 - The bbox is `MAP_BOUNDS` (`west,south,east,north`). The script probes today and the previous seven days for the newest build (the bucket keeps a week) and logs the build date. Set `BASEMAP_BUILD_DATE=YYYYMMDD` to pin one; `PMTILES_BIN` overrides the binary.
-- `--maxzoom=13` (`BASEMAP_MAX_DATA_ZOOM`). The map goes to zoom 15, so the client overzooms two levels (`maxDataZoom` in protomaps-leaflet). Each extra zoom level roughly doubles the file; zoom 14 alone was 54% of it. The slimmed file holds only zoom 10 to 13 (`MAP_MIN_ZOOM` is the least zoomed-out level the map shows), so the unused zoom 0-9 tiles (about 2 MB) are not copied.
+- `--maxzoom=13` (`BASEMAP_MAX_DATA_ZOOM`). The map goes to zoom 15, so the client overzooms two levels (`maxDataZoom` in protomaps-leaflet). Each extra zoom level roughly doubles the file; zoom 14 alone was 54% of it. The slimmed file holds only data zoom 9 to 13 (`BASEMAP_MIN_DATA_ZOOM`). protomaps-leaflet draws 512 px tiles (`levelDiff` 1), so display zoom N reads data zoom N - 1; the map's minimum zoom is 10 (`MAP_MIN_ZOOM`), so data zoom 0-8 is never read and is not copied. Dropping data zoom 9 as well leaves a blank map at the minimum zoom.
 - `setup:ensure` (run by `dev`) builds the file only when it is missing. A failure logs a warning and leaves the map without a base layer.
 - The extract is then slimmed (see [Slimming](#slimming)) and verified with `pmtiles verify`. Everything is written to temporary names and renamed, so a failed run never leaves a half-written file.
 
@@ -32,7 +32,7 @@ Zoom 13 is the shipped extract zoom (the table is the raw extract over the origi
 The `landuse` layer is the bulk of low-zoom tiles (81% of a zoom-10 tile) and buildings plus footpaths dominate at city zoom (about half of a zoom-13 tile). The map is a transit-reach map and the walking estimate is a straight line, so `mvt-slim.ts` rewrites each tile and leaves the other layers byte for byte:
 
 - drops the whole `buildings` layer and the `pois` layer (the style paints nothing from it);
-- at zoom 10-11 (the overview) keeps only large landuse (polygons of at least 96 tile units, ~6 px) of the kinds readable at that scale: forest, wood, park, national park, protected area, nature reserve, industrial, military, airfield, aerodrome, beach and sand;
+- at data zoom 9-11 (the overview) keeps only large landuse (polygons of at least 96 tile units, ~12 px) of the kinds readable at that scale: forest, wood, park, national park, protected area, nature reserve, industrial, military, airfield, aerodrome, beach and sand;
 - drops every `roads` feature with `kind=path` (trails, footways, tracks, steps, sidewalks); other roads, including service roads, and rail stay;
 - drops `places` labels with `kind=locality` and `kind_detail` `locality` or `isolated_dwelling` (generic spots such as meadows, hollows and single farms; towns, villages, hamlets and city districts stay);
 - drops settlement labels (`locality`, `neighbourhood`, `macrohood`) with no served stop within 2 km, using the stops in `data/timetable.bin` (without that file the labels stay and the build logs a warning), so the map names only places the network reaches;
@@ -48,7 +48,7 @@ Measured on build `20261102` in headless Chrome with a cold cache (same requests
 | +3 zoom-ins (city) | 1.23 MB   | 885 KB       | 506 KB | -59%                |
 | Max zoom (15)      | 1.61 MB   | 1.23 MB      | 506 KB | -69%                |
 
-The extract at zoom 14 over the full region was 114 MB (15 s); slimming brought it to 51 MB, and cutting the extract to `MAP_BOUNDS` brings the file to 21 MB. Stopping at zoom 13, skipping zoom 0-9, dropping `pois` and lighter overview landuse bring it to 9.7 MB; the build takes about 12 s. The map stays legible: roads, rail, water, labels and large land-use blocks remain; building outlines and the thin footpath network are gone, so zoom 13 and 15 look cleaner and emptier. Only the Gdańsk-Gdynia centre was inspected.
+The extract at zoom 14 over the full region was 114 MB (15 s); slimming brought it to 51 MB, and cutting the extract to `MAP_BOUNDS` brings the file to 21 MB. Stopping at data zoom 13, skipping data zoom 0-8, dropping `pois` and lighter overview landuse bring it to 10 MB; the build takes about 12 s. The map stays legible: roads, rail, water, labels and large land-use blocks remain; building outlines and the thin footpath network are gone, so zoom 13 and 15 look cleaner and emptier. Only the Gdańsk-Gdynia centre was inspected.
 
 ## Serving
 
