@@ -8,7 +8,6 @@ const POLREGIO_URL = 'https://polregio.pl/pl/bip/rozklad-jazdy/';
 const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 
 const gtfsLabels = ['ZTM Gdańsk', 'ZKM Gdynia', 'SKM', 'POLREGIO'];
-const geocodingLabels = ['Photon', 'Nominatim'];
 const tilesLabels = ['Protomaps'];
 
 function SourceGroup({ title, children }: { title: string; children: ReactNode }) {
@@ -52,7 +51,6 @@ export function SourcesPage() {
       </SourceGroup>
       <SourceGroup title={t('geocodingTitle')}>
         <Paragraph>{t('geocodingText')}</Paragraph>
-        <LinkList labels={geocodingLabels} />
         <Paragraph>
           {t('geocodingAttributionBefore')}
           <Link rel="noreferrer" target="_blank" to={OSM_COPYRIGHT_URL}>

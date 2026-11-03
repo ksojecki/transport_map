@@ -20,7 +20,7 @@ export async function ensureAddressIndex(directory: string): Promise<void> {
   } catch (error) {
     logger.warn(
       { error: error instanceof Error ? error.message : String(error) },
-      'Address index build failed; address search will fall back to Photon and Nominatim.',
+      'Address index build failed; address search will return no results.',
     );
   }
 }
