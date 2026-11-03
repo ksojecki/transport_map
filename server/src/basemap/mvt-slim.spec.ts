@@ -120,6 +120,23 @@ describe('slimTile', () => {
     expect(slimTile(tile)).toEqual(tile);
   });
 
+  it('keeps only large polygons and overview landuse kinds at zoom 10', () => {
+    const tile = layer(
+      'landuse',
+      [polygon(200, [0, 0]), polygon(50, [0, 0]), polygon(200, [0, 1])],
+      ['park', 'school'],
+    );
+    expect(slimTile(tile, { zoom: 10 })).toEqual(
+      layer('landuse', [polygon(200, [0, 0])], ['park', 'school']),
+    );
+    expect(slimTile(tile, { zoom: 13 })).toEqual(tile);
+  });
+
+  it('removes the pois layer entirely', () => {
+    const tile = Buffer.concat([layer('pois', [polygon(100, [0, 0])], ['x']), roads]);
+    expect(slimTile(tile)).toEqual(roads);
+  });
+
   it('removes the buildings layer entirely', () => {
     const tile = Buffer.concat([layer('buildings', [polygon(100, [0, 0])], ['x']), roads]);
     expect(slimTile(tile)).toEqual(roads);

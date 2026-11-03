@@ -18,4 +18,7 @@ export const MAP_BOUNDS = {
 export const BASEMAP_URL = '/api/basemap/basemap.pmtiles';
 
 /** The basemap has no data beyond this zoom; the client overzooms past it. */
-export const BASEMAP_MAX_DATA_ZOOM = 14;
+export const BASEMAP_MAX_DATA_ZOOM = 13;
+
+/** The most zoomed-out level the map shows; the basemap holds no tiles below it. */
+export const MAP_MIN_ZOOM = 10;
