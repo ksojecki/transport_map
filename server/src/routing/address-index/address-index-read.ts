@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3';
-import { rankExplicitLocality } from '../geocoding.ts';
+import { rankExplicitLocality } from '../api/geocoding.ts';
 import { foldAddressText, foldedTokens } from './address-fold.ts';
 import { ADDRESS_INDEX_VERSION } from './address-index-write.ts';
 

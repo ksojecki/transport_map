@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { loadTimetableStore } from '../routing/timetable-store.ts';
+import { loadTimetableStore } from '../routing/timetable-store/store.ts';
 
 /** A settlement label is kept only if a served stop is this close (kilometres). */
 export const REACH_KM = 2;

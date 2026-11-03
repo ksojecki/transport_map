@@ -3,8 +3,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { fixture } from '../test-fixtures.test-utils.ts';
-import { loadTimetableStore } from '../timetable-store.ts';
+import { fixture } from '../coverage/fixtures.test-utils.ts';
+import { loadTimetableStore } from '../timetable-store/store.ts';
 import { ensureData } from './ensure.ts';
 
 test('builds only the store from an existing sqlite, imports when sqlite is missing', async () => {
