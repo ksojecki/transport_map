@@ -58,7 +58,7 @@ export function ResultSummaryOverlay({ options, ready }: ResultSummaryProps) {
               onClick={() => setExpanded((value) => !value)}
               size="sm"
               square
-              tone="ghost"
+              tone="default"
             >
               <TbChevronDown
                 aria-hidden="true"

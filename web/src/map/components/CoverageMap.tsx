@@ -18,7 +18,9 @@ import {
   getMapKit,
   type MapLabels,
 } from '../draw/drawCoverage';
+import { MARKER_PALETTES } from '../draw/routeColors';
 import { createBasemapLayer } from '../draw/basemapLayer';
+import { useDarkScheme } from '../hooks/useDarkScheme';
 
 export interface CoverageMapProps {
   /** The result together with the origin it was calculated for. */
@@ -49,22 +51,23 @@ function ResizeSync() {
   return null;
 }
 
-function Basemap() {
+function Basemap({ dark }: { dark: boolean }) {
   const map = useMap();
 
   useEffect(() => {
-    const layer = createBasemapLayer({ maxZoom: MAX_ZOOM });
+    const layer = createBasemapLayer({ maxZoom: MAX_ZOOM, dark });
     layer.addTo(map);
     return () => {
       layer.remove();
     };
-  }, [map]);
+  }, [map, dark]);
 
   return null;
 }
 
-function MapOverlays({ coverage, point }: CoverageMapProps) {
+function MapOverlays({ coverage, point, dark }: CoverageMapProps & { dark: boolean }) {
   const map = useMap();
+  const palette = dark ? MARKER_PALETTES.dark : MARKER_PALETTES.light;
   const { t } = useTranslation(MAP_NS);
 
   useEffect(() => {
@@ -85,12 +88,13 @@ function MapOverlays({ coverage, point }: CoverageMapProps) {
       map,
       point,
       t('address.markerPopup', { address: point.address }),
+      palette,
     );
     marker.addTo(map);
     return () => {
       marker.remove();
     };
-  }, [map, point, t]);
+  }, [map, point, t, palette]);
 
   useEffect(() => {
     if (!coverage) {
@@ -102,7 +106,7 @@ function MapOverlays({ coverage, point }: CoverageMapProps) {
       destination: (name, minutes) => t('map.destination', { name, minutes }),
       originStop: (name) => t('map.originStop', { name }),
     };
-    const group = drawCoverage(map, coverage.origin, coverage.data, labels).addTo(map);
+    const group = drawCoverage(map, coverage.origin, coverage.data, labels, palette).addTo(map);
     const bounds = group.getBounds();
     if (bounds.isValid()) {
       map.fitBounds(bounds, { maxZoom: ORIGIN_ZOOM, padding: [32, 32] });
@@ -110,13 +114,14 @@ function MapOverlays({ coverage, point }: CoverageMapProps) {
     return () => {
       group.remove();
     };
-  }, [coverage, map, t]);
+  }, [coverage, map, t, palette]);
 
   return null;
 }
 
 export function CoverageMap({ coverage, point }: CoverageMapProps) {
   const { t } = useTranslation(MAP_NS);
+  const dark = useDarkScheme();
 
   return (
     <MapContainer
@@ -127,13 +132,13 @@ export function CoverageMap({ coverage, point }: CoverageMapProps) {
       maxBoundsViscosity={1}
       maxZoom={MAX_ZOOM}
       minZoom={MAP_MIN_ZOOM}
-      className="isolate size-full min-h-[28rem] rounded-box"
+      className="isolate size-full min-h-[28rem] lg:rounded-box"
       preferCanvas
       zoom={DEFAULT_ZOOM}
     >
-      <Basemap />
+      <Basemap dark={dark} />
       <ResizeSync />
-      <MapOverlays coverage={coverage} point={point} />
+      <MapOverlays coverage={coverage} dark={dark} point={point} />
     </MapContainer>
   );
 }

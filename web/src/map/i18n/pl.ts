@@ -33,7 +33,7 @@ export const pl = {
     minutes: '{{value}} min',
     help: 'Pokaż pomoc',
     walk: 'Dojście pieszo',
-    walkValue: '{{minutes}} min · do {{meters}} m',
+    walkDistance: 'do {{meters}} m',
     minimumTransfer: 'Zapas na przesiadkę',
     hint: 'Maksymalny czas podróży obejmuje dojście z adresu, oczekiwanie, przejazdy i przesiadki. Dojście liczone jest po linii prostej z prędkością 1,2 m/s; przesiadka może wymagać do 2 min dojścia (maks. 144 m), doliczanych do minimalnego czasu przesiadki.',
     walkHint:

@@ -43,7 +43,7 @@ describe('MapPage coverage options', () => {
     );
     expect(
       screen.getByRole('slider', { name: /Walking time/ }).closest('div')?.textContent,
-    ).toContain('5 min · up to 360 m');
+    ).toContain('up to 360 m');
   });
 
   it('offers journey limit presets and sends the chosen one to the coverage API', async () => {

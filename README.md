@@ -1,6 +1,6 @@
-# Transport Heat Map
+# Czy mam jakiś autobus? (transport-heat-map)
 
-A public-transport heat map: a Leaflet map of travel times computed from timetable (GTFS) data stored in SQLite. The backend and routing contracts are ported from the standalone `mapa` app.
+A public-transport coverage map: a Leaflet map of travel times computed from timetable (GTFS) data stored in SQLite. The backend and routing contracts are ported from the standalone `mapa` app.
 
 ## Project Structure
 

@@ -1,8 +1,9 @@
 import type { PlatformFooterLink } from '@ksojecki/platform-web-platform';
 
 export const projectConfig = {
-  title: 'Zakres transportu miejskiego w Trójmieście',
+  title: 'Czy mam jakiś autobus?',
   languageStorageKey: 'transport-heat-map-language',
+  themeStorageKey: 'transport-heat-map-theme',
   routes: { home: '/', idea: '/idea', map: '/map', sources: '/sources' },
 } as const;
 

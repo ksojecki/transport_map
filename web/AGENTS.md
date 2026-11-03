@@ -1,4 +1,4 @@
-# Transport Heat Map web
+# Czy mam jakiś autobus? (transport-heat-map) web
 
 - Client-only SPA: do not add SSR entrypoints or a `build-server` task. The server hosts `dist/client` as static files.
 - Keep shell files (`main.tsx`, `entry-client.tsx`, `routes.tsx`, `layout/`, `landing/`, `idea/`, `sources/`, `i18n/`, `assets/`, `projectConfig.ts`, `styles.css`) at the top of `src`. Map UI lives in `src/map` (Leaflet drawing in `map/draw`); `landing/`, `idea/` and `sources/` hold one page each. Licence credits (OpenStreetMap, Protomaps, timetable operators, and the POLREGIO S.A. notice its licence requires) live in `map/components/MapLegend.tsx`; keep them visible when the legend is collapsed.

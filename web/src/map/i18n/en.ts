@@ -35,7 +35,7 @@ export const en: MapResource = {
     minutes: '{{value}} min',
     help: 'Show help',
     walk: 'Walking time',
-    walkValue: '{{minutes}} min · up to {{meters}} m',
+    walkDistance: 'up to {{meters}} m',
     minimumTransfer: 'Transfer time',
     hint: 'Maximum travel time includes walking from the address, waiting, rides and transfers. Walking is measured in a straight line at 1.2 m/s; a transfer may need up to 2 min of walking (max. 144 m), added to the minimum transfer time.',
     walkHint:
