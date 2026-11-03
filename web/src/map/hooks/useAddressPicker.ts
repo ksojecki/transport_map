@@ -24,7 +24,7 @@ function initialState() {
 
 type Lookup = { found: AddressPoint } | { found?: undefined; status: AddressStatus };
 
-/** Debounced Photon suggestions for the address input; typing never triggers a search. */
+/** Debounced address suggestions for the address input; typing never triggers a search. */
 function useSuggestions(initialInput: string) {
   const [input, setInput] = useState(initialInput);
   const [query, setQuery] = useState('');

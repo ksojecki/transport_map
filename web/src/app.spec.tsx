@@ -99,7 +99,7 @@ describe('transport heat map app', () => {
   it('lists the data source credits on the sources page', async () => {
     await renderApp(['en'], '/sources');
 
-    for (const name of ['ZTM Gdańsk', 'ZKM Gdynia', 'SKM', 'POLREGIO', 'Photon', 'Nominatim']) {
+    for (const name of ['ZTM Gdańsk', 'ZKM Gdynia', 'SKM', 'POLREGIO']) {
       expect(screen.getAllByText(name).length).toBeGreaterThan(0);
     }
   });

@@ -1,10 +1,10 @@
 # Address index
 
-`/api/addresses/suggest` and `/api/addresses/search` answer from one prebuilt SQLite file, `data/address-index.sqlite`. Photon and Nominatim are only a fallback. Paths are relative to `apps/transport-heat-map/` unless noted.
+`/api/addresses/suggest` and `/api/addresses/search` answer from one prebuilt SQLite file, `data/address-index.sqlite`. Paths are relative to `apps/transport-heat-map/` unless noted.
 
 ## Why
 
-PR #346 cached, coalesced and throttled the third-party geocoders, but every new query still left the server. The region is fixed (`TARGET_REGION_BOUNDS`, about 100 km around Gdańsk), so one OpenStreetMap extract covers every address a user can type.
+Third-party geocoders (Photon, Nominatim) used to answer every miss, so new queries left the server. They are removed. The region is fixed (`TARGET_REGION_BOUNDS`, about 100 km around Gdańsk), so one OpenStreetMap extract covers every address a user can type.
 
 ## Build
 
@@ -22,16 +22,16 @@ The builder (`server/src/routing/address-index/`) works in three stages:
 
 An address without `addr:city` takes the nearest city, town or village. A street takes the same. Suburbs are searchable places but never name a city, so "Długa Gdańsk" keeps matching streets in Wrzeszcz.
 
-`pnpm run dev:transport-heat-map` runs `setup:ensure`, which builds the index only when the file is missing or unreadable. A failed download is logged and ignored: the server starts and uses the fallback.
+`pnpm run dev:transport-heat-map` runs `setup:ensure`, which builds the index only when the file is missing or unreadable. A failed download is logged and ignored: the server starts and address search returns no results.
 
-The release image (`transport-heat-map-release`) builds the index in the `gtfs-import` stage and ships only `address-index.sqlite`. The `transport-heat-map` target takes a prebuilt `gtfs-data` context and does not include an index, so it uses the fallback until that context gains one.
+The release image (`transport-heat-map-release`) builds the index in the `gtfs-import` stage and ships only `address-index.sqlite`. The `transport-heat-map` target takes a prebuilt `gtfs-data` context and does not include an index, so address search returns no results until that context gains one.
 
 ## Runtime flow
 
 1. The plugin opens `address-index.sqlite` read-only next to `timetable.bin`. A missing file or another `PRAGMA user_version` logs a warning and disables the local path.
 2. The route normalizes the query (`normalizeQuery`), folds it (`address-fold.ts`) and matches every token exactly except the last, which matches as a prefix. Folding strips diacritics and maps `ł` to `l`, so "Dluga" finds "Długa". The index stores the same folded text.
 3. The 40 best FTS5 candidates are re-ranked: exact house-number matches first, then explicit-locality matches (`rankExplicitLocality`), then addresses before streets before places. Duplicates collapse, five results remain. The shape is `{ address, latitude, longitude }`, unchanged.
-4. No local result: the route logs `Address lookup fell back to a third-party provider` at **warn** level with `query` (normalized) and `provider` (`photon` for suggest, `nominatim` for search), then takes the cached, throttled path from PR #346. Local hits log nothing extra. Count the warnings to see how often the fallback runs; a cached provider answer still logs, because the log marks the decision to leave the index.
+4. No local result: the route returns `{ results: [] }`. Nothing is sent to a third party.
 
 ## Refresh
 

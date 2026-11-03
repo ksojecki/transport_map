@@ -13,8 +13,7 @@ export const pagesResources = {
       gtfsTitle: 'Timetables (GTFS)',
       gtfsText: 'Timetables come from the published GTFS feeds of these operators:',
       geocodingTitle: 'Address search',
-      geocodingText:
-        'Addresses are searched in a local index built from OpenStreetMap data. When the index has no match, these geocoding services answer instead:',
+      geocodingText: 'Addresses are searched in a local index built from OpenStreetMap data.',
       geocodingAttributionBefore: 'Address data © ',
       geocodingAttributionLink: 'OpenStreetMap contributors',
       geocodingAttributionAfter: ', available under the Open Database Licence (ODbL).',
@@ -47,8 +46,7 @@ export const pagesResources = {
       gtfsTitle: 'Rozkłady jazdy (GTFS)',
       gtfsText: 'Rozkłady pochodzą z opublikowanych danych GTFS tych przewoźników:',
       geocodingTitle: 'Wyszukiwanie adresów',
-      geocodingText:
-        'Adresów szukamy w lokalnym indeksie zbudowanym z danych OpenStreetMap. Gdy indeks nic nie znajdzie, odpowiadają te usługi geokodowania:',
+      geocodingText: 'Adresów szukamy w lokalnym indeksie zbudowanym z danych OpenStreetMap.',
       geocodingAttributionBefore: 'Dane adresowe © ',
       geocodingAttributionLink: 'współtwórcy OpenStreetMap',
       geocodingAttributionAfter: ', dostępne na licencji Open Database Licence (ODbL).',
