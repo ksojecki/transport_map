@@ -11,7 +11,7 @@ describe('basemap layer', () => {
   });
 
   it('overzooms past the archive data zoom up to the map maximum', () => {
-    expect(options.maxDataZoom).toBe(14);
+    expect(options.maxDataZoom).toBe(13);
     expect(options.maxZoom).toBe(15);
   });
 

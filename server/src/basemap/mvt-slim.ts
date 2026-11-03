@@ -49,6 +49,28 @@ export const DECORATIVE_LANDUSE_KINDS: ReadonlySet<string> = new Set([
 /** Polygons whose bounding box is smaller than this (in 4096-unit tile extent, ~1.5 px) vanish. */
 export const MIN_POLYGON_EXTENT = 24;
 
+/** Zooms up to this one are the overview, where only large, clearly visible land areas stay. */
+export const OVERVIEW_MAX_ZOOM = 11;
+
+/** Polygon size floor for the overview (~6 px at zoom 10). */
+export const OVERVIEW_MIN_POLYGON_EXTENT = 96;
+
+/** Landuse kinds still readable at overview scale; small facilities (schools, cemeteries) are not. */
+export const OVERVIEW_LANDUSE_KINDS: ReadonlySet<string> = new Set([
+  'forest',
+  'wood',
+  'park',
+  'national_park',
+  'protected_area',
+  'nature_reserve',
+  'industrial',
+  'military',
+  'airfield',
+  'aerodrome',
+  'beach',
+  'sand',
+]);
+
 const LAYER_FIELD = 3;
 const POLYGON_TYPE = 3;
 
@@ -154,27 +176,29 @@ function geometryExtent(commands: number[]): number {
 }
 
 /** False for a polygon whose bounding box is too small to see. */
-function isVisible(feature: Buffer): boolean {
+function isVisible(feature: Buffer, minExtent: number): boolean {
   const fields = readFields(feature);
   const geometry = fields.find((field) => field.tag === 4);
   const isPolygon = fields.find((field) => field.tag === 3)?.value === POLYGON_TYPE;
-  return (
-    !isPolygon || !geometry || geometryExtent(readPacked(feature, geometry)) >= MIN_POLYGON_EXTENT
-  );
+  return !isPolygon || !geometry || geometryExtent(readPacked(feature, geometry)) >= minExtent;
 }
 
 type Property = (key: string) => string | undefined;
 type FeatureRule = (property: Property, feature: Buffer) => boolean;
 
-const keepLanduse: FeatureRule = (property, feature) => {
-  const kind = property('kind');
-  return (
-    kind !== undefined &&
-    PAINTED_LANDUSE_KINDS.has(kind) &&
-    !DECORATIVE_LANDUSE_KINDS.has(kind) &&
-    isVisible(feature)
-  );
-};
+const landuseRule =
+  ({ zoom }: SlimOptions): FeatureRule =>
+  (property, feature) => {
+    const kind = property('kind');
+    const overview = zoom !== undefined && zoom <= OVERVIEW_MAX_ZOOM;
+    return (
+      kind !== undefined &&
+      PAINTED_LANDUSE_KINDS.has(kind) &&
+      !DECORATIVE_LANDUSE_KINDS.has(kind) &&
+      (!overview || OVERVIEW_LANDUSE_KINDS.has(kind)) &&
+      isVisible(feature, overview ? OVERVIEW_MIN_POLYGON_EXTENT : MIN_POLYGON_EXTENT)
+    );
+  };
 
 /** `kind=path` is every footway, trail, track, steps and sidewalk. */
 const keepRoad: FeatureRule = (property) => property('kind') !== 'path';
@@ -198,6 +222,8 @@ function pointOf(feature: Buffer): [number, number] | undefined {
 export type SlimOptions = {
   /** True when a served stop is near the given tile position (0-1 fractions). Omit to keep all. */
   isReachable?: (x: number, y: number) => boolean;
+  /** Tile zoom; overview zooms keep fewer, larger land areas. Omit for the detailed rules. */
+  zoom?: number;
 };
 
 const placeRule =
@@ -212,12 +238,12 @@ const placeRule =
   };
 
 const featureRules = (options: SlimOptions): Record<string, FeatureRule> => ({
-  landuse: keepLanduse,
+  landuse: landuseRule(options),
   roads: keepRoad,
   places: placeRule(options),
 });
 /** Layers left out of the tile completely. */
-const DROPPED_LAYERS: ReadonlySet<string> = new Set(['buildings']);
+const DROPPED_LAYERS: ReadonlySet<string> = new Set(['buildings', 'pois']);
 
 /** Rewrites one layer message with only the features its rule keeps. */
 function filterLayerPayload(layer: Buffer, rule: FeatureRule): Buffer {

@@ -3,7 +3,11 @@ import type L from 'leaflet';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MapContainer, useMap } from 'react-leaflet';
-import { MAP_BOUNDS, type CoverageResponse } from '@ksojecki/transport-heat-map-shared';
+import {
+  MAP_BOUNDS,
+  MAP_MIN_ZOOM,
+  type CoverageResponse,
+} from '@ksojecki/transport-heat-map-shared';
 import type { AddressPoint } from '../api';
 import { ROUTING_NS } from '../i18n';
 import {
@@ -23,7 +27,6 @@ export interface CoverageMapProps {
 }
 
 const ORIGIN_ZOOM = 15;
-const MIN_ZOOM = 10;
 const MAX_ZOOM = 15;
 const MAX_BOUNDS: L.LatLngBoundsLiteral = [
   [MAP_BOUNDS.south, MAP_BOUNDS.west],
@@ -107,7 +110,7 @@ export function CoverageMap({ coverage, point }: CoverageMapProps) {
       maxBounds={MAX_BOUNDS}
       maxBoundsViscosity={1}
       maxZoom={MAX_ZOOM}
-      minZoom={MIN_ZOOM}
+      minZoom={MAP_MIN_ZOOM}
       className="isolate size-full min-h-[28rem] rounded-box"
       preferCanvas
       zoom={DEFAULT_ZOOM}

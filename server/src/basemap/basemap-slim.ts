@@ -3,7 +3,7 @@ import { gzipSync } from 'node:zlib';
 import Database from 'better-sqlite3';
 import { PMTiles, type Header, type RangeResponse, type Source } from 'pmtiles';
 import { forEachSequential } from '@ksojecki/platform-shared';
-import { MAP_BOUNDS } from '@ksojecki/transport-heat-map-shared';
+import { MAP_BOUNDS, MAP_MIN_ZOOM } from '@ksojecki/transport-heat-map-shared';
 import { slimTile } from './mvt-slim.ts';
 import { createStopReach, tilePointToLatLon, type StopPoint } from './stop-reach.ts';
 
@@ -33,7 +33,7 @@ function tileRange(zoom: number) {
 
 function coordinates(maxZoom: number): Array<[number, number, number]> {
   const all: Array<[number, number, number]> = [];
-  for (let zoom = 0; zoom <= maxZoom; zoom += 1) {
+  for (let zoom = MAP_MIN_ZOOM; zoom <= maxZoom; zoom += 1) {
     const { minX, maxX, minY, maxY } = tileRange(zoom);
     for (let x = minX; x <= maxX; x += 1) {
       for (let y = minY; y <= maxY; y += 1) {
@@ -58,10 +58,13 @@ function createMbtiles(path: string, header: Header, metadata: Record<string, un
   `);
   const entries: Array<[string, string]> = [
     ['format', 'pbf'],
-    ['minzoom', String(header.minZoom)],
+    ['minzoom', String(MAP_MIN_ZOOM)],
     ['maxzoom', String(header.maxZoom)],
     ['bounds', [header.minLon, header.minLat, header.maxLon, header.maxLat].join(',')],
-    ['center', [header.centerLon, header.centerLat, header.centerZoom].join(',')],
+    [
+      'center',
+      [header.centerLon, header.centerLat, Math.max(header.centerZoom, MAP_MIN_ZOOM)].join(','),
+    ],
     ...Object.entries(metadata).map(([name, value]): [string, string] => [
       name,
       typeof value === 'string' ? value : JSON.stringify(value),
@@ -97,6 +100,7 @@ async function copySlimTiles(
       2 ** zoom - 1 - y,
       gzipSync(
         slimTile(Buffer.from(tile.data), {
+          zoom,
           isReachable: reach && ((px: number, py: number) => reach(...latLon(zoom, x, y, px, py))),
         }),
         { level: 9 },

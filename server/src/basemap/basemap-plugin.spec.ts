@@ -76,7 +76,7 @@ describe('basemap extract command', () => {
       'https://build.protomaps.com/20261102.pmtiles',
       'out.pmtiles',
       `--bbox=${west},${south},${east},${north}`,
-      '--maxzoom=14',
+      '--maxzoom=13',
     ]);
   });
 });
