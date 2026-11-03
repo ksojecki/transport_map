@@ -6,6 +6,14 @@ export const TARGET_REGION_BOUNDS = {
   east: 20.2,
 } as const;
 
+/** The area users can pan over: the extent of the served stops plus a small margin, without the empty sea to the north. */
+export const MAP_BOUNDS = {
+  south: 53.43,
+  west: 17.07,
+  north: 54.85,
+  east: 20.2,
+} as const;
+
 /** Same-origin URL of the self-hosted vector basemap (PMTiles, read with HTTP Range requests). */
 export const BASEMAP_URL = '/api/basemap/basemap.pmtiles';
 
