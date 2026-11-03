@@ -178,12 +178,12 @@ export function MapPage() {
         </BottomSheet>
       )}
 
-      <div className="relative min-h-32 flex-1 overflow-hidden p-3 lg:min-h-0 lg:pl-0">
+      <div className="relative min-h-32 flex-1 overflow-hidden lg:min-h-0 lg:p-3 lg:pl-0">
         <CoverageMap
           coverage={ready ? { data: ready.data, origin: ready.origin } : null}
           point={picker.point}
         />
-        <div className="absolute top-6 right-6 z-[1000] max-w-56 lg:top-auto lg:right-8 lg:bottom-8">
+        <div className="absolute top-3 right-3 z-[1000] max-w-56 lg:top-auto lg:right-8 lg:bottom-8">
           <MapLegend includeRail={options.includeRail} />
         </div>
         <MapCreditsBox hidden={sheetOpen} />

@@ -12,3 +12,14 @@ export const ROUTE_COLORS = {
   /** Dark neutral for mixed-mode stops and point markers. */
   ink: '#111827',
 } as const;
+
+export interface MarkerPalette {
+  ink: string;
+  outline: string;
+}
+
+/** Marker ink and outline for the light and dark basemaps. */
+export const MARKER_PALETTES = {
+  light: { ink: ROUTE_COLORS.ink, outline: '#fff' },
+  dark: { ink: '#e6e8eb', outline: '#13161a' },
+} satisfies Record<string, MarkerPalette>;

@@ -101,7 +101,7 @@ export function MapCreditsBox({ hidden }: { hidden: boolean }) {
     return null;
   }
   return (
-    <div className="absolute inset-x-6 bottom-6 z-[1000] rounded-box bg-base-100/70 p-2 text-[11px] leading-tight backdrop-blur-sm">
+    <div className="absolute inset-x-3 bottom-3 z-[1000] rounded-box bg-base-100/70 p-2 text-[11px] leading-tight backdrop-blur-sm">
       <MapCredits />
     </div>
   );

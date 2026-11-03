@@ -1,4 +1,4 @@
-# Transport Heat Map
+# Czy mam jakiś autobus? (transport-heat-map)
 
 - Packages: `server` (`@ksojecki/transport-heat-map-server`), `web` (`@ksojecki/transport-heat-map-web`), and `shared` (`@ksojecki/transport-heat-map-shared`). Routing code lives in `server/src/routing` and `web/src/map`. Layout follows [the project structure plan](../../docs/architecture/project-structure-plan.md).
 - Status: ported from the standalone `mapa` app (React SPA, Polish and English). The server reads only the prebuilt `data/timetable.bin` at runtime; SQLite (`gtfs.sqlite`) is used by the importer and `setup:ensure`. Container images ship only `timetable.bin`; a missing or stale store fails at startup.

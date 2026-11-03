@@ -3,7 +3,7 @@ import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import { journeyColor } from '../journey';
 import { shrinkWhenZoomedOut } from './zoomScaling';
 import { arrivalColor, getStopColors, routeColor, STOP_MARKER_MIN_ZOOM } from './routeColor';
-import { ROUTE_COLORS } from './routeColors';
+import { ROUTE_COLORS, type MarkerPalette } from './routeColors';
 
 export const DEFAULT_CENTER: L.LatLngTuple = [54.389, 18.625];
 export const DEFAULT_ZOOM = 11;
@@ -75,14 +75,19 @@ function popup(text: string): HTMLElement {
 type Coordinate = { latitude: number; longitude: number };
 const latLng = ({ latitude, longitude }: Coordinate): L.LatLngTuple => [latitude, longitude];
 
-export function createOriginMarker(map: L.Map, point: Coordinate, popupText: string) {
+export function createOriginMarker(
+  map: L.Map,
+  point: Coordinate,
+  popupText: string,
+  palette: MarkerPalette,
+) {
   return L.circleMarker(latLng(point), {
     pane: 'pointsPane',
     renderer: getMapKit(map).point,
     radius: 9,
-    color: '#fff',
+    color: palette.outline,
     weight: 3,
-    fillColor: ROUTE_COLORS.ink,
+    fillColor: palette.ink,
     fillOpacity: 1,
   }).bindPopup(popup(popupText));
 }
@@ -91,6 +96,7 @@ type Destination = CoverageResponse['destinations'][number];
 type Leg = Destination['path'][number];
 
 interface Drawing {
+  palette: MarkerPalette;
   group: L.FeatureGroup;
   kit: MapKit;
   labels: MapLabels;
@@ -157,7 +163,7 @@ function drawOrigin(drawing: Drawing, origin: Coordinate, data: CoverageResponse
         renderer: kit.stopPoint,
         radius: STOP_RADIUS,
         weight: STOP_OUTLINE_WEIGHT,
-        fillColor: stopColors.get(stop.id) ?? ROUTE_COLORS.ink,
+        fillColor: stopColors.get(stop.id) ?? drawing.palette.ink,
       },
       labels.originStop(stop.name),
     );
@@ -178,9 +184,9 @@ function drawTransferStop(
     renderer: drawing.kit.stopPoint,
     // White ring; the radius keeps the outer size equal to regular stops.
     radius: STOP_RADIUS + (STOP_OUTLINE_WEIGHT - TRANSFER_OUTLINE_WEIGHT) / 2,
-    color: '#fff',
+    color: drawing.palette.outline,
     weight: TRANSFER_OUTLINE_WEIGHT,
-    fillColor: drawing.stopColors.get(stop.id) ?? ROUTE_COLORS.ink,
+    fillColor: drawing.stopColors.get(stop.id) ?? drawing.palette.ink,
   });
 }
 
@@ -235,7 +241,7 @@ function drawDestination(drawing: Drawing, state: DrawnState, destination: Desti
       renderer: drawing.kit.stopPoint,
       radius: STOP_RADIUS,
       weight: STOP_OUTLINE_WEIGHT,
-      fillColor: arrivalColor(path) ?? drawing.stopColors.get(stop.id) ?? ROUTE_COLORS.ink,
+      fillColor: arrivalColor(path) ?? drawing.stopColors.get(stop.id) ?? drawing.palette.ink,
     },
     text,
   );
@@ -259,11 +265,11 @@ function drawContourFill({ group }: Drawing, contour: Contour) {
   );
 }
 
-function drawContourLines({ group, labels }: Drawing, contour: Contour) {
+function drawContourLines({ group, labels, palette }: Drawing, contour: Contour) {
   const style = {
     pane: 'contourPane',
     interactive: true,
-    color: '#fff',
+    color: palette.outline,
     weight: 5,
     opacity: 0.95,
   };
@@ -276,7 +282,7 @@ function drawContourLines({ group, labels }: Drawing, contour: Contour) {
     group.addLayer(
       L.polyline(coordinates, {
         ...style,
-        color: ROUTE_COLORS.ink,
+        color: palette.ink,
         weight: 2.5,
       }).bindTooltip(labels.contour(contour.minutes), { sticky: true }),
     );
@@ -296,8 +302,10 @@ export function drawCoverage(
   origin: Coordinate,
   data: CoverageResponse,
   labels: MapLabels,
+  palette: MarkerPalette,
 ): L.FeatureGroup {
   const drawing: Drawing = {
+    palette,
     group: L.featureGroup(),
     kit: getMapKit(map),
     labels,

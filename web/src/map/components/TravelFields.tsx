@@ -16,7 +16,7 @@ function HelpButton({ text }: { text: string }) {
       triggerLabel={t('travel.help')}
       triggerSize="xs"
       triggerSquare
-      triggerTone="ghost"
+      triggerTone="default"
     >
       {text}
     </Dropdown>
@@ -27,6 +27,7 @@ interface RangeFieldProps {
   disabled?: boolean;
   label: string;
   help?: string;
+  hint?: string;
   max: number;
   min?: number;
   onChange: (value: number) => void;
@@ -38,6 +39,7 @@ interface RangeFieldProps {
 export function RangeField({
   disabled,
   help,
+  hint,
   label,
   max,
   min = 0,
@@ -92,6 +94,7 @@ export function RangeField({
         step={step}
         value={draft}
       />
+      {hint ? <span className="text-xs text-base-content/70">{hint}</span> : null}
     </div>
   );
 }

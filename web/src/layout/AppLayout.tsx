@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useMatch } from 'react-router';
-import { LanguageSwitcher, PublicLayout } from '@ksojecki/platform-web-platform';
+import { LanguageSwitcher, PublicLayout, ThemeOptions } from '@ksojecki/platform-web-platform';
+import { NavMenuItem } from '@ksojecki/platform-ui/navigation';
 import { projectConfig } from '../projectConfig';
 
 export function AppLayout() {
@@ -23,9 +24,13 @@ export function AppLayout() {
       brandLabel={t('appName')}
       brandTo={projectConfig.routes.home}
       footerText={t('footerText')}
+      navbarWidth="full"
       width="wide"
     >
-      <LanguageSwitcher {...languageProps} variant="nav" />
+      <NavMenuItem label={t('navSettings')}>
+        <LanguageSwitcher {...languageProps} variant="column" />
+        <ThemeOptions palette="traffic" storageKey={projectConfig.themeStorageKey} />
+      </NavMenuItem>
     </PublicLayout>
   );
 }

@@ -3,7 +3,7 @@ import { BASEMAP_URL } from '@ksojecki/transport-heat-map-shared';
 import { basemapLayerOptions } from './basemapLayer';
 
 describe('basemap layer', () => {
-  const options = basemapLayerOptions({ maxZoom: 15 });
+  const options = basemapLayerOptions({ maxZoom: 15, dark: false });
 
   it('reads the same-origin PMTiles file and never an OpenStreetMap tile host', () => {
     expect(options.url).toBe(BASEMAP_URL);
@@ -17,5 +17,9 @@ describe('basemap layer', () => {
 
   it('uses the grayscale flavor', () => {
     expect(options.flavor).toBe('grayscale');
+  });
+
+  it('uses the dark flavor for the dark theme', () => {
+    expect(basemapLayerOptions({ maxZoom: 15, dark: true }).flavor).toBe('dark');
   });
 });

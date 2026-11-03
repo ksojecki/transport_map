@@ -1,10 +1,11 @@
 @import 'tailwindcss';
 
 @plugin "daisyui" {
-  themes: ledger --default;
+  themes: false;
 }
 
 @import '../../../../libs/ui/theme.css';
+@import '../../../../libs/ui/themes/traffic.css';
 
 @source '../../../../libs/ui/src/**/*.{ts,tsx}';
 @source '../../../../libs/web-platform/src/**/*.{ts,tsx}';
@@ -18,4 +19,15 @@
   --color-route-walk: #7c3aed;
   --color-route-unknown: #6b7280;
   --color-route-ink: #111827;
+}
+
+/* Dark ink for the legend; map/draw/drawCoverage.ts MARKER_PALETTES.dark uses the same value. */
+[data-theme='traffic-dark'] {
+  --color-route-ink: #e6e8eb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-route-ink: #e6e8eb;
+  }
 }

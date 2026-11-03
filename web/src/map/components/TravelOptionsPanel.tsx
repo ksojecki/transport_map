@@ -1,12 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Checkbox,
-  DatePicker,
-  SegmentedControl,
-  Switch,
-  TimePicker,
-} from '@ksojecki/platform-ui/forms';
+import { DatePicker, SegmentedControl, Switch, TimePicker } from '@ksojecki/platform-ui/forms';
 import { Disclosure } from '@ksojecki/platform-ui/layout';
 import { Heading } from '@ksojecki/platform-ui/typography';
 import type { TravelOptions } from '../hooks/useTravelOptions';
@@ -38,10 +32,10 @@ function WalkSettings({ onChange, options }: TravelOptionsPanelProps) {
         step={5}
         onChange={(value) => onChange('walkMinutes', value)}
         value={options.walkMinutes}
-        valueLabel={t('travel.walkValue', {
-          minutes: options.walkMinutes,
+        hint={t('travel.walkDistance', {
           meters: formatCount(walkMeters(options.walkMinutes), locale),
         })}
+        valueLabel={t('travel.minutes', { value: options.walkMinutes })}
       />
     </>
   );
@@ -94,11 +88,10 @@ function AdvancedSettings({ onChange, options, availability }: TravelOptionsPane
   const { t } = useTranslation(MAP_NS);
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <WalkSettings availability={availability} onChange={onChange} options={options} />
-      <Checkbox
+      <Switch
         checked={options.includeRail}
-        controlSize="sm"
         label={t('map.includeRail')}
         onChange={(event) => onChange('includeRail', event.target.checked)}
       />

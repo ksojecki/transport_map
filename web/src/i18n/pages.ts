@@ -18,11 +18,11 @@ export const pagesResources = {
       cta: 'Open the map',
     },
     landing: {
-      title: 'Tricity Public Transport Coverage',
+      title: 'Czy mam jakiś autobus?',
       lead: 'See which stops you can reach by public transport from any address in the Tricity, and how that compares with the 15-minute city.',
       cta: 'Open the map',
       readIdea: 'Read the idea',
-      imageAlt: 'Heat map of Tricity stops reachable by public transport from an address',
+      imageAlt: 'Map of Tricity showing how far you can travel by public transport',
     },
     sources: {
       title: 'Data and sources',
@@ -67,12 +67,11 @@ export const pagesResources = {
       cta: 'Otwórz mapę',
     },
     landing: {
-      title: 'Zakres transportu miejskiego w Trójmieście',
+      title: 'Czy mam jakiś autobus?',
       lead: 'Zobacz, do których przystanków dojedziesz komunikacją publiczną z dowolnego adresu w Trójmieście i jak to wypada na tle miasta 15-minutowego.',
       cta: 'Otwórz mapę',
       readIdea: 'Przeczytaj o idei',
-      imageAlt:
-        'Mapa cieplna przystanków Trójmiasta osiągalnych komunikacją publiczną z wybranego adresu',
+      imageAlt: 'Mapa Trójmiasta pokazująca, jak daleko dojedziesz komunikacją publiczną',
     },
     sources: {
       title: 'Dane i źródła',

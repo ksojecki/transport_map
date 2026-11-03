@@ -53,7 +53,7 @@ describe('transport heat map app', () => {
 
   it('persists an explicit language choice and prefers it over the browser language', async () => {
     const { unmount } = await renderApp(['pl-PL']);
-    fireEvent.click(screen.getByRole('button', { name: 'Język' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ustawienia' }));
     fireEvent.click(screen.getByRole('button', { hidden: true, name: 'English' }));
 
     expect(screen.getAllByRole('link', { name: 'Sources' }).length).toBeGreaterThan(0);
@@ -90,10 +90,24 @@ describe('transport heat map app', () => {
     ).toBe('true');
   });
 
+  it('groups language and theme under Settings and applies the dark theme', async () => {
+    await renderApp(['en']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(screen.getByRole('button', { hidden: true, name: 'English' })).not.toBeNull();
+    for (const name of ['Light', 'Dark', 'System']) {
+      expect(screen.getByRole('button', { hidden: true, name })).not.toBeNull();
+    }
+
+    fireEvent.click(screen.getByRole('button', { hidden: true, name: 'Dark' }));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('traffic-dark');
+    document.documentElement.removeAttribute('data-theme');
+  });
+
   it('renders the landing page with a link to the map', async () => {
     await renderApp(['en'], '/');
 
-    expect(screen.getByRole('img', { name: /heat map/i })).not.toBeNull();
+    expect(screen.getByRole('img', { name: /how far you can travel/i })).not.toBeNull();
     expect(screen.queryByTestId('map-page')).toBeNull();
     expect(screen.getByRole('link', { name: 'Open the map' }).getAttribute('href')).toBe('/map');
     expect(screen.getByRole('link', { name: 'Read the idea' }).getAttribute('href')).toBe('/idea');
