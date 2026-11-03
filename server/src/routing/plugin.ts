@@ -8,7 +8,7 @@ import {
   CoverageRequestSchema,
   ErrorResponseSchema,
   HealthResponseSchema,
-  TARGET_REGION_BOUNDS,
+  MAP_BOUNDS,
 } from '@ksojecki/transport-heat-map-shared';
 import { calculateCoverage, getTravelAvailability } from './routing.ts';
 import { rankExplicitLocality } from './geocoding.ts';
@@ -93,8 +93,8 @@ function photonResults(payload: {
     const [longitude, latitude] = feature.geometry?.coordinates ?? [];
     const properties = feature.properties ?? {};
     if (
-      !bounded(latitude, TARGET_REGION_BOUNDS.south, TARGET_REGION_BOUNDS.north) ||
-      !bounded(longitude, TARGET_REGION_BOUNDS.west, TARGET_REGION_BOUNDS.east)
+      !bounded(latitude, MAP_BOUNDS.south, MAP_BOUNDS.north) ||
+      !bounded(longitude, MAP_BOUNDS.west, MAP_BOUNDS.east)
     ) {
       return [];
     }
@@ -159,7 +159,7 @@ function registerSuggestRoute(app: FastifyInstance, provider: ProviderClient) {
       lat: '54.352',
       lon: '18.646',
       lang: 'pl',
-      bbox: `${TARGET_REGION_BOUNDS.west},${TARGET_REGION_BOUNDS.south},${TARGET_REGION_BOUNDS.east},${TARGET_REGION_BOUNDS.north}`,
+      bbox: `${MAP_BOUNDS.west},${MAP_BOUNDS.south},${MAP_BOUNDS.east},${MAP_BOUNDS.north}`,
     });
     try {
       const results = await provider.lookup(`suggest:${q}`, async () => {
@@ -194,7 +194,7 @@ function registerSearchRoute(app: FastifyInstance, provider: ProviderClient) {
       limit: '5',
       addressdetails: '1',
       countrycodes: 'pl',
-      viewbox: `${TARGET_REGION_BOUNDS.west},${TARGET_REGION_BOUNDS.north},${TARGET_REGION_BOUNDS.east},${TARGET_REGION_BOUNDS.south}`,
+      viewbox: `${MAP_BOUNDS.west},${MAP_BOUNDS.north},${MAP_BOUNDS.east},${MAP_BOUNDS.south}`,
       bounded: '1',
     });
     try {
@@ -214,8 +214,8 @@ function registerSearchRoute(app: FastifyInstance, provider: ProviderClient) {
           const latitude = Number(item.lat);
           const longitude = Number(item.lon);
           return item.display_name &&
-            bounded(latitude, TARGET_REGION_BOUNDS.south, TARGET_REGION_BOUNDS.north) &&
-            bounded(longitude, TARGET_REGION_BOUNDS.west, TARGET_REGION_BOUNDS.east)
+            bounded(latitude, MAP_BOUNDS.south, MAP_BOUNDS.north) &&
+            bounded(longitude, MAP_BOUNDS.west, MAP_BOUNDS.east)
             ? [{ address: item.display_name, latitude, longitude, locality: item.address }]
             : [];
         });

@@ -24,6 +24,10 @@ const fetcher: typeof fetch = async (input) => {
             properties: { name: 'Outside' },
             geometry: { coordinates: [21, 56] },
           },
+          {
+            properties: { name: 'East of Elbląg' },
+            geometry: { coordinates: [19.8, 54.1] },
+          },
         ],
       }),
     );
@@ -180,12 +184,12 @@ describe('routingPlugin', () => {
       await app.inject('/api/addresses/suggest?q=Długa');
       expect(calls).toHaveLength(1);
       expect(calls[0]?.userAgent).toBe('test-agent/1 (ops@example.com)');
-      expect(calls[0]?.url).toContain('bbox=17.1%2C53.45%2C20.2%2C55.25');
+      expect(calls[0]?.url).toContain('bbox=17.72%2C53.92%2C19.43%2C54.85');
 
       await app.inject('/api/addresses/search?q=Jana%20Gdansk');
       await app.inject('/api/addresses/search?q=jana%20%20gdansk');
       expect(calls).toHaveLength(2);
-      expect(calls[1]?.url).toContain('viewbox=17.1%2C55.25%2C20.2%2C53.45');
+      expect(calls[1]?.url).toContain('viewbox=17.72%2C54.85%2C19.43%2C53.92');
 
       const expectRateLimited = async (mode: 'blocked' | 'overused', query: string) => {
         limited = mode;
