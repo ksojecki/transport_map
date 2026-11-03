@@ -55,7 +55,7 @@ The file shrinks from 114 MB to 51 MB and the whole build takes about 22 s. The 
 
 ## Client
 
-`web/src/routing/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so `maxBounds`, zoom 9-15 and the coverage drawing are unchanged. At the minimum zoom (10) the map is a fixed overview of the network: dragging and keyboard panning are off and it returns to the default centre (while a result is shown, it keeps the centre where the result was fitted). `LockAtMinZoom` in `CoverageMap.tsx` does this. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
+`web/src/routing/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so `maxBounds`, zoom 9-15 and the coverage drawing are unchanged. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
 
 ## Refresh
 
