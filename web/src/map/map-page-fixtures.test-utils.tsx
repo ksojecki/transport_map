@@ -2,6 +2,7 @@ import { fireEvent, render, screen, type RenderResult } from '@testing-library/r
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import { vi } from 'vitest';
 import * as api from './api';
@@ -52,7 +53,9 @@ export function renderPage(language = 'en'): RenderResult {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <I18nextProvider i18n={i18n}>
-        <MapPage />
+        <MemoryRouter>
+          <MapPage />
+        </MemoryRouter>
       </I18nextProvider>
     </QueryClientProvider>,
   );

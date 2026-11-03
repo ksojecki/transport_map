@@ -47,8 +47,9 @@ function coverageMessages(state: CoverageState, t: TFunction, locale: AppLocale)
         },
       ];
     case 'ready': {
+      // Non-ok statuses are valid results, shown inline by ResultNotice.
       if (state.data.status !== 'ok') {
-        return [{ id: 'coverage', text: t(`results.status.${state.data.status}`), tone: 'error' }];
+        return [];
       }
       return state.data.coverage.providers
         .filter((item) => item.status === 'outside_coverage')

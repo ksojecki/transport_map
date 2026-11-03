@@ -3,7 +3,7 @@ import type { PlatformFooterLink } from '@ksojecki/platform-web-platform';
 export const projectConfig = {
   title: 'Zakres transportu miejskiego w Trójmieście',
   languageStorageKey: 'transport-heat-map-language',
-  routes: { home: '/', map: '/map', sources: '/sources' },
+  routes: { home: '/', idea: '/idea', map: '/map', sources: '/sources' },
 } as const;
 
 export const dataSourceLinks: PlatformFooterLink[] = [

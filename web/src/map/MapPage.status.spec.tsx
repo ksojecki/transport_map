@@ -39,7 +39,7 @@ describe('MapPage status and errors', () => {
 
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
     expect(screen.getByRole('status', { name: 'Searching connections' })).toBeTruthy();
-    expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '60 min' })).toBeEnabled();
     expect(screen.getByRole('combobox')).toBeDisabled();
     expect(screen.getByLabelText('Date')).toBeDisabled();
     expect(screen.getByLabelText('Time')).toBeDisabled();
@@ -47,7 +47,7 @@ describe('MapPage status and errors', () => {
     await waitFor(() =>
       expect(screen.queryByRole('status', { name: 'Searching connections' })).toBeNull(),
     );
-    expect(screen.getByRole('slider', { name: /Maximum travel time/ })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: '60 min' })).not.toBeDisabled();
     expect(screen.getByText('No stops within walking time of the address.')).toBeTruthy();
   });
 
@@ -83,9 +83,7 @@ describe('MapPage status and errors', () => {
     expect(screen.queryByText(/No timetable data for ZTM Gdańsk/)).toBeNull();
 
     calculateCoverage.mockRejectedValueOnce(new api.ApiError(500, 'boom'));
-    fireEvent.change(screen.getByRole('slider', { name: /Maximum travel time/ }), {
-      target: { value: '40' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: '60 min' }));
     await waitFor(() =>
       expect(screen.getByText('Could not calculate connections: boom')).toBeTruthy(),
     );

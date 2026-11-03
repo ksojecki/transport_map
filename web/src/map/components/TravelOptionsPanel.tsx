@@ -1,11 +1,21 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Checkbox, DatePicker, Switch, TimePicker } from '@ksojecki/platform-ui/forms';
+import {
+  Checkbox,
+  DatePicker,
+  SegmentedControl,
+  Switch,
+  TimePicker,
+} from '@ksojecki/platform-ui/forms';
+import { Disclosure } from '@ksojecki/platform-ui/layout';
+import { Heading } from '@ksojecki/platform-ui/typography';
 import type { TravelOptions } from '../hooks/useTravelOptions';
 import { MAP_NS } from '../i18n';
 import { formatCount, walkMeters } from '../journey';
-import { useAppLocale } from '@ksojecki/platform-web-platform';
+import { formatDate, useAppLocale } from '@ksojecki/platform-web-platform';
 import { RangeField } from './TravelFields';
+
+const JOURNEY_LIMIT_PRESETS = [20, 30, 60, 90];
 
 export interface TravelOptionsPanelProps {
   onChange: <K extends keyof TravelOptions>(key: K, value: TravelOptions[K]) => void;
@@ -80,32 +90,11 @@ function DateTimeSettings({ onChange, options, availability, disabled }: TravelO
   );
 }
 
-export function TravelOptionsPanel({
-  onChange,
-  options,
-  availability,
-  disabled,
-}: TravelOptionsPanelProps) {
+function AdvancedSettings({ onChange, options, availability }: TravelOptionsPanelProps) {
   const { t } = useTranslation(MAP_NS);
 
   return (
-    <fieldset className="grid gap-3">
-      <RangeField
-        help={t('travel.hint')}
-        label={t('travel.journeyLimit')}
-        max={90}
-        onChange={(value) => onChange('journeyLimit', value)}
-        step={10}
-        value={options.journeyLimit}
-        valueLabel={t('travel.minutes', { value: options.journeyLimit })}
-      />
-
-      <DateTimeSettings
-        availability={availability}
-        disabled={disabled}
-        onChange={onChange}
-        options={options}
-      />
+    <div className="grid gap-3">
       <WalkSettings availability={availability} onChange={onChange} options={options} />
       <Checkbox
         checked={options.includeRail}
@@ -135,6 +124,60 @@ export function TravelOptionsPanel({
           />
         </div>
       </div>
-    </fieldset>
+    </div>
+  );
+}
+
+export function TravelOptionsPanel({
+  onChange,
+  options,
+  availability,
+  disabled,
+}: TravelOptionsPanelProps) {
+  const { t } = useTranslation(MAP_NS);
+  const locale = useAppLocale();
+
+  return (
+    <div className="grid gap-3">
+      <div className="grid gap-2">
+        <Heading level={2} size="label">
+          {t('travel.title')}
+        </Heading>
+        <SegmentedControl
+          fullWidth
+          label={t('travel.journeyLimit')}
+          onChange={(value) => onChange('journeyLimit', Number(value))}
+          options={JOURNEY_LIMIT_PRESETS.map((minutes) => ({
+            value: String(minutes),
+            label: t('travel.minutes', { value: minutes }),
+          }))}
+          size="sm"
+          value={String(options.journeyLimit)}
+        />
+      </div>
+
+      <div className="grid gap-2">
+        <Heading level={2} size="label">
+          {t('travel.when')}
+        </Heading>
+        <Disclosure bordered summary={`${formatDate(options.date, locale)} · ${options.time}`}>
+          <DateTimeSettings
+            availability={availability}
+            disabled={disabled}
+            onChange={onChange}
+            options={options}
+          />
+        </Disclosure>
+      </div>
+
+      <div className="grid gap-2">
+        <Heading level={2} size="label">
+          {t('travel.advanced')}
+        </Heading>
+        <Disclosure bordered summary={t('travel.advancedSummary')}>
+          <AdvancedSettings availability={availability} onChange={onChange} options={options} />
+        </Disclosure>
+      </div>
+    </div>
   );
 }

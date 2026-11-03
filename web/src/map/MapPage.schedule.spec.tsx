@@ -118,7 +118,6 @@ describe('MapPage date, time and rail', () => {
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
 
     const rail = screen.getByRole('checkbox', { name: 'Include rail' });
-    rail.closest('fieldset')!.removeAttribute('disabled');
     fireEvent.click(rail);
 
     await waitFor(() =>
@@ -132,7 +131,7 @@ describe('MapPage date, time and rail', () => {
     await waitFor(() =>
       expect(screen.queryByRole('status', { name: 'Searching connections' })).toBeNull(),
     );
-    expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '60 min' })).toBeEnabled();
     resolveFirst?.(coverageResponse());
   });
 
@@ -160,11 +159,9 @@ describe('MapPage date, time and rail', () => {
     calculateCoverage.mockImplementationOnce(
       () => new Promise<CoverageResponse>((done) => (resolveSecond = done)),
     );
-    fireEvent.change(screen.getByRole('slider', { name: /Maximum travel time/ }), {
-      target: { value: '40' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: '60 min' }));
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole('slider', { name: /Maximum travel time/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '60 min' })).toBeEnabled();
     await waitFor(() => expect(datePanel.hidePopover).toHaveBeenCalled());
     expect(screen.getByRole('combobox')).toBeDisabled();
     await act(async () => resolveSecond?.(coverageResponse()));
