@@ -3,7 +3,7 @@ import { gzipSync } from 'node:zlib';
 import Database from 'better-sqlite3';
 import { PMTiles, type Header, type RangeResponse, type Source } from 'pmtiles';
 import { forEachSequential } from '@ksojecki/platform-shared';
-import { TARGET_REGION_BOUNDS } from '@ksojecki/transport-heat-map-shared';
+import { MAP_BOUNDS } from '@ksojecki/transport-heat-map-shared';
 import { slimTile } from './mvt-slim.ts';
 import { createStopReach, tilePointToLatLon, type StopPoint } from './stop-reach.ts';
 
@@ -19,7 +19,7 @@ function fileSource(descriptor: number, path: string): Source {
 }
 
 function tileRange(zoom: number) {
-  const { west, south, east, north } = TARGET_REGION_BOUNDS;
+  const { west, south, east, north } = MAP_BOUNDS;
   const count = 2 ** zoom;
   const x = (lon: number) => Math.floor(((lon + 180) / 360) * count);
   const y = (lat: number) => {

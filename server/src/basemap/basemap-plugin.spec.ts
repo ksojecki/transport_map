@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import fastifyCompress from '@fastify/compress';
 import Fastify from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { BASEMAP_URL, TARGET_REGION_BOUNDS } from '@ksojecki/transport-heat-map-shared';
+import { BASEMAP_URL, MAP_BOUNDS } from '@ksojecki/transport-heat-map-shared';
 import { basemapBuildUrl, extractArguments } from './basemap-build.ts';
 import { basemapPlugin } from './basemap-plugin.ts';
 
@@ -70,7 +70,7 @@ describe('basemap plugin', () => {
 
 describe('basemap extract command', () => {
   it('passes the region as west,south,east,north and caps the zoom', () => {
-    const { west, south, east, north } = TARGET_REGION_BOUNDS;
+    const { west, south, east, north } = MAP_BOUNDS;
     expect(extractArguments(basemapBuildUrl('20261102'), 'out.pmtiles')).toEqual([
       'extract',
       'https://build.protomaps.com/20261102.pmtiles',
