@@ -7,7 +7,7 @@ A public-transport heat map: a Leaflet map of travel times computed from timetab
 - Server: [`server`](./server) - Fastify application
 - Web: [`web`](./web) - client-only React and Vite SPA
 - Shared contracts: [`shared`](./shared)
-- Routing feature: [`server/src/routing`](./server/src/routing) and [`web/src/routing`](./web/src/routing)
+- Routing feature: [`server/src/routing`](./server/src/routing) and [`web/src/map`](./web/src/map)
 - Timetable store (binary format, builder, runtime flow): [`docs/timetable-store.md`](./docs/timetable-store.md)
 - Address index (local OSM-derived search, fallback to Photon/Nominatim): [`docs/address-index.md`](./docs/address-index.md)
 - Basemap (self-hosted Protomaps vector tiles, PMTiles): [`docs/basemap.md`](./docs/basemap.md)

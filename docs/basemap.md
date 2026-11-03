@@ -56,7 +56,7 @@ The extract at zoom 14 over the full region was 114 MB (15 s); slimming brought 
 
 ## Client
 
-`web/src/routing/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so zoom and the coverage drawing are unchanged. `maxBounds` and the address search use `MAP_BOUNDS` (shared `region.ts`): Pelplin on the south edge, Lębork west, Elbląg east, the stop extent to the north. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
+`web/src/map/draw/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so zoom and the coverage drawing are unchanged. `maxBounds` and the address search use `MAP_BOUNDS` (shared `region.ts`): Pelplin on the south edge, Lębork west, Elbląg east, the stop extent to the north. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
 
 ## Refresh
 
