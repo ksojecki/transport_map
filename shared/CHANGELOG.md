@@ -1,5 +1,15 @@
 # @ksojecki/transport-heat-map-shared
 
+## 0.2.0
+
+### Minor Changes
+
+- d72626a: Cut third-party address API usage: cache, coalesce and throttle Photon and Nominatim calls, send a configurable User-Agent, answer 429 when the provider limits us, widen the region to about 100 km around Gdańsk, suggest from four characters after 500 ms, and bound the map to that region.
+
+### Patch Changes
+
+- 13e3bb8: Align file layout and naming with the other apps: flatten the banned `utils` folder, rename `.test` files to `.spec`, and use the shared `projectConfig` and `test-utils` names.
+
 ## 0.1.1
 
 ### Patch Changes
