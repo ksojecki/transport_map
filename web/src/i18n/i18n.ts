@@ -7,6 +7,7 @@ import {
 import { mapResources } from '../map/i18n';
 import { projectConfig } from '../projectConfig';
 import { pagesResources } from './pages';
+import { privacyResources } from './privacy';
 
 export const layoutResources = {
   en: {
@@ -40,12 +41,14 @@ initPlatformI18n(i18n, {
       common: platformResources.en.common,
       layout: layoutResources.en,
       pages: pagesResources.en,
+      ...privacyResources.en,
     },
     pl: {
       ...mapResources.pl,
       common: platformResources.pl.common,
       layout: layoutResources.pl,
       pages: pagesResources.pl,
+      ...privacyResources.pl,
     },
   },
   defaultNS: 'layout',

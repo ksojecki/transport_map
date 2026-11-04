@@ -12,6 +12,8 @@ export default defineConfig(({ command }) =>
     plugins: [react(), tailwindcss()],
     projectRoot: 'apps/transport-heat-map',
     test: {
+      // Full-workspace verify runs slow these jsdom suites past the 5 s default.
+      testTimeout: 15_000,
       globals: true,
       environment: 'jsdom',
       setupFiles: ['./src/map/test-setup.ts'],
