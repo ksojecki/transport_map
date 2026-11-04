@@ -22,7 +22,7 @@ SQLite databases and downloaded feeds live in `apps/transport-heat-map/data/`, w
 ## Commands
 
 ```sh
-pnpm run dev:transport-heat-map   # builds, imports GTFS data if missing, then serves on :3300
+pnpm run dev:transport-heat-map   # builds, imports GTFS data if missing, then serves the API on https://localhost:3300 and Vite HMR on http://localhost:4500
 pnpm exec turbo run typecheck build test --filter=@ksojecki/transport-heat-map-*
 pnpm --filter=@ksojecki/transport-heat-map-server dev
 pnpm --filter=@ksojecki/transport-heat-map-web dev

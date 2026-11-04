@@ -2,7 +2,7 @@
 
 - Packages: `server` (`@ksojecki/transport-heat-map-server`), `web` (`@ksojecki/transport-heat-map-web`), and `shared` (`@ksojecki/transport-heat-map-shared`). Routing code lives in `server/src/routing` and `web/src/map`. Layout follows [the project structure plan](../../docs/architecture/project-structure-plan.md).
 - Status: ported from the standalone `mapa` app (React SPA, Polish and English). The server reads only the prebuilt `data/timetable.bin` at runtime; SQLite (`gtfs.sqlite`) is used by the importer and `setup:ensure`. Container images ship only `timetable.bin`; a missing or stale store fails at startup.
-- Dev command: `pnpm run dev:transport-heat-map` (Turbo `dev` builds web and packages, runs `setup:ensure` to import GTFS only when `gtfs.sqlite` is missing, then serves). Web-only HMR: `pnpm --filter=@ksojecki/transport-heat-map-web dev`.
+- Dev command: `pnpm run dev:transport-heat-map` (Turbo `dev` builds web and packages, runs `setup:ensure` to import GTFS only when `gtfs.sqlite` is missing, then serves the API over local HTTPS and starts Vite). Open `http://localhost:4500/` for HMR; `https://localhost:3300/` serves the last build. The server runs under `node --watch` and restarts on code changes; Ctrl+C shuts it down gracefully. Copy `.env.example` to `.env`, otherwise the root `.env` `PORT` wins over the 3300 default.
 - Local URL: `https://localhost:3300/` (API and static client)
 - Web dev port: `4500` (proxies `/api` to `3300`)
 - Chrome debug port: `9555`
