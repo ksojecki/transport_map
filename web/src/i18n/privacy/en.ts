@@ -1,4 +1,6 @@
 export interface PrivacyPolicySection {
+  closing?: string;
+  items?: string[];
   paragraphs: string[];
   title: string;
 }
@@ -47,32 +49,26 @@ export const en: PrivacyResource = {
   policy: {
     sections: [
       {
-        paragraphs: [
-          'I am Kamil Sojecki. I am the controller of the personal data processed on this site. Contact: kamil@sojecki.pl.',
-        ],
+        paragraphs: ['The controller is Kamil Sojecki: contact kamil@sojecki.pl'],
         title: 'Controller',
       },
       {
         paragraphs: [
           'The app saves four items in the local storage of your browser. They stay on your device, and the app sets no expiry date on them:',
+        ],
+        closing:
+          'You can delete them at any time in your browser settings by clearing the data stored for this site.',
+        items: [
           'transport-heat-map-theme: the colour theme you chose.',
           'transport-heat-map-language: the language you chose.',
           'gdansk-transit-addresses: addresses you searched for recently, so you can pick them again.',
           'transport-heat-map-consent: your privacy choice and the time you made it.',
-          'You can delete them at any time in your browser settings by clearing the data stored for this site.',
         ],
         title: 'Data stored on your device',
       },
       {
         paragraphs: [
-          'The server sends traces, metrics and logs about its work to Dynatrace. They contain technical data only: the HTTP method, status, timing and errors. Addresses and other personal content you enter are not stored in telemetry.',
-          'The legal basis is my legitimate interest in running and securing the service. No consent is required for this.',
-        ],
-        title: 'Server telemetry',
-      },
-      {
-        paragraphs: [
-          'Only if you accept, the Dynatrace browser agent records anonymous page performance, errors and information about your device and browser. The agent may set cookies or identifiers in your browser. Dynatrace acts as my processor.',
+          'Only if you accept, the Dynatrace browser agent records anonymous page performance, errors and information about your device and browser. When enabled, Dynatrace places a persistent cookie named rxVisitor on your device to identify returning users. User IP addresses are masked, so I do not collect personal data.',
           'Statistics are off by default. You can withdraw consent at any time in Privacy settings in the footer, and this stops collection. The data is kept only as long as needed for this purpose.',
         ],
         title: 'Optional usage statistics',

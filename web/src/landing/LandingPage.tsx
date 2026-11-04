@@ -6,61 +6,19 @@ import {
   TbArrowDown,
   TbArrowRight,
   TbCheck,
-  TbClock,
   TbDatabase,
   TbRuler,
-  TbX,
 } from '@ksojecki/platform-ui/icons';
+import { Badge } from '@ksojecki/platform-ui/feedback';
 import { Link } from '@ksojecki/platform-ui/navigation';
 import { Heading, Paragraph } from '@ksojecki/platform-ui/typography';
-import goodExampleMap from '../assets/landing-example-good.png';
+import landingMapDark from '../assets/landing-map-dark.png';
 import landingMap from '../assets/landing-map.png';
-import weakExampleMap from '../assets/landing-example-weak.png';
 import { dataSourceLinks, projectConfig } from '../projectConfig';
-
-const EXAMPLE_TONES = {
-  good: {
-    badge: 'bg-success text-success-content',
-    border: 'border-success',
-    Icon: TbCheck,
-  },
-  weak: {
-    badge: 'bg-error text-error-content',
-    border: 'border-error',
-    Icon: TbX,
-  },
-};
+import { ExampleCard } from './ExampleCard';
+import { ThemedImage } from './ThemedImage';
 
 const LIMIT_ICONS = [TbRuler, TbDatabase, TbAlertTriangle];
-
-function ExampleCard({ image, name }: { image: string; name: 'good' | 'weak' }) {
-  const { t } = useTranslation('pages', { keyPrefix: 'landing' });
-  const tone = EXAMPLE_TONES[name];
-
-  return (
-    <article className="flex flex-col overflow-hidden rounded-box border border-base-300 bg-base-100">
-      <figure className="relative m-0">
-        <img
-          alt={t(`${name}Alt`)}
-          className="block aspect-[1500/1068] w-full object-cover"
-          src={image}
-        />
-        <span
-          aria-hidden
-          className={`absolute top-3 left-3 grid size-11 place-items-center rounded-full shadow-md ${tone.badge}`}
-        >
-          <tone.Icon aria-hidden className="size-6" />
-        </span>
-      </figure>
-      <div className={`flex flex-col gap-2 border-t-4 p-5 ${tone.border}`}>
-        <Heading className="text-xl font-extrabold" level={3}>
-          {t(`${name}Title`)}
-        </Heading>
-        <Paragraph tone="muted">{t(`${name}Text`)}</Paragraph>
-      </div>
-    </article>
-  );
-}
 
 function Stop({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
@@ -139,6 +97,9 @@ function Hero() {
   return (
     <section className="isolate grid items-center gap-10 rounded-box bg-base-200 p-6 lg:grid-cols-[5fr_7fr] lg:p-10">
       <div className="flex min-w-0 flex-col gap-7">
+        <Badge className="self-start" purpose="neutral" size="lg">
+          {t('region')}
+        </Badge>
         <div className="relative inline-flex self-start rounded-box bg-accent px-6 py-5 text-accent-content shadow-lg">
           <Heading
             className="text-4xl leading-none font-black tracking-tight lg:text-5xl"
@@ -171,10 +132,15 @@ function Hero() {
         </Link>
       </div>
       <figure className="relative order-first m-0 overflow-hidden rounded-box border border-base-300 shadow-lg lg:order-none">
-        <img alt={t('imageAlt')} className="block w-full" src={landingMap} />
+        <ThemedImage
+          alt={t('imageAlt')}
+          className="block w-full"
+          dark={landingMapDark}
+          light={landingMap}
+        />
         <span
           aria-hidden
-          className="absolute top-[57%] left-[45%] size-24 -translate-1/2 animate-ping rounded-full border-4 border-success motion-reduce:hidden"
+          className="absolute top-[58%] left-[58.5%] size-24 -translate-1/2 animate-ping rounded-full border-4 border-success motion-reduce:hidden"
         />
       </figure>
     </section>
@@ -206,11 +172,12 @@ function ClosingBand() {
 
   return (
     <div className="relative isolate flex justify-center overflow-hidden rounded-box bg-base-200 py-16">
-      <img
+      <ThemedImage
         alt=""
         aria-hidden
         className="absolute inset-0 -z-10 size-full object-cover opacity-25"
-        src={landingMap}
+        dark={landingMapDark}
+        light={landingMap}
       />
       <Link asButton size="lg" to={projectConfig.routes.map} tone="primary">
         {t('mapCta')}
@@ -244,20 +211,11 @@ export function LandingPage() {
       <div className="relative mx-auto flex w-full max-w-6xl flex-col">
         <span aria-hidden className="absolute inset-y-0 left-3 w-1.5 rounded-full bg-route-tram" />
         <Stop id={FIRST_STOP_ID} title={t('whyTitle')}>
-          {why.map((paragraph, index) =>
-            index === 0 ? (
-              <Paragraph className="max-w-prose text-lg" key={paragraph}>
-                {paragraph}
-              </Paragraph>
-            ) : (
-              <Paragraph
-                className="max-w-[32ch] border-l-4 border-accent pl-5 text-2xl leading-snug font-bold"
-                key={paragraph}
-              >
-                {paragraph}
-              </Paragraph>
-            ),
-          )}
+          {why.map((paragraph) => (
+            <Paragraph className="max-w-prose text-lg" key={paragraph}>
+              {paragraph}
+            </Paragraph>
+          ))}
         </Stop>
         <Stop title={t('audienceTitle')}>
           <ul className="grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
@@ -278,13 +236,9 @@ export function LandingPage() {
           </ul>
         </Stop>
         <Stop title={t('examplesTitle')}>
-          <p className="flex items-start gap-4 rounded-box border-2 border-dashed border-base-300 p-4 font-mono text-sm">
-            <TbClock aria-hidden className="size-7 shrink-0" />
-            {t('examplesText')}
-          </p>
           <div className="grid gap-5 md:grid-cols-2">
-            <ExampleCard image={goodExampleMap} name="good" />
-            <ExampleCard image={weakExampleMap} name="weak" />
+            <ExampleCard name="good" />
+            <ExampleCard name="weak" />
           </div>
         </Stop>
         <Stop id="jak-czytac" title={t('readingTitle')}>

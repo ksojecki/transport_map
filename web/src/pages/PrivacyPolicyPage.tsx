@@ -1,26 +1,34 @@
 import { useTranslation } from 'react-i18next';
-import { PageHeader, Section } from '@ksojecki/platform-ui/layout';
-import { Paragraph } from '@ksojecki/platform-ui/typography';
+import { Heading, Paragraph, Prose } from '@ksojecki/platform-ui/typography';
 
 export function PrivacyPolicyPage() {
   const { t } = useTranslation('privacy', { keyPrefix: 'policy' });
   const sections = t('sections', { returnObjects: true }) as {
+    closing?: string;
+    items?: string[];
     paragraphs: string[];
     title: string;
   }[];
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t('title')} />
+    <Prose>
+      <Heading level={1}>{t('title')}</Heading>
       {sections.map((section) => (
-        <Section key={section.title} title={section.title}>
-          <div className="flex flex-col gap-3">
-            {section.paragraphs.map((paragraph) => (
-              <Paragraph key={paragraph}>{paragraph}</Paragraph>
-            ))}
-          </div>
-        </Section>
+        <section className="flex flex-col gap-4" key={section.title}>
+          <Heading level={2}>{section.title}</Heading>
+          {section.paragraphs.map((paragraph) => (
+            <Paragraph key={paragraph}>{paragraph}</Paragraph>
+          ))}
+          {section.items && (
+            <ul>
+              {section.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          )}
+          {section.closing && <Paragraph>{section.closing}</Paragraph>}
+        </section>
       ))}
-    </div>
+    </Prose>
   );
 }

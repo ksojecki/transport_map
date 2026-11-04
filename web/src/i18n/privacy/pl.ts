@@ -16,32 +16,26 @@ export const pl: PrivacyResource = {
   policy: {
     sections: [
       {
-        paragraphs: [
-          'Nazywam się Kamil Sojecki. Jestem administratorem danych osobowych przetwarzanych w tym serwisie. Kontakt: kamil@sojecki.pl.',
-        ],
+        paragraphs: ['Administratorem jest Kamil Sojecki: kontakt kamil@sojecki.pl'],
         title: 'Administrator',
       },
       {
         paragraphs: [
           'Aplikacja zapisuje cztery elementy w pamięci lokalnej przeglądarki. Zostają one na Twoim urządzeniu, a aplikacja nie ustawia dla nich daty wygaśnięcia:',
+        ],
+        closing:
+          'Możesz je usunąć w dowolnym momencie w ustawieniach przeglądarki, czyszcząc dane zapisane dla tego serwisu.',
+        items: [
           'transport-heat-map-theme: wybrany motyw kolorystyczny.',
           'transport-heat-map-language: wybrany język.',
           'gdansk-transit-addresses: adresy, których szukałeś ostatnio, abyś mógł je szybko wybrać ponownie.',
           'transport-heat-map-consent: Twój wybór dotyczący prywatności i czas jego dokonania.',
-          'Możesz je usunąć w dowolnym momencie w ustawieniach przeglądarki, czyszcząc dane zapisane dla tego serwisu.',
         ],
         title: 'Dane zapisane na Twoim urządzeniu',
       },
       {
         paragraphs: [
-          'Serwer wysyła do Dynatrace ślady, metryki i logi dotyczące swojej pracy. Zawierają wyłącznie dane techniczne: metodę HTTP, status, czas odpowiedzi i błędy. Adresy i inne dane osobowe, które wpisujesz, nie są zapisywane w telemetrii.',
-          'Podstawą prawną jest mój prawnie uzasadniony interes w prowadzeniu i zabezpieczaniu usługi. Do tego nie jest wymagana zgoda.',
-        ],
-        title: 'Telemetria serwera',
-      },
-      {
-        paragraphs: [
-          'Wyłącznie po zaakceptowaniu agent przeglądarkowy Dynatrace zbiera anonimową wydajność stron, błędy oraz informacje o urządzeniu i przeglądarce. Agent może zapisywać w przeglądarce pliki cookie lub identyfikatory. Dynatrace działa jako mój podmiot przetwarzający.',
+          'Wyłącznie po zaakceptowaniu agent przeglądarkowy Dynatrace zbiera anonimową wydajność stron, błędy oraz informacje o urządzeniu i przeglądarce. Po włączeniu Dynatrace zapisuje na urządzeniu trwały plik cookie rxVisitor, który pozwala rozpoznać powracających użytkowników. Adresy IP użytkowników są maskowane, więc nie zbieram danych osobowych.',
           'Statystyki są domyślnie wyłączone. Zgodę możesz w dowolnym momencie wycofać w Ustawieniach prywatności w stopce, a zbieranie zostanie zatrzymane. Dane są przechowywane tylko tak długo, jak jest to potrzebne do tego celu.',
         ],
         title: 'Opcjonalne statystyki użycia',

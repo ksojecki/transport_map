@@ -113,9 +113,9 @@ describe('transport heat map app', () => {
     expect(
       screen.getByRole('link', { name: 'Where this map comes from' }).getAttribute('href'),
     ).toBe('/#skad-ta-mapa');
-    expect(screen.getByRole('heading', { name: 'Not bad: Bulońska 2, Gdańsk' })).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Not bad: Klonowa 4, Gdańsk' })).not.toBeNull();
     expect(
-      screen.getByRole('heading', { name: 'Nothing runs here: Złotowska 21, Gdańsk' }),
+      screen.getByRole('heading', { name: 'Nothing runs here: Myśliborska 4C, Gdańsk' }),
     ).not.toBeNull();
   });
 
