@@ -70,7 +70,7 @@ export const pl = {
     emptyTitle: 'Dokąd dojedziesz bez samochodu?',
     emptyText:
       'Wpisz adres i zobacz, do których przystanków dojedziesz komunikacją miejską w wybranym czasie.',
-    ideaLink: 'Przeczytaj o idei mapy',
+    readingLink: 'Jak czytać mapę',
     reachableStops: 'Osiągalne przystanki',
     directStops: 'Bezpośrednio',
     transferStops: 'Z przesiadką',
