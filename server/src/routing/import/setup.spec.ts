@@ -1,10 +1,26 @@
+import { writeFileSync } from 'node:fs';
 import { access, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import type { AccessBenchmarkOptions } from '../coverage/generate-access-metrics.ts';
+import { readStoreSha256 } from '../timetable-store/header.ts';
 import { loadTimetableStore } from '../timetable-store/store.ts';
 import { main } from './setup.ts';
+
+// Stands in for the slow generator so the spec never runs the real benchmarks.
+async function writeBenchmarks({ storePath, outputPath }: AccessBenchmarkOptions) {
+  writeFileSync(
+    outputPath,
+    JSON.stringify({
+      storeSha256: readStoreSha256(storePath),
+      minimumTransfer: 2,
+      dates: { workday: '2026-10-28', sunday: '2026-11-01' },
+      variants: [],
+    }),
+  );
+}
 
 test('imports the common date window and preserves the previous database on expiry', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'heat-map-import-'));
@@ -48,14 +64,21 @@ test('imports the common date window and preserves the previous database on expi
     for (const [provider, sources] of built) {
       files.set(provider, sources);
     }
+    const generate = vi.fn<(options: AccessBenchmarkOptions) => Promise<void>>(writeBenchmarks);
     const options = {
       now: new Date('2026-10-24T12:00:00Z'),
       dataDirectory: directory,
       sourceFiles: files,
+      generate,
     };
     await mkdir(join(directory, 'gtfs'));
     await writeFile(join(directory, 'gtfs', 'old.txt'), 'old extract');
     await main(options);
+    expect(generate).toHaveBeenCalledTimes(1);
+    const benchmarks = JSON.parse(
+      await readFile(join(directory, 'access-benchmarks.json'), 'utf8'),
+    );
+    expect(benchmarks.storeSha256).toBe(readStoreSha256(join(directory, 'timetable.bin')));
     await expect(access(join(directory, 'gtfs'))).rejects.toThrow(/ENOENT/);
     expect((await readdir(directory)).some((name) => name.startsWith('.setup-'))).toBe(false);
     const path = join(directory, 'gtfs.sqlite');
@@ -146,6 +169,7 @@ test('imports the common date window and preserves the previous database on expi
     const storeBefore = await readFile(join(directory, 'timetable.bin'));
     await expect(main(options)).rejects.toThrow('coverage ends before today');
     expect(await readFile(join(directory, 'timetable.bin'))).toEqual(storeBefore);
+    expect(generate).toHaveBeenCalledTimes(1);
     expect((await readdir(directory)).some((name) => name.startsWith('.setup-'))).toBe(false);
     const preserved = new Database(path, { readonly: true });
     try {

@@ -36,14 +36,14 @@ flowchart TD
   build --> tmp["timetable.bin.tmp-pid"]
   tmp -->|rename| stagebin["stage/timetable.bin"]
   stagebin --> publish["publish(): rename both files into data/"]
-  publish --> data["data/gtfs.sqlite + data/timetable.bin"]
-  data -->|copy timetable.bin only| image["container image"]
+  publish --> data["data/gtfs.sqlite + timetable.bin + access-benchmarks.json"]
+  data -->|copy timetable.bin and access-benchmarks.json| image["container image"]
   image --> server["server loads timetable.bin at startup"]
 ```
 
-- `import/setup.ts` stages the import, trims the calendar window, then calls `writeTimetableStore(stagedDb, stage/timetable.bin)` (`timetable-store-file.ts`). A build failure throws before `publish`, so the previous files stay in place. `publish` swaps both files and rolls back on error.
+- `import/setup.ts` stages the import, trims the calendar window, then calls `writeTimetableStore(stagedDb, stage/timetable.bin)` (`timetable-store-file.ts`). A build failure throws before `publish`, so the previous files stay in place. `generateAccessBenchmarks` then writes `stage/access-benchmarks.json` from that store, and `publish` swaps all three files and rolls back on error.
 - `writeTimetableStore` opens SQLite read-only, writes to `<out>.tmp-<pid>`, and renames, so a reader never sees a half-written store.
-- The `Dockerfile` target `transport-heat-map` copies `timetable.bin` from the named `gtfs-data` build context. Target `transport-heat-map-release` runs `setup.js` in a `gtfs-import` stage and copies only `/gtfs/timetable.bin`. See [`docs/operations/container-images.md`](../../../docs/operations/container-images.md).
+- The `Dockerfile` target `transport-heat-map` copies `timetable.bin` from the named `gtfs-data` build context. Target `transport-heat-map-release` runs `setup.js` in a `gtfs-import` stage and copies `/gtfs/timetable.bin`, `access-benchmarks.json` and the other derived files from `gtfs-import`. See [`docs/operations/container-images.md`](../../../docs/operations/container-images.md).
 - CI (`.github/workflows/ci.yml`) runs `scripts/create-smoke-db.mjs`. It builds a small in-memory SQLite feed (`node:sqlite`) with the real `buildTimetableStore` and writes `data/timetable.bin`. The image build uses that directory as `gtfs-data`, and the smoke test calls `/api/health`.
 
 `import/ensure-data.ts` (script `setup:ensure`) calls `ensureData` from `import/ensure.ts`:

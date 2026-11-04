@@ -1,8 +1,11 @@
 import {
+  AccessBenchmarkResponseSchema,
   AddressSearchResponseSchema,
   AvailabilityResponseSchema,
   CoverageResponseSchema,
   ErrorResponseSchema,
+  type AccessBenchmarkQuery,
+  type AccessBenchmarkResponse,
   type AddressSearchResponse,
   type CoverageRequest,
   type CoverageResponse,
@@ -10,6 +13,28 @@ import {
 
 export type AddressPoint = AddressSearchResponse['results'][number];
 export type TravelAvailability = Awaited<ReturnType<typeof getAvailability>>;
+
+/** Resolves to `null` when no precomputed benchmark exists for these settings (404). */
+export async function getAccessBenchmark(
+  query: AccessBenchmarkQuery,
+  signal?: AbortSignal,
+): Promise<AccessBenchmarkResponse | null> {
+  const params = new URLSearchParams({
+    journeyLimit: String(query.journeyLimit),
+    walkMinutes: String(query.walkMinutes),
+    includeTransfers: String(query.includeTransfers),
+  });
+  try {
+    return await request(`/api/access-benchmarks?${params}`, AccessBenchmarkResponseSchema, {
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
 
 export async function getAvailability(includeRail = true, signal?: AbortSignal) {
   return request(`/api/availability?includeRail=${includeRail}`, AvailabilityResponseSchema, {

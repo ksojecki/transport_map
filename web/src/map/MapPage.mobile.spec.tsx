@@ -20,6 +20,7 @@ vi.mock('./api', async (importOriginal) => ({
   getAvailability: vi.fn<typeof api.getAvailability>(),
   searchAddresses: vi.fn<typeof api.searchAddresses>(),
   suggestAddresses: vi.fn<typeof api.suggestAddresses>(),
+  getAccessBenchmark: vi.fn<typeof api.getAccessBenchmark>(),
 }));
 
 function mediaQueryList(query: string): MediaQueryList {
@@ -67,7 +68,7 @@ describe('MapPage on a phone', () => {
     expect(screen.getAllByLabelText('Address')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Leaflet' })).toBeTruthy();
     expect(toggle.getAttribute('aria-describedby')).toBeTruthy();
-    expect(screen.getByText('Reachable stops · 30 min')).toBeTruthy();
+    expect(screen.getByText(/^\d+\.\d km² · \d+ of \d+ districts · 30 min$/)).toBeTruthy();
   });
 
   it('collapses the sheet and reports zero reachable stops in its header', async () => {
@@ -78,7 +79,7 @@ describe('MapPage on a phone', () => {
 
     const toggle = await screen.findByRole('button', { name: /Search options/ });
     await waitFor(() => expect(toggle.getAttribute('aria-expanded')).toBe('false'));
-    expect(screen.getByText('Reachable stops · 30 min')).toBeTruthy();
+    expect(screen.getByText(/^0 km² · 0 of \d+ districts · 30 min$/)).toBeTruthy();
     expect(screen.queryByText('No stops within walking time of the address.')).toBeNull();
   });
 });

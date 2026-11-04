@@ -13,6 +13,7 @@ export const calculateCoverage = vi.mocked(api.calculateCoverage);
 export const getAvailability = vi.mocked(api.getAvailability);
 export const searchAddresses = vi.mocked(api.searchAddresses);
 export const suggestAddresses = vi.mocked(api.suggestAddresses);
+export const getAccessBenchmark = vi.mocked(api.getAccessBenchmark);
 
 export const home = {
   address: 'Jana z Kolna 1, Gdańsk',
@@ -92,4 +93,5 @@ export function resetApiMocks() {
   calculateCoverage.mockReset().mockResolvedValue(coverageResponse());
   searchAddresses.mockReset().mockResolvedValue([home]);
   suggestAddresses.mockReset().mockResolvedValue([]);
+  getAccessBenchmark.mockReset().mockResolvedValue(null);
 }

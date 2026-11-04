@@ -3,12 +3,18 @@ import { join } from 'node:path';
 import { eachInOrder } from './sequence.ts';
 
 /** Moves the staged database and store into place, restoring the previous files on failure. */
-export async function publish(stage: string, target: string, storeTarget: string): Promise<void> {
+export async function publish(
+  stage: string,
+  target: string,
+  storeTarget: string,
+  benchmarksTarget: string,
+): Promise<void> {
   const backup = join(stage, 'previous');
   await mkdir(backup);
   const replacements = [
     [join(stage, 'gtfs.sqlite'), target] as const,
     [join(stage, 'timetable.bin'), storeTarget] as const,
+    [join(stage, 'access-benchmarks.json'), benchmarksTarget] as const,
   ];
   const movedOld: string[] = [];
   const movedNew: string[] = [];
