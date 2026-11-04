@@ -1,5 +1,12 @@
 # @ksojecki/transport-heat-map-shared
 
+## 0.3.0
+
+### Minor Changes
+
+- 02e2de5: Remove the Photon and Nominatim address fallbacks. Address search answers only from the local index and returns no results on a miss.
+- ac35546: Redesign the map screen: journey-time presets (20, 30, 60, 90 minutes; default 30), grouped controls, a legend card with licence credits, an empty state, a result summary, a phone layout with a bottom sheet, and a separate "The idea" page.
+
 ## 0.2.0
 
 ### Minor Changes

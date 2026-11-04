@@ -1,5 +1,24 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.3.0
+
+### Minor Changes
+
+- 02e2de5: Remove the Photon and Nominatim address fallbacks. Address search answers only from the local index and returns no results on a miss.
+- ac35546: Redesign the map screen: journey-time presets (20, 30, 60, 90 minutes; default 30), grouped controls, a legend card with licence credits, an empty state, a result summary, a phone layout with a bottom sheet, and a separate "The idea" page.
+- d557b19: Split the shared UI theme into budget, traffic and generic palettes, each with a dark variant. The transport heat map is renamed to "Czy mam jakiś autobus?", uses the traffic palette and gets a Settings menu with language and theme options. The other apps follow the system colour scheme. Buttons no longer blend into the page canvas, and button icons size themselves.
+
+### Patch Changes
+
+- 06e4a54: Run the web dev server (HMR) together with the API in `dev:transport-heat-map`.
+- 1040b8b: Restyle the landing page as a tram line: stop-sign hero, sections as stops, example cards with outcome badges, a reading legend and icon-marked limits.
+- 1040b8b: Rewrite the landing page around the flat-hunting use case with two example addresses, and fold the separate "The idea" page into it.
+- d557b19: Let the navbar span the full width in the Transport Heat Map while page content keeps its width, adding a `full` width to `PageContainer` and a `navbarWidth` prop to `PublicLayout`.
+- d557b19: Add right padding to the desktop navbar and make the Transport Heat Map edge to edge on mobile.
+- Updated dependencies [02e2de5]
+- Updated dependencies [ac35546]
+  - @ksojecki/transport-heat-map-shared@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
