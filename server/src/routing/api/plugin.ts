@@ -1,13 +1,18 @@
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
-import { statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
+  AccessBenchmarkQuerySchema,
+  AccessBenchmarkResponseSchema,
+  AccessBenchmarksSchema,
   AddressSearchQuerySchema,
   AddressSearchResponseSchema,
   AvailabilityResponseSchema,
   CoverageRequestSchema,
   ErrorResponseSchema,
   HealthResponseSchema,
+  pickAccessBenchmark,
+  type AccessBenchmarks,
 } from '@ksojecki/transport-heat-map-shared';
 import { calculateCoverage, getTravelAvailability } from '../coverage/coverage.ts';
 import { resolveDataDirectory } from '../data-directory.ts';
@@ -23,7 +28,11 @@ export type RoutingPluginOptions = {
   storePath?: string;
   /** Local address index (default `address-index.sqlite` in the data directory). */
   addressIndexPath?: string;
+  /** Benchmarks written by the generator (default `access-benchmarks.json` in the data directory). */
+  accessBenchmarksPath?: string;
 };
+
+const ACCESS_BENCHMARKS_FILE = 'access-benchmarks.json';
 
 const invalidQuery = ErrorResponseSchema.parse({ error: 'q must contain 3 to 200 characters' });
 
@@ -35,6 +44,27 @@ function openStore(options: RoutingPluginOptions, log: (message: string) => void
     `Loaded timetable store ${storePath} (${statSync(storePath).size} bytes, ${store.stopCount} stops)`,
   );
   return store;
+}
+
+function resolveAccessBenchmarksPath(directory = resolveDataDirectory()): string {
+  return join(directory, ACCESS_BENCHMARKS_FILE);
+}
+
+// Optional like the address index: a missing or invalid file only disables the route.
+function openAccessBenchmarks(
+  path: string,
+  log: (message: string) => void,
+): AccessBenchmarks | undefined {
+  if (!existsSync(path)) {
+    log(`Access benchmarks not found at ${path}; /api/access-benchmarks returns 404`);
+    return undefined;
+  }
+  try {
+    return AccessBenchmarksSchema.parse(JSON.parse(readFileSync(path, 'utf8')));
+  } catch {
+    log(`Access benchmarks at ${path} are invalid; /api/access-benchmarks returns 404`);
+    return undefined;
+  }
 }
 
 function registerAvailabilityRoute(app: FastifyInstance, store: TimetableStore) {
@@ -66,6 +96,29 @@ function registerAddressRoutes(app: FastifyInstance, index: AddressIndex | undef
       return AddressSearchResponseSchema.parse({ results });
     });
   }
+}
+
+function registerAccessBenchmarkRoute(
+  app: FastifyInstance,
+  benchmarks: AccessBenchmarks | undefined,
+) {
+  app.get<{
+    Querystring: { journeyLimit?: string; walkMinutes?: string; includeTransfers?: string };
+  }>('/api/access-benchmarks', async (request, reply) => {
+    const query = AccessBenchmarkQuerySchema.safeParse(request.query);
+    if (!query.success) {
+      return reply
+        .code(400)
+        .send(ErrorResponseSchema.parse({ error: 'Invalid access benchmark request' }));
+    }
+    const picked = benchmarks && pickAccessBenchmark(benchmarks, query.data);
+    if (!picked) {
+      return reply
+        .code(404)
+        .send(ErrorResponseSchema.parse({ error: 'No access benchmark for this variant' }));
+    }
+    return AccessBenchmarkResponseSchema.parse(picked);
+  });
 }
 
 function registerCoverageRoute(app: FastifyInstance, store: TimetableStore) {
@@ -123,5 +176,15 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
   );
   registerAvailabilityRoute(app, store);
   registerAddressRoutes(app, index);
+  registerAccessBenchmarkRoute(
+    app,
+    openAccessBenchmarks(
+      options.accessBenchmarksPath ??
+        resolveAccessBenchmarksPath(
+          options.storePath ? dirname(options.storePath) : options.dataDirectory,
+        ),
+      (message) => app.log.warn(message),
+    ),
+  );
   registerCoverageRoute(app, store);
 };

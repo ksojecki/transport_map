@@ -11,6 +11,7 @@ import { ResultNotice } from './components/ResultNotice';
 import { hasStopCount, ResultSummaryOverlay, sheetSummary } from './components/ResultSummary';
 import { StatusToasts } from './components/StatusToasts';
 import { TravelOptionsPanel } from './components/TravelOptionsPanel';
+import { useAccessBenchmark } from './hooks/useAccessBenchmark';
 import { useAddressPicker } from './hooks/useAddressPicker';
 import { useCoverage, type CoverageState } from './hooks/useCoverage';
 import { useIsDesktop } from './hooks/useIsDesktop';
@@ -146,8 +147,8 @@ export function MapPage() {
     availability?.start && availability.end ? picker.point : null,
     options,
   );
-  const searching = state.phase === 'loading';
   const ready = state.phase === 'ready' ? state : null;
+  const benchmark = useAccessBenchmark(options);
   const isDesktop = useIsDesktop();
   const [sheetOpen, setSheetOpen] = useSheetOpen(hasStopCount(ready));
   const searchPanel = (
@@ -198,9 +199,9 @@ export function MapPage() {
           <MapLegend includeRail={options.includeRail} />
         </div>
         <MapCreditsBox hidden={sheetOpen} />
-        <ResultSummaryOverlay options={options} ready={ready} />
+        <ResultSummaryOverlay benchmark={benchmark} options={options} ready={ready} />
         <EmptyStateOverlay visible={!picker.point && state.phase !== 'loading'} />
-        {searching ? (
+        {state.phase === 'loading' ? (
           <output
             aria-label={t('results.searching')}
             className="absolute inset-0 z-[1000] grid place-items-center bg-base-100/40"

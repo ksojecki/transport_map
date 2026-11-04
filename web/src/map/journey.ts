@@ -26,8 +26,12 @@ export function journeyColor(seconds: number): string {
 
 const localeTag: Record<AppLocale, string> = { en: 'en-GB', pl: 'pl-PL' };
 
-export function formatCount(value: number, locale: AppLocale): string {
-  return value.toLocaleString(localeTag[locale]);
+export function formatCount(
+  value: number,
+  locale: AppLocale,
+  options?: Intl.NumberFormatOptions,
+): string {
+  return value.toLocaleString(localeTag[locale], options);
 }
 
 export function walkMeters(minutes: number): number {

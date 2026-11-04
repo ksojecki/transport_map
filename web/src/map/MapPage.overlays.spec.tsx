@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type * as api from './api';
 import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
@@ -22,11 +22,13 @@ vi.mock('./api', async (importOriginal) => ({
   getAvailability: vi.fn<typeof api.getAvailability>(),
   searchAddresses: vi.fn<typeof api.searchAddresses>(),
   suggestAddresses: vi.fn<typeof api.suggestAddresses>(),
+  getAccessBenchmark: vi.fn<typeof api.getAccessBenchmark>(),
 }));
 
-// The summary reads the number of destinations and each journey kind.
+// The summary reads each destination's walking circle, so the stop needs coordinates.
 const stop = {
-  stop: {},
+  stop: { id: 'stop', name: 'Stop', latitude: 54.37, longitude: 18.6 },
+  circle: { radiusMeters: 300 },
   journey: { kind: 'direct' },
 } as unknown as CoverageResponse['destinations'][number];
 
@@ -46,7 +48,7 @@ describe('MapPage map overlays', () => {
     expect(screen.getByRole('link', { name: 'How to read the map' }).getAttribute('href')).toBe(
       '/#jak-czytac',
     );
-    expect(screen.queryByText(/Reachable stops/)).toBeNull();
+    expect(screen.queryByText(/ districts · 30 min/)).toBeNull();
 
     await setDateAndTime();
     await user.type(screen.getByLabelText('Address'), 'Jana z Kolna 1');
@@ -57,16 +59,15 @@ describe('MapPage map overlays', () => {
         screen.queryByRole('heading', { name: 'What can you reach without a car?' }),
       ).toBeNull(),
     );
-    const summary = await screen.findByText('Reachable stops · 30 min', {}, { timeout: 5000 });
-    expect(within(summary.parentElement!).getByText('3')).toBeTruthy();
+    await screen.findByText('Area', {}, { timeout: 5000 });
 
     const toggle = screen.getByRole('button', { name: 'Show details' });
-    expect(screen.queryByText('Starting stops')).toBeNull();
+    expect(screen.queryByText('Reachable area')).toBeNull();
     await user.click(toggle);
-    expect(screen.getByText('Starting stops')).toBeTruthy();
-    expect(screen.getByText('With a transfer')).toBeTruthy();
+    expect(screen.getByText('Reachable area')).toBeTruthy();
+    expect(screen.getByText('Districts reached')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Hide details' }));
-    expect(screen.queryByText('Starting stops')).toBeNull();
+    expect(screen.queryByText('Reachable area')).toBeNull();
   }, 10_000);
 
   it('shows zero reachable stops as a result, not only a message', async () => {
@@ -75,7 +76,8 @@ describe('MapPage map overlays', () => {
     renderPage();
     await setDateAndTime();
 
-    const summary = await screen.findByText('Reachable stops · 30 min', {}, { timeout: 5000 });
-    expect(within(summary.parentElement!).getByText('0')).toBeTruthy();
+    const summary = await screen.findByText('0 km²', {}, { timeout: 5000 });
+    expect(summary).toBeTruthy();
+    expect(screen.getByText(/^0\/\d+$/)).toBeTruthy();
   });
 });

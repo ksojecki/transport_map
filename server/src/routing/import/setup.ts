@@ -5,6 +5,10 @@ import Database from 'better-sqlite3';
 import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
 import { resolveDataDirectory } from '../data-directory.ts';
 import { writeTimetableStore } from '../timetable-store/file.ts';
+import {
+  generateAccessBenchmarks,
+  type AccessBenchmarkOptions,
+} from '../coverage/generate-access-metrics.ts';
 import { collectFeedFiles, feeds, type SourceFiles } from './feeds.ts';
 import { createSchema } from './schema.ts';
 import { polregioSections } from './polregio.ts';
@@ -19,6 +23,7 @@ const logger = createRootLogger('transport-heat-map');
 
 type Job = {
   dataDir: string;
+  generate: (options: AccessBenchmarkOptions) => Promise<void>;
   importedAt: Date;
   sourceFiles?: SourceFiles;
   today: string;
@@ -57,10 +62,20 @@ async function buildDatabase(db: Database.Database, stage: string, job: Job) {
   db.close();
   // A build failure aborts before publish, so the previous files stay.
   writeTimetableStore(join(stage, 'gtfs.sqlite'), join(stage, 'timetable.bin'));
+  // Benchmarks are derived from the store, so they are regenerated for every build.
+  await job.generate({
+    storePath: join(stage, 'timetable.bin'),
+    outputPath: join(stage, 'access-benchmarks.json'),
+  });
 }
 
 async function publishStage(stage: string, dataDir: string) {
-  await publish(stage, join(dataDir, 'gtfs.sqlite'), join(dataDir, 'timetable.bin'));
+  await publish(
+    stage,
+    join(dataDir, 'gtfs.sqlite'),
+    join(dataDir, 'timetable.bin'),
+    join(dataDir, 'access-benchmarks.json'),
+  );
   await rm(join(dataDir, 'gtfs'), { recursive: true, force: true });
   logger.info(`Imported ${feeds.length} GTFS feeds into ${join(dataDir, 'gtfs.sqlite')}`);
 }
@@ -75,6 +90,7 @@ export async function main(
     now?: Date;
     dataDirectory?: string;
     sourceFiles?: SourceFiles;
+    generate?: (options: AccessBenchmarkOptions) => Promise<void>;
   } = {},
 ): Promise<void> {
   const dataDir = options.dataDirectory ?? resolveDataDirectory();
@@ -83,7 +99,14 @@ export async function main(
   const stage = await createStage(dataDir);
   const db = new Database(join(stage, 'gtfs.sqlite'));
   try {
-    const job: Job = { dataDir, importedAt, sourceFiles: options.sourceFiles, today, windowStart };
+    const job: Job = {
+      dataDir,
+      generate: options.generate ?? generateAccessBenchmarks,
+      importedAt,
+      sourceFiles: options.sourceFiles,
+      today,
+      windowStart,
+    };
     await buildDatabase(db, stage, job);
     await publishStage(stage, dataDir);
   } finally {

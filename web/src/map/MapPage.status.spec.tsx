@@ -21,6 +21,7 @@ vi.mock('./api', async (importOriginal) => ({
   getAvailability: vi.fn<typeof api.getAvailability>(),
   searchAddresses: vi.fn<typeof api.searchAddresses>(),
   suggestAddresses: vi.fn<typeof api.suggestAddresses>(),
+  getAccessBenchmark: vi.fn<typeof api.getAccessBenchmark>(),
 }));
 
 describe('MapPage status and errors', () => {
