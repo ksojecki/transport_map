@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.app.json",
-    "dev": "node --watch --experimental-strip-types src/main.ts",
+    "dev": "cd ../../.. && node --watch --experimental-strip-types apps/transport-heat-map/server/src/main.ts",
     "start": "node dist/main.js",
     "setup": "pnpm --filter=@ksojecki/transport-heat-map-shared build && pnpm run build && node dist/routing/import/setup.js",
     "setup:address-index": "node dist/routing/address-index/build-address-index.js",
