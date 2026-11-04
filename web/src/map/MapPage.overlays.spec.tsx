@@ -43,9 +43,9 @@ describe('MapPage map overlays', () => {
     renderPage();
 
     expect(screen.getByRole('heading', { name: 'What can you reach without a car?' })).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: 'Read the idea behind the map' }).getAttribute('href'),
-    ).toBe('/idea');
+    expect(screen.getByRole('link', { name: 'How to read the map' }).getAttribute('href')).toBe(
+      '/#jak-czytac',
+    );
     expect(screen.queryByText(/Reachable stops/)).toBeNull();
 
     await setDateAndTime();

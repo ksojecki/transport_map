@@ -72,7 +72,7 @@ export const en: MapResource = {
     emptyTitle: 'What can you reach without a car?',
     emptyText:
       'Enter an address and see which stops you can reach by public transport in the time you choose.',
-    ideaLink: 'Read the idea behind the map',
+    readingLink: 'How to read the map',
     reachableStops: 'Reachable stops',
     directStops: 'Direct',
     transferStops: 'With a transfer',

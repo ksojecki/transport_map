@@ -19,7 +19,7 @@ export function EmptyStateOverlay({ visible }: { visible: boolean }) {
             {t('overlay.emptyTitle')}
           </Heading>
           <Paragraph tone="muted">{t('overlay.emptyText')}</Paragraph>
-          <Link to={projectConfig.routes.idea}>{t('overlay.ideaLink')}</Link>
+          <Link to={`${projectConfig.routes.home}#jak-czytac`}>{t('overlay.readingLink')}</Link>
         </div>
       </Card>
     </div>
