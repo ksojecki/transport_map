@@ -1,5 +1,20 @@
 # @ksojecki/transport-heat-map-server
 
+## 0.3.0
+
+### Minor Changes
+
+- 02e2de5: Remove the Photon and Nominatim address fallbacks. Address search answers only from the local index and returns no results on a miss.
+- ac35546: Redesign the map screen: journey-time presets (20, 30, 60, 90 minutes; default 30), grouped controls, a legend card with licence credits, an empty state, a result summary, a phone layout with a bottom sheet, and a separate "The idea" page.
+
+### Patch Changes
+
+- 5f316f5: Fix address search for streets whose house number is missing from OpenStreetMap. A query such as "Złotowska 33, Gdańsk" now returns the street, and streets take their city from the addresses beside them instead of the nearest village node.
+- 06e4a54: Add a database-free `startServer` to the server platform (local HTTPS, graceful SIGINT/SIGTERM shutdown) and use it in the Transport Heat Map server; the heat map dev command now also starts Vite for HMR.
+- Updated dependencies [02e2de5]
+- Updated dependencies [ac35546]
+  - @ksojecki/transport-heat-map-shared@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
