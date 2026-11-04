@@ -5,3 +5,4 @@
 - Use `@ksojecki/platform-ui` and daisyUI for controls, and Tailwind utilities for layout. Do not import server packages.
 - The shell is auth-free (`PublicLayout`, `LanguageSwitcher` from `platform-web-platform`). English and Polish layout strings live in `i18n/i18n.ts`; the language is detected from `navigator.languages` and an explicit choice is stored in `localStorage`.
 - Dev port `4500` proxies `/api` to the server on `3300`.
+- Consent: `layout/ConsentControls.tsx` shows the `ConsentBanner` until a choice is stored under `projectConfig.consentStorageKey` and mounts the `ConsentSettings` dialog; the layout owns its open state and the footer's "Privacy settings" button opens it. `useConsent` from `platform-web-platform` drives the Dynatrace browser agent (opt-in, off by default). Texts live in `i18n/privacy/` and the policy page in `pages/PrivacyPolicyPage.tsx`; keep the policy in step with the data the app stores.

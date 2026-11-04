@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import type * as MapPageModule from './map/MapPage';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolveInitialLocale } from '@ksojecki/platform-web-platform';
+import { resolveInitialLocale, storeConsent } from '@ksojecki/platform-web-platform';
 import { projectConfig } from './projectConfig';
 
 vi.mock('./map/MapPage', async (importOriginal) => ({
@@ -29,7 +29,11 @@ async function renderApp(languages: string[], path = '/map') {
 }
 
 describe('transport heat map app', () => {
-  beforeEach(() => localStorage.clear());
+  // A stored decision keeps the consent banner out of the way of the tests below.
+  beforeEach(() => {
+    localStorage.clear();
+    storeConsent(projectConfig.consentStorageKey, false);
+  });
   afterEach(() => vi.restoreAllMocks());
 
   it('detects Polish from the browser languages', async () => {
@@ -143,6 +147,40 @@ describe('transport heat map app', () => {
     const credit = screen.getAllByRole('link', { name: 'OpenStreetMap contributors' })[0];
     expect(credit.getAttribute('href')).toBe('https://www.openstreetmap.org/copyright');
     expect(credit.parentElement?.textContent).toMatch(/address data ©.*\(ODbL\)/);
+  });
+
+  it('renders the privacy policy in English and Polish', async () => {
+    const { unmount } = await renderApp(['en'], '/privacy');
+
+    expect(screen.getByRole('heading', { name: 'Privacy policy' })).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Controller' })).not.toBeNull();
+    expect(screen.getAllByText(/kamil@sojecki\.pl/).length).toBeGreaterThan(0);
+    unmount();
+
+    await renderApp(['pl-PL'], '/privacy');
+    expect(screen.getByRole('heading', { name: 'Polityka prywatności' })).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Administrator' })).not.toBeNull();
+  });
+
+  it('links the privacy policy from the footer', async () => {
+    await renderApp(['en'], '/');
+
+    expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe(
+      '/privacy',
+    );
+  });
+
+  it('reopens the privacy settings from the footer after a decision', async () => {
+    localStorage.removeItem(projectConfig.consentStorageKey);
+    await renderApp(['en'], '/');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Accept all' }));
+    expect(screen.queryByRole('region', { name: 'Your privacy' })).toBeNull();
+
+    const buttons = screen.getAllByRole('button', { name: 'Privacy settings' });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[buttons.length - 1]);
+    expect(screen.getByRole('dialog', { name: 'Privacy settings' })).not.toBeNull();
   });
 
   it('renders the not-found page for unknown routes', async () => {

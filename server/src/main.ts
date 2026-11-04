@@ -2,7 +2,7 @@ import fastifyCompress from '@fastify/compress';
 import fastifyHelmet from '@fastify/helmet';
 import fastifyStatic from '@fastify/static';
 import { resolve } from 'node:path';
-import { startServer } from '@ksojecki/platform-server-platform';
+import { helmetContentSecurityPolicy, startServer } from '@ksojecki/platform-server-platform';
 import { projectConfig } from './projectConfig.ts';
 import { basemapPlugin } from './basemap/basemap-plugin.ts';
 import { routingPlugin } from './routing/index.ts';
@@ -16,18 +16,7 @@ startServer({
   projectId: projectConfig.projectId,
   async register(app) {
     await app.register(fastifyCompress);
-    // The Vite dev server needs an inline preamble and an HMR websocket, so CSP is production-only.
-    await app.register(fastifyHelmet, {
-      contentSecurityPolicy:
-        process.env.NODE_ENV === 'production'
-          ? {
-              directives: {
-                'img-src': ["'self'", 'data:', 'blob:'],
-                'upgrade-insecure-requests': null,
-              },
-            }
-          : false,
-    });
+    await app.register(fastifyHelmet, { contentSecurityPolicy: helmetContentSecurityPolicy() });
     await app.register(routingPlugin);
     await app.register(basemapPlugin, { directory: resolveDataDirectory() });
     await app.register(fastifyStatic, {
