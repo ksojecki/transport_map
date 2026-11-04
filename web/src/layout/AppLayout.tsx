@@ -25,12 +25,14 @@ export function AppLayout() {
         footerActions={[
           { label: tPrivacy('footerSettings'), onClick: () => setSettingsOpen(true) },
         ]}
-        footerLinks={[{ label: tPrivacy('policyLink'), to: projectConfig.routes.privacy }]}
+        footerLinks={[
+          { label: 'Kamil Sojecki', to: 'https://sojecki.pl', external: true },
+          { label: tPrivacy('policyLink'), to: projectConfig.routes.privacy },
+        ]}
         items={[{ label: t('navMap'), to: projectConfig.routes.map }]}
         menuLabel={t('menuLabel')}
         brandLabel={t('appName')}
         brandTo={projectConfig.routes.home}
-        footerText={t('footerText')}
         navbarWidth="full"
         width="wide"
       >

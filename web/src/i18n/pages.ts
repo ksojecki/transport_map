@@ -2,6 +2,7 @@ export const pagesResources = {
   en: {
     landing: {
       title: 'Czy mam jakiś autobus?',
+      region: 'Tricity',
       lead: 'Enter an address and see where you can get by public transport within 30 minutes. Do not become a slave to your car. It covers the Tricity and its surroundings only.',
       cta: 'Check an address',
       imageAlt: 'Map of Tricity showing how far you can travel by public transport',
@@ -16,17 +17,15 @@ export const pagesResources = {
         'People interested in giving up the car for public transport.',
         'Officials planning public transport in the city.',
       ],
-      examplesTitle: 'Extreme examples',
-      examplesText:
-        'Both examples use the settings the map starts with: 30 minutes of travel, up to 5 minutes on foot to a stop, 2 minutes per transfer, transfers and rail on. Departure: Monday, 7:00.',
-      goodTitle: 'Not bad: Bulońska 2, Gdańsk',
+      examplesTitle: 'Compare addresses',
+      goodTitle: 'Not bad: Klonowa 4, Gdańsk',
       goodText:
-        'A 5-minute walk gets you to seven stops in Migowo and Królewskie Wzgórze. In 30 minutes from there you reach 92 stops, including Gdańsk Główny.',
+        'Within 60 minutes you reach 104.4 km² and 26 of 59 districts, 103% more area than the average address.',
       goodAlt:
-        'The 30-minute reach from Bulońska 2 covers Migowo, Wrzeszcz and central Gdańsk, which gives a wide reach.',
-      weakTitle: 'Nothing runs here: Złotowska 21, Gdańsk',
+        'The 60-minute reach from Klonowa 4 spreads across Gdańsk, which gives a wide reach.',
+      weakTitle: 'Nothing runs here: Myśliborska 4C, Gdańsk',
       weakText:
-        'A 5-minute walk gets you to one stop, Kukawka. At 7:00 you cannot reach any other stop within 30 minutes from there. Five minutes later the map shows one: Iławska.',
+        'Within 60 minutes you reach only 8.5 km² and 2 of 59 districts, 83% less area than the average address.',
       weakAlt: 'You have to either walk much further or get in a car to get anywhere',
       readingTitle: 'How to read the map',
       readingText:
@@ -56,6 +55,7 @@ export const pagesResources = {
   pl: {
     landing: {
       title: 'Czy mam jakiś autobus?',
+      region: 'Trójmiasto',
       lead: 'Wpisz adres i zobacz dokąd dojedziesz komunikacją miejską w ciągu 30 minut. Nie pozwól, abyś był niewolnikiem samochodu. Działa tylko w Trójmieście i okolicach.',
       cta: 'Sprawdź adres',
       imageAlt: 'Mapa Trójmiasta pokazująca, jak daleko dojedziesz komunikacją publiczną',
@@ -70,17 +70,15 @@ export const pagesResources = {
         'Zainteresowani porzuceniem samochodu na rzecz komunikacji publicznej.',
         'Urzędnicy, którzy planują transport publiczny w mieście.',
       ],
-      examplesTitle: 'Skrajne przykłady',
-      examplesText:
-        'Oba przykłady używają ustawień, z którymi startuje mapa: 30 minut podróży, do 5 minut pieszo na przystanek, 2 minuty na przesiadkę, przesiadki i kolej włączone. Wyjazd: poniedziałek, 7:00.',
-      goodTitle: 'Nie jest źle: Bulońska 2, Gdańsk',
+      examplesTitle: 'Porównaj adresy',
+      goodTitle: 'Klonowa 4, Gdańsk',
       goodText:
-        'W 5 minut dojdziesz do siedmiu przystanków na Migowie i Królewskim Wzgórzu. W 30 minut dotrzesz stamtąd do 92 przystanków, w tym do Dworca Głównego.',
+        'W 60 minut dotrzesz na 104,4 km² i do 26 z 59 dzielnic, czyli o 103% większy obszar niż ze średniego adresu.',
       goodAlt:
-        'Zasięg 30 minut z ulicy Bulońskiej 2 obejmuje Migowo, Wrzeszcz i Śródmieście Gdańska, co daje spory zasięg.',
-      weakTitle: 'Nic tu nie jeździ: Złotowska 21, Gdańsk',
+        'Zasięg 60 minut z ulicy Klonowej 4 rozciąga się na całe miasto, co daje spory zasięg.',
+      weakTitle: 'Myśliborska 4C, Gdańsk',
       weakText:
-        'W 5 minut dojdziesz do jednego przystanku, Kukawka. O 7:00 nie dojedziesz stamtąd w 30 minut do żadnego innego przystanku. Pięć minut później mapa pokaże jeden: Iławska.',
+        'W 60 minut dotrzesz tylko na 8,5 km² i do 2 z 59 dzielnic, czyli o 83% mniejszy obszar niż ze średniego adresu.',
       weakAlt: 'Musisz albo dłużej iść pieszo albo wsiąść w samochód, aby gdziekolwiek dojechać',
       readingTitle: 'Jak czytać mapę',
       readingText:
@@ -88,10 +86,10 @@ export const pagesResources = {
       limitsTitle: 'Uproszczenia',
       dataTitle: 'Dane',
       limits: [
-        'Obejmujemy tylko Trójmiasto i okoliczne gminy. Adresu spoza tego obszaru nie znajdziesz.',
-        'Dojście na przystanek liczymy w linii prostej, stanowi to przybliżenie. W rzeczywistości może być dłuższe lub nawet niemożliwe z powodu przeszkód terenowych.',
-        'Używamy tylko rozkładów GTFS wymienionych poniżej, dla tramwajów, autobusów, trolejbusów i, po włączeniu, kolei. Obliczenia uwzględniają kalendarz, możliwość wejścia i wyjścia oraz zadany czas przesiadki.',
-        'Nie widzimy opóźnień, korków ani objazdów. Jest to mapa poglądowa.',
+        'Mapa obejmuje tylko Trójmiasto i okoliczne gminy.',
+        'Mapa liczy dojście na przystanek w linii prostej, co jest przybliżeniem. W rzeczywistości dojście może być dłuższe lub nawet niemożliwe z powodu przeszkód terenowych.',
+        'Mapa używa tylko rozkładów wymienionych poniżej. Uwzględnia kalendarz, maksymalny czas dojścia z i do przystanku oraz zadany czas przesiadki.',
+        'Mapa nie uwzględnia opóźnień, korków ani objazdów i ma charakter poglądowy.',
       ],
       timetablesTitle: 'Rozkłady jazdy (GTFS)',
       polregioBefore: 'Dane POLREGIO pochodzą od POLREGIO S.A. (',
