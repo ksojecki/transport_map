@@ -5,7 +5,7 @@
 }
 
 @import '../../../../libs/ui/theme.css';
-@import '../../../../libs/ui/themes/traffic.css';
+@import '../../../../libs/ui/themes/roadsign.css';
 
 @source '../../../../libs/ui/src/**/*.{ts,tsx}';
 @source '../../../../libs/web-platform/src/**/*.{ts,tsx}';
@@ -22,7 +22,7 @@
 }
 
 /* Dark ink for the legend; map/draw/drawCoverage.ts MARKER_PALETTES.dark uses the same value. */
-[data-theme='traffic-dark'] {
+[data-theme='roadsign-dark'] {
   --color-route-ink: #e6e8eb;
 }
 
@@ -30,6 +30,12 @@
   :root:not([data-theme]) {
     --color-route-ink: #e6e8eb;
   }
+}
+
+/* Leaflet focuses its container on click; Safari draws a focus ring around the whole map. */
+.leaflet-container:focus,
+.leaflet-container:focus-visible {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

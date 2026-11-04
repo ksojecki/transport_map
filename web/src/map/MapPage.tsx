@@ -14,10 +14,12 @@ import { TravelOptionsPanel } from './components/TravelOptionsPanel';
 import { useAddressPicker } from './hooks/useAddressPicker';
 import { useCoverage, type CoverageState } from './hooks/useCoverage';
 import { useIsDesktop } from './hooks/useIsDesktop';
+import { useRouteLines } from './hooks/useRouteLines';
 import { useTravelOptions } from './hooks/useTravelOptions';
 import { useTravelAvailability } from './hooks/useTravelAvailability';
 import type { TravelOptions } from './hooks/useTravelOptions';
 import type { TravelAvailability } from './api';
+import type { RouteLinesControl } from './components/TravelOptionsPanel';
 import { MAP_NS } from './i18n';
 
 interface AvailabilityControlsProps {
@@ -26,6 +28,7 @@ interface AvailabilityControlsProps {
   options: TravelOptions;
   onChange: <K extends keyof TravelOptions>(key: K, value: TravelOptions[K]) => void;
   disabled: boolean;
+  routeLines: RouteLinesControl;
 }
 
 function AvailabilityControls({
@@ -34,6 +37,7 @@ function AvailabilityControls({
   options,
   onChange,
   disabled,
+  routeLines,
 }: AvailabilityControlsProps) {
   const { t } = useTranslation(MAP_NS);
   if (availability?.start && availability.end) {
@@ -43,6 +47,7 @@ function AvailabilityControls({
         disabled={disabled}
         onChange={onChange}
         options={options}
+        routeLines={routeLines}
       />
     );
   }
@@ -72,6 +77,7 @@ interface SearchPanelProps {
   options: TravelOptions;
   picker: ReturnType<typeof useAddressPicker>;
   setOption: <K extends keyof TravelOptions>(key: K, value: TravelOptions[K]) => void;
+  routeLines: RouteLinesControl;
 }
 
 /** The left column on desktop and the bottom sheet body on phones. Rendered once. */
@@ -82,6 +88,7 @@ function SearchPanel({
   options,
   picker,
   setOption,
+  routeLines,
 }: SearchPanelProps) {
   const searching = coverage.phase === 'loading';
   return (
@@ -107,6 +114,7 @@ function SearchPanel({
             failed={availabilityFailed}
             onChange={setOption}
             options={options}
+            routeLines={routeLines}
           />
         </div>
       </Card>
@@ -132,6 +140,7 @@ export function MapPage() {
   const { t } = useTranslation(MAP_NS);
   const picker = useAddressPicker();
   const { options, setOption } = useTravelOptions();
+  const routeLines = useRouteLines();
   const { availability, failed: availabilityFailed } = useTravelAvailability(options, setOption);
   const { state } = useCoverage(
     availability?.start && availability.end ? picker.point : null,
@@ -148,6 +157,7 @@ export function MapPage() {
       coverage={state}
       options={options}
       picker={picker}
+      routeLines={routeLines}
       setOption={setOption}
     />
   );
@@ -182,6 +192,7 @@ export function MapPage() {
         <CoverageMap
           coverage={ready ? { data: ready.data, origin: ready.origin } : null}
           point={picker.point}
+          routeLines={routeLines.mode}
         />
         <div className="absolute top-3 right-3 z-[1000] max-w-56 lg:top-auto lg:right-8 lg:bottom-8">
           <MapLegend includeRail={options.includeRail} />

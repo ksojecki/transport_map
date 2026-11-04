@@ -70,6 +70,25 @@ describe('MapPage coverage options', () => {
     expect(screen.getByRole('button', { name: '90 min' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('switches route lines between auto, show and hide without a new search', async () => {
+    localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([home]));
+    renderPage();
+    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
+
+    const group = screen.getByRole('group', { name: 'Route lines' });
+    expect(within(group).getByRole('button', { name: 'Auto' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    fireEvent.click(within(group).getByRole('button', { name: 'Hide' }));
+    expect(within(group).getByRole('button', { name: 'Hide' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(calculateCoverage).toHaveBeenCalledTimes(1);
+  });
+
   it('uses 5-minute walking steps', async () => {
     renderPage();
     await screen.findByLabelText('Date');

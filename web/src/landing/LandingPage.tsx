@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
 import {
   TbAlertTriangle,
   TbArrowDown,
@@ -15,7 +16,7 @@ import { Heading, Paragraph } from '@ksojecki/platform-ui/typography';
 import goodExampleMap from '../assets/landing-example-good.png';
 import landingMap from '../assets/landing-map.png';
 import weakExampleMap from '../assets/landing-example-weak.png';
-import { projectConfig } from '../projectConfig';
+import { dataSourceLinks, projectConfig } from '../projectConfig';
 
 const EXAMPLE_TONES = {
   good: {
@@ -80,6 +81,57 @@ function Stop({ title, id, children }: { title: string; id?: string; children: R
 }
 
 const FIRST_STOP_ID = 'skad-ta-mapa';
+export const DATA_STOP_ID = 'zrodla';
+const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
+const POLREGIO_URL = 'https://polregio.pl/pl/bip/rozklad-jazdy/';
+const GTFS_LABELS = ['ZTM Gdańsk', 'ZKM Gdynia', 'SKM', 'POLREGIO'];
+
+function ExternalLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link rel="noreferrer" target="_blank" to={to}>
+      {children}
+    </Link>
+  );
+}
+
+function DataCredits() {
+  const { t } = useTranslation('pages', { keyPrefix: 'landing' });
+  const gtfsLinks = dataSourceLinks.filter((link) => GTFS_LABELS.includes(link.label));
+  const protomaps = dataSourceLinks.find((link) => link.label === 'Protomaps');
+
+  return (
+    <dl className="grid gap-x-6 gap-y-4 md:grid-cols-[10rem_minmax(0,1fr)]">
+      <dt className="font-bold">{t('timetablesTitle')}</dt>
+      <dd className="flex flex-col gap-1">
+        <span className="flex flex-wrap gap-x-3">
+          {gtfsLinks.map((link) => (
+            <ExternalLink key={link.to} to={link.to}>
+              {link.label}
+            </ExternalLink>
+          ))}
+        </span>
+        <span>
+          {t('polregioBefore')}
+          <ExternalLink to={POLREGIO_URL}>{t('polregioLink')}</ExternalLink>
+          {t('polregioAfter')}
+        </span>
+      </dd>
+      <dt className="font-bold">{t('addressesTitle')}</dt>
+      <dd>
+        {t('addressesBefore')}
+        <ExternalLink to={OSM_COPYRIGHT_URL}>{t('osmContributors')}</ExternalLink>
+        {t('odbl')}
+      </dd>
+      <dt className="font-bold">{t('basemapTitle')}</dt>
+      <dd>
+        {protomaps ? <ExternalLink to={protomaps.to}>{protomaps.label}</ExternalLink> : null}
+        {t('basemapBefore')}
+        <ExternalLink to={OSM_COPYRIGHT_URL}>{t('osmContributors')}</ExternalLink>
+        {t('odbl')}
+      </dd>
+    </dl>
+  );
+}
 
 function Hero() {
   const { t } = useTranslation('pages', { keyPrefix: 'landing' });
@@ -168,8 +220,20 @@ function ClosingBand() {
   );
 }
 
+// Arriving via /#zrodla (map credits, old /sources links) must scroll to the section.
+function useScrollToHash() {
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView();
+    }
+  }, [hash]);
+}
+
 export function LandingPage() {
   const { t } = useTranslation('pages', { keyPrefix: 'landing' });
+  useScrollToHash();
   const why = t('why', { returnObjects: true }) as string[];
   const audience = t('audience', { returnObjects: true }) as string[];
   const limits = t('limits', { returnObjects: true }) as string[];
@@ -236,6 +300,9 @@ export function LandingPage() {
         </Stop>
         <Stop title={t('limitsTitle')}>
           <LimitsList limits={limits} />
+        </Stop>
+        <Stop id={DATA_STOP_ID} title={t('dataTitle')}>
+          <DataCredits />
         </Stop>
       </div>
       <ClosingBand />

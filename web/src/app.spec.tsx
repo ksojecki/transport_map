@@ -36,7 +36,6 @@ describe('transport heat map app', () => {
     await renderApp(['pl-PL', 'en']);
 
     expect(screen.getByTestId('map-page')).not.toBeNull();
-    expect(screen.getAllByRole('link', { name: 'Źródła' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Mapa' })[0].getAttribute('aria-current')).toBe(
       'page',
     );
@@ -46,7 +45,7 @@ describe('transport heat map app', () => {
   it('falls back to English for other languages', async () => {
     await renderApp(['de-DE', 'fr']);
 
-    expect(screen.getAllByRole('link', { name: 'Sources' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Map' }).length).toBeGreaterThan(0);
     expect(document.documentElement.lang).toBe('en');
   });
 
@@ -55,16 +54,16 @@ describe('transport heat map app', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ustawienia' }));
     fireEvent.click(screen.getByRole('button', { hidden: true, name: 'English' }));
 
-    expect(screen.getAllByRole('link', { name: 'Sources' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Map' }).length).toBeGreaterThan(0);
     expect(localStorage.getItem(projectConfig.languageStorageKey)).toBe('en');
     unmount();
 
     await renderApp(['pl-PL']);
-    expect(screen.getAllByRole('link', { name: 'Sources' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Map' }).length).toBeGreaterThan(0);
   });
 
   it('offers the navigation and the language choice in the megamenu', async () => {
-    const { container } = await renderApp(['en'], '/sources');
+    const { container } = await renderApp(['en'], '/map');
 
     const megaMenu = within(container.querySelector('.megamenu') as HTMLElement);
     expect(megaMenu.getByRole('link', { hidden: true, name: 'Map' }).getAttribute('href')).toBe(
@@ -74,9 +73,9 @@ describe('transport heat map app', () => {
       .getAllByRole('link', { hidden: true })
       .map((link) => link.textContent)
       .filter((name) => ['Map', 'Sources'].includes(name ?? ''));
-    expect(navOrder).toEqual(['Map', 'Sources']);
+    expect(navOrder).toEqual(['Map']);
     expect(
-      megaMenu.getByRole('link', { hidden: true, name: 'Sources' }).getAttribute('aria-current'),
+      megaMenu.getByRole('link', { hidden: true, name: 'Map' }).getAttribute('aria-current'),
     ).toBe('page');
     expect(
       megaMenu.getByRole('button', { hidden: true, name: 'Polski' }).getAttribute('aria-pressed'),
@@ -96,7 +95,7 @@ describe('transport heat map app', () => {
     }
 
     fireEvent.click(screen.getByRole('button', { hidden: true, name: 'Dark' }));
-    expect(document.documentElement.getAttribute('data-theme')).toBe('traffic-dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('roadsign-dark');
     document.documentElement.removeAttribute('data-theme');
   });
 
@@ -116,27 +115,34 @@ describe('transport heat map app', () => {
     ).not.toBeNull();
   });
 
-  it('renders the sources page with methodology notes', async () => {
-    await renderApp(['en'], '/sources');
+  it('states the Tricity-only coverage on the landing page', async () => {
+    await renderApp(['en'], '/');
 
-    expect(screen.getByRole('heading', { name: 'Data and sources' })).not.toBeNull();
-    expect(screen.getByText(/Walking is estimated in a straight line/)).not.toBeNull();
+    expect(screen.getByText(/covers the Tricity and its surroundings only/)).not.toBeNull();
+    expect(screen.getByText(/Only the Tricity and the surrounding municipalities/)).not.toBeNull();
   });
 
-  it('lists the data source credits on the sources page', async () => {
-    await renderApp(['en'], '/sources');
+  it('lists the data source credits on the landing page', async () => {
+    await renderApp(['en'], '/');
 
-    for (const name of ['ZTM Gdańsk', 'ZKM Gdynia', 'SKM', 'POLREGIO']) {
+    for (const name of ['ZTM Gdańsk', 'ZKM Gdynia', 'SKM', 'POLREGIO', 'Protomaps']) {
       expect(screen.getAllByText(name).length).toBeGreaterThan(0);
     }
   });
 
-  it('credits OpenStreetMap under the ODbL for the address data', async () => {
+  it('redirects the old sources page to the landing data section', async () => {
+    Element.prototype.scrollIntoView = vi.fn<() => void>();
     await renderApp(['en'], '/sources');
 
-    const credit = screen.getByRole('link', { name: 'OpenStreetMap contributors' });
+    expect(screen.getByRole('heading', { name: 'Data' })).not.toBeNull();
+  });
+
+  it('credits OpenStreetMap under the ODbL for the address data', async () => {
+    await renderApp(['en'], '/');
+
+    const credit = screen.getAllByRole('link', { name: 'OpenStreetMap contributors' })[0];
     expect(credit.getAttribute('href')).toBe('https://www.openstreetmap.org/copyright');
-    expect(credit.parentElement?.textContent).toMatch(/Address data ©.*\(ODbL\)/);
+    expect(credit.parentElement?.textContent).toMatch(/address data ©.*\(ODbL\)/);
   });
 
   it('renders the not-found page for unknown routes', async () => {

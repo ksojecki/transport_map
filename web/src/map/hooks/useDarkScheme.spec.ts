@@ -33,12 +33,12 @@ describe('useDarkScheme', () => {
 
   it('lets an explicit data-theme win and reacts to changes', async () => {
     mockSystemDark(true);
-    document.documentElement.setAttribute('data-theme', 'traffic');
+    document.documentElement.setAttribute('data-theme', 'roadsign');
     const { result } = renderHook(() => useDarkScheme());
     expect(result.current).toBe(false);
 
     await act(async () => {
-      document.documentElement.setAttribute('data-theme', 'traffic-dark');
+      document.documentElement.setAttribute('data-theme', 'roadsign-dark');
       await Promise.resolve();
     });
     expect(result.current).toBe(true);

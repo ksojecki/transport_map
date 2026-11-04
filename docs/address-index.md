@@ -56,7 +56,7 @@ Rebuild with every release image, which already happens because the `gtfs-import
 
 ## Licence
 
-The index contains OpenStreetMap data, available under the [Open Database Licence (ODbL)](https://opendatacommons.org/licenses/odbl/). The Sources page credits "OpenStreetMap contributors" and links to <https://www.openstreetmap.org/copyright>. Keep that credit wherever results from the index are shown. The raw extract is not committed or shipped; `data/` is git-ignored.
+The index contains OpenStreetMap data, available under the [Open Database Licence (ODbL)](https://opendatacommons.org/licenses/odbl/). The landing page data section credits "OpenStreetMap contributors" and links to <https://www.openstreetmap.org/copyright>. Keep that credit wherever results from the index are shown. The raw extract is not committed or shipped; `data/` is git-ignored.
 
 ## Changing the index
 

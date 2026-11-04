@@ -64,4 +64,4 @@ Planet builds are daily, but streets and land use in a fixed region change slowl
 
 ## Licence
 
-The Protomaps basemap is an [Open Database Licence](https://opendatacommons.org/licenses/odbl/) Produced Work derived from OpenStreetMap; OpenStreetMap attribution is required. The map attribution and the Sources page (English and Polish) credit "© OpenStreetMap contributors" linking to <https://www.openstreetmap.org/copyright>, and add a Protomaps credit. The Protomaps code (protomaps-leaflet, BSD-3-Clause) needs no UI credit. `data/` is git-ignored; the file ships only inside the container image.
+The Protomaps basemap is an [Open Database Licence](https://opendatacommons.org/licenses/odbl/) Produced Work derived from OpenStreetMap; OpenStreetMap attribution is required. The map attribution and the landing page data section (English and Polish) credit "© OpenStreetMap contributors" linking to <https://www.openstreetmap.org/copyright>, and add a Protomaps credit. The Protomaps code (protomaps-leaflet, BSD-3-Clause) needs no UI credit. `data/` is git-ignored; the file ships only inside the container image.

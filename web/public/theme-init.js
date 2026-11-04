@@ -1,7 +1,7 @@
 // The storage key must match projectConfig.themeStorageKey.
 try {
   const stored = localStorage.getItem('transport-heat-map-theme');
-  const theme = { dark: 'traffic-dark', light: 'traffic' }[stored];
+  const theme = { dark: 'roadsign-dark', light: 'roadsign' }[stored];
   if (theme) {
     document.documentElement.dataset.theme = theme;
   }

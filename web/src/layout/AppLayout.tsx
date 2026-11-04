@@ -15,10 +15,7 @@ export function AppLayout() {
   return (
     <PublicLayout
       fullScreen={onMap}
-      items={[
-        { label: t('navMap'), to: projectConfig.routes.map },
-        { label: t('navSources'), to: projectConfig.routes.sources },
-      ]}
+      items={[{ label: t('navMap'), to: projectConfig.routes.map }]}
       menuLabel={t('menuLabel')}
       brandLabel={t('appName')}
       brandTo={projectConfig.routes.home}
@@ -28,7 +25,7 @@ export function AppLayout() {
     >
       <NavMenuItem label={t('navSettings')}>
         <LanguageSwitcher {...languageProps} variant="column" />
-        <ThemeOptions palette="traffic" storageKey={projectConfig.themeStorageKey} />
+        <ThemeOptions palette="roadsign" storageKey={projectConfig.themeStorageKey} />
       </NavMenuItem>
     </PublicLayout>
   );
