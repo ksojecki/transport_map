@@ -21,6 +21,9 @@ export const routeColor = (routeType: number | null) =>
   (routeType === null ? undefined : ROUTE_TYPE_COLORS[routeType]) ??
   (isRailRoute(routeType) ? ROUTE_COLORS.rail : ROUTE_COLORS.unknown);
 
+/** Extra width of the outline drawn under each route line. */
+export const ROUTE_CASING_EXTRA = 3;
+
 /** Full weight from zoom 14, thinning by 1px per zoom level down to 1px. */
 export const routeLineWeight = (zoom: number) => Math.max(1, Math.min(3, zoom - 9));
 

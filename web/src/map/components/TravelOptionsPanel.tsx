@@ -3,22 +3,31 @@ import { useTranslation } from 'react-i18next';
 import { DatePicker, SegmentedControl, Switch, TimePicker } from '@ksojecki/platform-ui/forms';
 import { Disclosure } from '@ksojecki/platform-ui/layout';
 import { Heading } from '@ksojecki/platform-ui/typography';
+import { ROUTE_LINES_MODES, type RouteLinesMode } from '../draw/routeLinesMode';
 import type { TravelOptions } from '../hooks/useTravelOptions';
 import { MAP_NS } from '../i18n';
 import { formatCount, walkMeters } from '../journey';
-import { formatDate, useAppLocale } from '@ksojecki/platform-web-platform';
+import { formatDate, useAppLocale, type AppLocale } from '@ksojecki/platform-web-platform';
 import { RangeField } from './TravelFields';
 
 const JOURNEY_LIMIT_PRESETS = [20, 30, 60, 90];
+
+export interface RouteLinesControl {
+  mode: RouteLinesMode;
+  onChange: (mode: RouteLinesMode) => void;
+}
 
 export interface TravelOptionsPanelProps {
   onChange: <K extends keyof TravelOptions>(key: K, value: TravelOptions[K]) => void;
   options: TravelOptions;
   availability: { start: string | null; end: string | null };
   disabled?: boolean;
+  routeLines: RouteLinesControl;
 }
 
-function WalkSettings({ onChange, options }: TravelOptionsPanelProps) {
+type SectionProps = Omit<TravelOptionsPanelProps, 'routeLines'>;
+
+function WalkSettings({ onChange, options }: SectionProps) {
   const { t } = useTranslation(MAP_NS);
   const locale = useAppLocale();
 
@@ -41,7 +50,15 @@ function WalkSettings({ onChange, options }: TravelOptionsPanelProps) {
   );
 }
 
-function DateTimeSettings({ onChange, options, availability, disabled }: TravelOptionsPanelProps) {
+/** Short weekday, date and time, e.g. "Wed 05.11.2026 · 07:00". */
+function formatWhen(date: string, time: string, locale: AppLocale) {
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(
+    new Date(`${date}T12:00:00Z`),
+  );
+  return `${weekday} ${formatDate(date, locale)} · ${time}`;
+}
+
+function DateTimeSettings({ onChange, options, availability, disabled }: SectionProps) {
   const { t } = useTranslation(MAP_NS);
   const locale = useAppLocale();
   const dateId = useId();
@@ -84,12 +101,31 @@ function DateTimeSettings({ onChange, options, availability, disabled }: TravelO
   );
 }
 
-function AdvancedSettings({ onChange, options, availability }: TravelOptionsPanelProps) {
+function LayerSettings({
+  onChange,
+  options,
+  routeLines,
+}: Omit<TravelOptionsPanelProps, 'availability'>) {
   const { t } = useTranslation(MAP_NS);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <WalkSettings availability={availability} onChange={onChange} options={options} />
+      <div className="grid gap-2">
+        <Heading level={2} size="label">
+          {t('travel.linesLayer')}
+        </Heading>
+        <SegmentedControl
+          fullWidth
+          label={t('travel.routeLines')}
+          onChange={(value) => routeLines.onChange(value as RouteLinesMode)}
+          options={ROUTE_LINES_MODES.map((mode) => ({
+            value: mode,
+            label: t(`travel.routeLinesModes.${mode}`),
+          }))}
+          size="sm"
+          value={routeLines.mode}
+        />
+      </div>
       <Switch
         checked={options.includeRail}
         label={t('map.includeRail')}
@@ -126,12 +162,26 @@ export function TravelOptionsPanel({
   options,
   availability,
   disabled,
+  routeLines,
 }: TravelOptionsPanelProps) {
   const { t } = useTranslation(MAP_NS);
   const locale = useAppLocale();
 
   return (
     <div className="grid gap-3">
+      <Disclosure
+        bordered
+        className="[&>summary]:min-h-0 [&>summary]:py-2 [&>.collapse-content]:px-4"
+        summary={formatWhen(options.date, options.time, locale)}
+      >
+        <DateTimeSettings
+          availability={availability}
+          disabled={disabled}
+          onChange={onChange}
+          options={options}
+        />
+      </Disclosure>
+
       <div className="grid gap-2">
         <Heading level={2} size="label">
           {t('travel.title')}
@@ -150,27 +200,10 @@ export function TravelOptionsPanel({
       </div>
 
       <div className="grid gap-2">
-        <Heading level={2} size="label">
-          {t('travel.when')}
-        </Heading>
-        <Disclosure bordered summary={`${formatDate(options.date, locale)} · ${options.time}`}>
-          <DateTimeSettings
-            availability={availability}
-            disabled={disabled}
-            onChange={onChange}
-            options={options}
-          />
-        </Disclosure>
+        <WalkSettings availability={availability} onChange={onChange} options={options} />
       </div>
 
-      <div className="grid gap-2">
-        <Heading level={2} size="label">
-          {t('travel.advanced')}
-        </Heading>
-        <Disclosure bordered summary={t('travel.advancedSummary')}>
-          <AdvancedSettings availability={availability} onChange={onChange} options={options} />
-        </Disclosure>
-      </div>
+      <LayerSettings onChange={onChange} options={options} routeLines={routeLines} />
     </div>
   );
 }

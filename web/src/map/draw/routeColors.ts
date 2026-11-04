@@ -16,10 +16,12 @@ export const ROUTE_COLORS = {
 export interface MarkerPalette {
   ink: string;
   outline: string;
+  /** Share of ink mixed into contour edges (0 keeps the band colour). */
+  edgeInk: number;
 }
 
 /** Marker ink and outline for the light and dark basemaps. */
 export const MARKER_PALETTES = {
-  light: { ink: ROUTE_COLORS.ink, outline: '#fff' },
-  dark: { ink: '#e6e8eb', outline: '#13161a' },
+  light: { ink: ROUTE_COLORS.ink, outline: '#fff', edgeInk: 0.45 },
+  dark: { ink: '#e6e8eb', outline: '#13161a', edgeInk: 0 },
 } satisfies Record<string, MarkerPalette>;

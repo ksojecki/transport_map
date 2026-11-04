@@ -1,8 +1,8 @@
 import L from 'leaflet';
 import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
-import { journeyColor } from '../journey';
+import { drawContours } from './drawContours';
 import { shrinkWhenZoomedOut } from './zoomScaling';
-import { arrivalColor, getStopColors, routeColor, STOP_MARKER_MIN_ZOOM } from './routeColor';
+import { arrivalColor, getStopColors, ROUTE_CASING_EXTRA, routeColor } from './routeColor';
 import { ROUTE_COLORS, type MarkerPalette } from './routeColors';
 
 export const DEFAULT_CENTER: L.LatLngTuple = [54.389, 18.625];
@@ -12,6 +12,7 @@ export const ROUTE_LINE_WEIGHT = 5;
 export const STOP_OUTLINE_WEIGHT = 7;
 export const STOP_RADIUS = 5;
 const TRANSFER_OUTLINE_WEIGHT = 3;
+const WALK_LINE_WEIGHT = 2;
 
 export interface MapLabels {
   contour: (minutes: number) => string;
@@ -22,27 +23,23 @@ export interface MapLabels {
 const PANES = [
   ['contourFillPane', 370],
   ['contourPane', 375],
+  ['routeCasingPane', 399],
   ['routesPane', 400],
-  ['pointsPane', 450],
+  ['stopCasingPane', 449],
   ['stopPointsPane', 451],
+  // Holds the origin marker, which stays above everything else.
+  ['pointsPane', 452],
 ] as const;
 
 interface MapKit {
   point: L.Renderer;
   stopPoint: L.Renderer;
   route: L.Renderer;
+  casing: L.Renderer;
+  stopCasing: L.Renderer;
 }
 
 const kits = new WeakMap<L.Map, MapKit>();
-
-function setStopPointsVisibility(map: L.Map) {
-  const pane = map.getPane('stopPointsPane')!;
-  const update = () => {
-    pane.style.display = map.getZoom() >= STOP_MARKER_MIN_ZOOM ? '' : 'none';
-  };
-  update();
-  map.on('zoomend', update);
-}
 
 /** Creates the stacking panes and shared renderers once per map. */
 export function getMapKit(map: L.Map): MapKit {
@@ -55,12 +52,13 @@ export function getMapKit(map: L.Map): MapKit {
     map.createPane(name).style.zIndex = String(zIndex);
   }
   map.getPane('contourFillPane')!.style.opacity = '0.6';
-  setStopPointsVisibility(map);
 
   const kit: MapKit = {
     point: L.canvas({ pane: 'pointsPane' }),
     stopPoint: L.canvas({ pane: 'stopPointsPane' }),
     route: L.canvas({ pane: 'routesPane' }),
+    casing: L.canvas({ pane: 'routeCasingPane' }),
+    stopCasing: L.canvas({ pane: 'stopCasingPane' }),
   };
   kits.set(map, kit);
   return kit;
@@ -95,6 +93,13 @@ export function createOriginMarker(
 type Destination = CoverageResponse['destinations'][number];
 type Leg = Destination['path'][number];
 
+export interface StopMarker {
+  marker: L.CircleMarker;
+  casing?: L.CircleMarker;
+  baseRadius: number;
+  baseWeight: number;
+}
+
 interface Drawing {
   palette: MarkerPalette;
   group: L.FeatureGroup;
@@ -102,7 +107,8 @@ interface Drawing {
   labels: MapLabels;
   stopColors: Map<string, string>;
   routeLines: L.Polyline[];
-  stopMarkers: { marker: L.CircleMarker; baseRadius: number; baseWeight: number }[];
+  routeCasings: L.Polyline[];
+  stopMarkers: StopMarker[];
 }
 
 interface DrawnState {
@@ -127,12 +133,28 @@ function addLine(
   return line;
 }
 
+function addCasing(drawing: Drawing, from: Coordinate, to: Coordinate, lineWeight: number) {
+  return addLine(drawing, from, to, {
+    pane: 'routeCasingPane',
+    renderer: drawing.kit.casing,
+    color: drawing.palette.outline,
+    weight: lineWeight + ROUTE_CASING_EXTRA,
+    opacity: 0.85,
+  });
+}
+
+function addWalkLine(drawing: Drawing, from: Coordinate, to: Coordinate) {
+  addCasing(drawing, from, to, WALK_LINE_WEIGHT);
+  addLine(drawing, from, to, { color: ROUTE_COLORS.walk, weight: WALK_LINE_WEIGHT, opacity: 0.9 });
+}
+
 function addPoint(
-  { group, kit, stopMarkers }: Drawing,
+  drawing: Drawing,
   point: Coordinate,
   options: L.CircleMarkerOptions,
   popupText?: string,
 ) {
+  const { group, kit, stopMarkers } = drawing;
   const marker = L.circleMarker(latLng(point), {
     pane: 'pointsPane',
     renderer: kit.point,
@@ -142,7 +164,22 @@ function addPoint(
     ...options,
   });
   if (options.pane === 'stopPointsPane') {
-    stopMarkers.push({ marker, baseRadius: options.radius!, baseWeight: options.weight! });
+    // Transfer stops pass their own outline colour and are already ringed.
+    const casing =
+      options.color === undefined
+        ? L.circleMarker(latLng(point), {
+            pane: 'stopCasingPane',
+            renderer: kit.stopCasing,
+            interactive: false,
+            fill: false,
+            color: drawing.palette.outline,
+            opacity: 0.85,
+          })
+        : undefined;
+    if (casing) {
+      group.addLayer(casing);
+    }
+    stopMarkers.push({ marker, casing, baseRadius: options.radius!, baseWeight: options.weight! });
   }
   group.addLayer(popupText === undefined ? marker : marker.bindPopup(popup(popupText)));
 }
@@ -150,11 +187,7 @@ function addPoint(
 function drawOrigin(drawing: Drawing, origin: Coordinate, data: CoverageResponse) {
   const { labels, kit, stopColors } = drawing;
   for (const stop of data.originStops) {
-    addLine(drawing, origin, stop, {
-      color: ROUTE_COLORS.walk,
-      weight: 2,
-      opacity: 0.9,
-    });
+    addWalkLine(drawing, origin, stop);
     addPoint(
       drawing,
       stop,
@@ -200,11 +233,7 @@ function markSegment(segments: Set<string>, leg: Extract<Leg, { tripId: string }
 
 function drawLeg(drawing: Drawing, state: DrawnState, kind: 'direct' | 'transfer', leg: Leg) {
   if (leg.kind === 'transfer_walk') {
-    addLine(drawing, leg.from, leg.to, {
-      color: ROUTE_COLORS.walk,
-      weight: 2,
-      opacity: 0.9,
-    });
+    addWalkLine(drawing, leg.from, leg.to);
     return;
   }
 
@@ -212,6 +241,7 @@ function drawLeg(drawing: Drawing, state: DrawnState, kind: 'direct' | 'transfer
     return;
   }
 
+  drawing.routeCasings.push(addCasing(drawing, leg.from, leg.to, ROUTE_LINE_WEIGHT));
   drawing.routeLines.push(
     addLine(drawing, leg.from, leg.to, {
       color: routeColor(leg.routeType),
@@ -247,55 +277,6 @@ function drawDestination(drawing: Drawing, state: DrawnState, destination: Desti
   );
 }
 
-type Contour = CoverageResponse['contours'][number];
-
-function drawContourFill({ group }: Drawing, contour: Contour) {
-  const rings = contour.lines.filter((line) => line.length > 2).map((line) => line.map(latLng));
-  if (rings.length === 0) {
-    return;
-  }
-  group.addLayer(
-    L.polygon(rings, {
-      pane: 'contourFillPane',
-      stroke: false,
-      fillColor: journeyColor((contour.minutes - 5) * 60),
-      fillOpacity: 0.8,
-      interactive: false,
-    }),
-  );
-}
-
-function drawContourLines({ group, labels, palette }: Drawing, contour: Contour) {
-  const style = {
-    pane: 'contourPane',
-    interactive: true,
-    color: palette.outline,
-    weight: 5,
-    opacity: 0.95,
-  };
-  for (const line of contour.lines) {
-    const coordinates = line.map(latLng);
-    if (coordinates.length < 2) {
-      continue;
-    }
-    group.addLayer(L.polyline(coordinates, style));
-    group.addLayer(
-      L.polyline(coordinates, {
-        ...style,
-        color: palette.ink,
-        weight: 2.5,
-      }).bindTooltip(labels.contour(contour.minutes), { sticky: true }),
-    );
-  }
-}
-
-function drawContours(drawing: Drawing, contours: Contour[]) {
-  // Contours arrive ascending; draw the largest first so smaller bands paint over it.
-  const descending = contours.map((_, index, all) => all[all.length - 1 - index]!);
-  descending.forEach((contour) => drawContourFill(drawing, contour));
-  descending.forEach((contour) => drawContourLines(drawing, contour));
-}
-
 /** Builds every coverage overlay into one layer group, in the original drawing order. */
 export function drawCoverage(
   map: L.Map,
@@ -311,6 +292,7 @@ export function drawCoverage(
     labels,
     stopColors: getStopColors(data.destinations),
     routeLines: [],
+    routeCasings: [],
     stopMarkers: [],
   };
   const state: DrawnState = {

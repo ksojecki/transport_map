@@ -89,7 +89,9 @@ export function MapCredits() {
         {t('legend.credits.timetablesDisclaimer')}
       </span>
       {' · '}
-      <Link to={projectConfig.routes.sources}>{t('legend.credits.sources')}</Link>
+      <Link to={{ pathname: projectConfig.routes.home, hash: 'zrodla' }}>
+        {t('legend.credits.sources')}
+      </Link>
     </p>
   );
 }

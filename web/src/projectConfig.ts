@@ -4,7 +4,7 @@ export const projectConfig = {
   title: 'Czy mam jakiś autobus?',
   languageStorageKey: 'transport-heat-map-language',
   themeStorageKey: 'transport-heat-map-theme',
-  routes: { home: '/', map: '/map', sources: '/sources' },
+  routes: { home: '/', map: '/map' },
 } as const;
 
 export const dataSourceLinks: PlatformFooterLink[] = [

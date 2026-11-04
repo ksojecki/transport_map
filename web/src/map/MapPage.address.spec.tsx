@@ -151,16 +151,14 @@ describe('MapPage address entry', () => {
     expect(calculateCoverage).not.toHaveBeenCalled();
   });
 
-  it('keeps advanced options in a disclosure and submits the address from the primary button', async () => {
+  it('lists the settings flat, with only the date and time in a disclosure, and submits the address from the primary button', async () => {
     const user = userEvent.setup();
     renderPage();
     await setDateAndTime();
 
     const transfers = screen.getByLabelText('Transfers');
-    expect(transfers.closest('details')).toContainElement(transfers);
-    expect(screen.getByText('Walking, rail, transfers').closest('details')).toContainElement(
-      transfers,
-    );
+    expect(transfers.closest('details')).toBeNull();
+    expect(screen.queryByText('Advanced')).toBeNull();
 
     await user.type(screen.getByLabelText('Address'), 'Jana z Kolna 1');
     await user.click(screen.getByRole('button', { name: 'Show what I can reach' }));

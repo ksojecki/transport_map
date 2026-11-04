@@ -58,7 +58,7 @@ describe('MapLegend', () => {
     const osmLink = screen.getByRole('link', { name: '© OpenStreetMap contributors (ODbL)' });
     expect(osmLink.closest('details')).toBeNull();
     expect(screen.getByRole('link', { name: 'Sources and licences' }).getAttribute('href')).toBe(
-      '/sources',
+      '/#zrodla',
     );
   });
 

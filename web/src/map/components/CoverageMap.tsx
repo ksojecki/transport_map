@@ -2,7 +2,7 @@ import 'leaflet/dist/leaflet.css';
 import type L from 'leaflet';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MapContainer, useMap } from 'react-leaflet';
+import { MapContainer, useMap, useMapEvents } from 'react-leaflet';
 import {
   MAP_BOUNDS,
   MAP_MIN_ZOOM,
@@ -19,6 +19,13 @@ import {
   type MapLabels,
 } from '../draw/drawCoverage';
 import { MARKER_PALETTES } from '../draw/routeColors';
+import {
+  ROUTE_LINE_PANES,
+  routeLinesVisible,
+  STOP_PANES,
+  stopsVisible,
+  type RouteLinesMode,
+} from '../draw/routeLinesMode';
 import { createBasemapLayer } from '../draw/basemapLayer';
 import { useDarkScheme } from '../hooks/useDarkScheme';
 
@@ -26,6 +33,7 @@ export interface CoverageMapProps {
   /** The result together with the origin it was calculated for. */
   coverage: { data: CoverageResponse; origin: AddressPoint } | null;
   point: AddressPoint | null;
+  routeLines: RouteLinesMode;
 }
 
 const ORIGIN_ZOOM = 15;
@@ -51,6 +59,26 @@ function ResizeSync() {
   return null;
 }
 
+/** Shows or hides the route line and stop panes from the zoom level and the user's choice. */
+function RouteLinesVisibility({ mode }: { mode: RouteLinesMode }) {
+  const map = useMap();
+  const apply = () => {
+    getMapKit(map);
+    const zoom = map.getZoom();
+    const setDisplay = (names: readonly string[], visible: boolean) =>
+      names.forEach((name) => {
+        map.getPane(name)!.style.display = visible ? '' : 'none';
+      });
+    setDisplay(ROUTE_LINE_PANES, routeLinesVisible(mode, zoom));
+    setDisplay(STOP_PANES, stopsVisible(mode, zoom));
+  };
+
+  useEffect(apply);
+  useMapEvents({ zoomend: apply });
+
+  return null;
+}
+
 function Basemap({ dark }: { dark: boolean }) {
   const map = useMap();
 
@@ -65,7 +93,11 @@ function Basemap({ dark }: { dark: boolean }) {
   return null;
 }
 
-function MapOverlays({ coverage, point, dark }: CoverageMapProps & { dark: boolean }) {
+function MapOverlays({
+  coverage,
+  point,
+  dark,
+}: Omit<CoverageMapProps, 'routeLines'> & { dark: boolean }) {
   const map = useMap();
   const palette = dark ? MARKER_PALETTES.dark : MARKER_PALETTES.light;
   const { t } = useTranslation(MAP_NS);
@@ -119,7 +151,7 @@ function MapOverlays({ coverage, point, dark }: CoverageMapProps & { dark: boole
   return null;
 }
 
-export function CoverageMap({ coverage, point }: CoverageMapProps) {
+export function CoverageMap({ coverage, point, routeLines }: CoverageMapProps) {
   const { t } = useTranslation(MAP_NS);
   const dark = useDarkScheme();
 
@@ -138,6 +170,7 @@ export function CoverageMap({ coverage, point }: CoverageMapProps) {
     >
       <Basemap dark={dark} />
       <ResizeSync />
+      <RouteLinesVisibility mode={routeLines} />
       <MapOverlays coverage={coverage} dark={dark} point={point} />
     </MapContainer>
   );
