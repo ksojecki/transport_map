@@ -1,5 +1,15 @@
 # @ksojecki/transport-heat-map-server
 
+## 0.3.1
+
+### Patch Changes
+
+- 2d36c46: Send Transport Heat Map server traces to Dynatrace (OpenTelemetry now starts before the app loads, through `node --import`, in every server image) and load the Dynatrace browser agent from the shared web build for each app that sets `VITE_DYNATRACE_JSAGENT_URL`.
+- 72e86ab: Add an access metric (reachable km² and districts reached) and a generator that benchmarks every Tricity district for a workday and a Sunday. The benchmarks are regenerated with every timetable build and shipped beside the store.
+- 109adae: Add cookie consent and a privacy policy to Transport Heat Map: the Dynatrace browser agent records nothing until the visitor accepts, the choice can be changed from the footer, and the shared Content-Security-Policy now allows the agent script and beacon.
+- Updated dependencies [72e86ab]
+  - @ksojecki/transport-heat-map-shared@0.3.1
+
 ## 0.3.0
 
 ### Minor Changes

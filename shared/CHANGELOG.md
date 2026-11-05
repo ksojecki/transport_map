@@ -1,5 +1,11 @@
 # @ksojecki/transport-heat-map-shared
 
+## 0.3.1
+
+### Patch Changes
+
+- 72e86ab: Add an access metric (reachable km² and districts reached) and a generator that benchmarks every Tricity district for a workday and a Sunday. The benchmarks are regenerated with every timetable build and shipped beside the store.
+
 ## 0.3.0
 
 ### Minor Changes
