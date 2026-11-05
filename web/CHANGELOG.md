@@ -1,5 +1,21 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.3.1
+
+### Patch Changes
+
+- 2d36c46: Send Transport Heat Map server traces to Dynatrace (OpenTelemetry now starts before the app loads, through `node --import`, in every server image) and load the Dynatrace browser agent from the shared web build for each app that sets `VITE_DYNATRACE_JSAGENT_URL`.
+- 72e86ab: Show the access metric (reachable area and districts reached) in the result summary, replacing the stop counts, with a comparison against the Tricity average and the best district on workdays and Sundays.
+- 109adae: Add cookie consent and a privacy policy to Transport Heat Map: the Dynatrace browser agent records nothing until the visitor accepts, the choice can be changed from the footer, and the shared Content-Security-Policy now allows the agent script and beacon.
+- 87f58e6: Refresh the landing page: light and dark screenshots that follow the theme, new example addresses with 60-minute reach figures, and shorter copy.
+- 87f58e6: Show the Tricity name as a badge above the landing page title.
+- 128053b: Add the vivid European road-sign `roadsign` palette (sign blue, warning yellow, prohibition red, motorway green) and use it in the Transport Heat Map.
+- 128053b: Hide route lines when the map is zoomed out, and add an Auto / Show / Hide route-lines setting to the Advanced panel that overrides the zoom rule.
+- 128053b: Move the data sources and licence credits into the landing page, redirect `/sources` there, and state that the map covers the Tricity only.
+- 87f58e6: Add a shared `Prose` reading column to the UI library that caps line length at about 65 characters, and use it for the Transport Heat Map privacy policy and Rod Manager content pages.
+- Updated dependencies [72e86ab]
+  - @ksojecki/transport-heat-map-shared@0.3.1
+
 ## 0.3.0
 
 ### Minor Changes
