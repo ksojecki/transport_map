@@ -41,6 +41,8 @@ function Stop({ title, id, children }: { title: string; id?: string; children: R
 const FIRST_STOP_ID = 'skad-ta-mapa';
 export const DATA_STOP_ID = 'zrodla';
 const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
+const AUTHOR_URL = 'https://sojecki.pl';
+const SUPPI_URL = 'https://suppi.pl/kamils';
 const POLREGIO_URL = 'https://polregio.pl/pl/bip/rozklad-jazdy/';
 const GTFS_LABELS = ['ZTM Gdańsk', 'ZKM Gdynia', 'SKM', 'POLREGIO'];
 
@@ -271,6 +273,19 @@ export function LandingPage() {
         </Stop>
         <Stop id={DATA_STOP_ID} title={t('dataTitle')}>
           <DataCredits />
+        </Stop>
+        <Stop id="autor" title={t('authorTitle')}>
+          <Paragraph className="max-w-prose text-lg">
+            {t('aboutBefore')}
+            <ExternalLink to={AUTHOR_URL}>{t('aboutLink')}</ExternalLink>
+            {t('aboutAfter')}
+          </Paragraph>
+          <Paragraph className="max-w-prose text-lg">{t('sponsorText')}</Paragraph>
+          <div>
+            <Link asButton rel="noreferrer" target="_blank" to={SUPPI_URL} tone="primary">
+              {t('sponsorCta')}
+            </Link>
+          </div>
         </Stop>
       </div>
       <ClosingBand />
