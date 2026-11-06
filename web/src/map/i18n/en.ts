@@ -73,7 +73,6 @@ export const en: MapResource = {
     emptyText:
       'Enter an address and see which stops you can reach by public transport in the time you choose.',
     readingLink: 'How to read the map',
-    summary: '{{area}} km² · {{districts}} of {{total}} districts · {{minutes}} min',
     reachableArea: 'Reachable area',
     districtsReached: 'Districts reached',
     areaValue: '{{value}} km²',
