@@ -68,7 +68,9 @@ describe('MapPage on a phone', () => {
     expect(screen.getAllByLabelText('Address')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Leaflet' })).toBeTruthy();
     expect(toggle.getAttribute('aria-describedby')).toBeTruthy();
-    expect(screen.getByText(/^\d+\.\d km² · \d+ of \d+ districts · 30 min$/)).toBeTruthy();
+    expect(screen.getByText(/^\d+\.\d km²$/)).toBeTruthy();
+    expect(screen.getByText(/^\d+\/\d+$/)).toBeTruthy();
+    expect(screen.getAllByText('30 min').length).toBeGreaterThan(0);
   });
 
   it('collapses the sheet and reports zero reachable stops in its header', async () => {
@@ -79,7 +81,9 @@ describe('MapPage on a phone', () => {
 
     const toggle = await screen.findByRole('button', { name: /Search options/ });
     await waitFor(() => expect(toggle.getAttribute('aria-expanded')).toBe('false'));
-    expect(screen.getByText(/^0 km² · 0 of \d+ districts · 30 min$/)).toBeTruthy();
+    expect(screen.getByText('0 km²')).toBeTruthy();
+    expect(screen.getByText(/^0\/\d+$/)).toBeTruthy();
+    expect(screen.getAllByText('30 min').length).toBeGreaterThan(0);
     expect(screen.queryByText('No stops within walking time of the address.')).toBeNull();
   });
 });

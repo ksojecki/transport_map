@@ -35,26 +35,6 @@ interface OverlayProps extends ResultSummaryProps {
   benchmark: AccessBenchmarkResponse | null | undefined;
 }
 
-/** Collapsed header text for the mobile sheet: the reachable area and districts, shown in a badge. */
-function SummaryBadge({ access, options }: { access: AccessSummary; options: TravelOptions }) {
-  const { t } = useTranslation(MAP_NS);
-  const locale = useAppLocale();
-  return (
-    <Badge
-      className="max-w-full truncate"
-      purpose={access.districtsReached > 0 ? 'success' : 'neutral'}
-      variant="soft"
-    >
-      {t('overlay.summary', {
-        area: formatCount(access.areaKm2, locale, ONE_DECIMAL),
-        districts: access.districtsReached,
-        total: access.districtCount,
-        minutes: options.journeyLimit,
-      })}
-    </Badge>
-  );
-}
-
 /** Above the Tricity average reads as success, below as warning; within 5% or without an average stays neutral. */
 function comparisonPurpose(ratio: number | null): 'success' | 'warning' | 'neutral' {
   if (ratio === null || Math.abs(ratio - 1) <= 0.05) {
@@ -281,14 +261,28 @@ export function ResultSummaryOverlay({ options, ready, benchmark }: OverlayProps
   );
 }
 
-/** The header line, or null so the sheet renders no empty description. */
-export function sheetSummary(options: TravelOptions, ready: ReadyCoverage | null) {
+/** The sheet header: the comparison bars plus the journey limit, or null so the sheet renders no empty description. */
+export function sheetSummary(
+  options: TravelOptions,
+  ready: ReadyCoverage | null,
+  benchmark: AccessBenchmarkResponse | null | undefined,
+) {
   if (!hasStopCount(ready)) {
     return null;
   }
   return (
-    <span className="flex items-center justify-center text-sm font-normal">
-      <SummaryBadge access={summarizeAccess(ready, options, null)} options={options} />
+    <span className="grid w-full gap-1 px-3 text-left text-sm font-normal">
+      <CompactSummary access={summarizeAccess(ready, options, benchmark ?? null)} />
+      <MinutesNote minutes={options.journeyLimit} />
     </span>
+  );
+}
+
+function MinutesNote({ minutes }: { minutes: number }) {
+  const { t } = useTranslation(MAP_NS);
+  return (
+    <Paragraph className="text-center text-xs" tone="muted">
+      {t('map.contour', { minutes })}
+    </Paragraph>
   );
 }

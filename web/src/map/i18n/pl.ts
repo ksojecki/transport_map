@@ -71,7 +71,6 @@ export const pl = {
     emptyText:
       'Wpisz adres i zobacz, do których przystanków dojedziesz komunikacją miejską w wybranym czasie.',
     readingLink: 'Jak czytać mapę',
-    summary: '{{area}} km² · {{districts}} z {{total}} dzielnic · {{minutes}} min',
     reachableArea: 'Osiągalny obszar',
     districtsReached: 'Dzielnice w zasięgu',
     areaValue: '{{value}} km²',

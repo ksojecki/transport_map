@@ -182,7 +182,7 @@ export function MapPage() {
           className="order-last max-h-[60dvh]"
           onOpenChange={setSheetOpen}
           open={sheetOpen}
-          summary={sheetSummary(options, ready)}
+          summary={sheetSummary(options, ready, benchmark)}
           title={t('address.sheetTitle')}
         >
           <div className="flex flex-col gap-3 p-3">{searchPanel}</div>
