@@ -12,8 +12,8 @@ import {
 import { Badge } from '@ksojecki/platform-ui/feedback';
 import { Link } from '@ksojecki/platform-ui/navigation';
 import { Heading, Paragraph } from '@ksojecki/platform-ui/typography';
-import landingMapDark from '../assets/landing-map-dark.png';
-import landingMap from '../assets/landing-map.png';
+import landingMapDark from '../assets/landing-map-dark.webp';
+import landingMap from '../assets/landing-map.webp';
 import { dataSourceLinks, projectConfig } from '../projectConfig';
 import { ExampleCard } from './ExampleCard';
 import { ThemedImage } from './ThemedImage';
