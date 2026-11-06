@@ -95,32 +95,46 @@ function Hero() {
   const { t } = useTranslation('pages', { keyPrefix: 'landing' });
 
   return (
-    <section className="isolate grid items-center gap-10 rounded-box bg-base-200 p-6 lg:grid-cols-[5fr_7fr] lg:p-10">
-      <div className="flex min-w-0 flex-col gap-7">
-        <Badge className="self-start" purpose="neutral" size="lg">
-          {t('region')}
-        </Badge>
-        <div className="relative inline-flex self-start rounded-box bg-accent px-6 py-5 text-accent-content shadow-lg">
+    <section className="isolate flex min-h-[calc(100dvh-9rem)] flex-col gap-5 rounded-box bg-base-200 p-4 lg:grid lg:min-h-0 lg:grid-cols-[5fr_7fr] lg:items-center lg:gap-10 lg:p-10">
+      <div className="contents min-w-0 lg:flex lg:flex-col lg:gap-7">
+        <div className="relative z-10 mb-3 inline-flex self-start rounded-box bg-accent px-4 py-3 pb-6 text-accent-content shadow-lg max-lg:order-2 max-lg:-mt-9 max-lg:mr-6 lg:px-6 lg:py-5 lg:pb-8">
           <Heading
-            className="text-4xl leading-none font-black tracking-tight lg:text-5xl"
+            className="text-2xl leading-none font-black tracking-tight lg:text-5xl"
             level={1}
           >
             {t('title')}
           </Heading>
+          <Badge
+            className="absolute -bottom-3 left-3"
+            data-region-badge
+            purpose="error"
+            size="lg"
+            variant="solid"
+          >
+            {t('region')}
+          </Badge>
           <span
             aria-hidden
-            className="absolute -bottom-16 left-10 -z-10 h-16 w-2.5 rounded-b bg-base-300"
+            className="absolute -bottom-16 left-40 -z-10 hidden h-16 w-2.5 rounded-b bg-base-300 lg:block"
           />
         </div>
-        <p className="mt-12 max-w-[34ch] text-lg">{t('lead')}</p>
-        <div>
-          <Link asButton size="lg" to={projectConfig.routes.map} tone="primary">
+        <p className="max-w-[34ch] text-lg max-lg:order-4 max-lg:my-auto max-lg:text-base lg:mt-12">
+          {t('lead')}
+        </p>
+        <div className="max-lg:order-5">
+          <Link
+            asButton
+            className="max-lg:w-full"
+            size="lg"
+            to={projectConfig.routes.map}
+            tone="primary"
+          >
             {t('cta')}
             <TbArrowRight aria-hidden />
           </Link>
         </div>
         <Link
-          className="inline-flex items-center gap-1 self-start text-sm"
+          className="hidden items-center gap-1 self-start text-sm lg:inline-flex"
           onClick={(event) => {
             event.preventDefault();
             document.getElementById(FIRST_STOP_ID)?.scrollIntoView();
@@ -131,10 +145,10 @@ function Hero() {
           <TbArrowDown aria-hidden />
         </Link>
       </div>
-      <figure className="relative order-first m-0 overflow-hidden rounded-box border border-base-300 shadow-lg lg:order-none">
+      <figure className="relative m-0 overflow-hidden rounded-box border border-base-300 shadow-lg max-lg:order-1">
         <ThemedImage
           alt={t('imageAlt')}
-          className="block w-full"
+          className="block w-full max-lg:aspect-[4/3] max-lg:object-cover"
           dark={landingMapDark}
           light={landingMap}
         />
