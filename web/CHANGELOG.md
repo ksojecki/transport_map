@@ -1,5 +1,18 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.4.0
+
+### Minor Changes
+
+- 946878a: Show the access comparison bars in the mobile search sheet.
+
+### Patch Changes
+
+- b4a5cc1: Add an Author section with a Suppi support link to the landing page.
+- f2d6d08: Serve the landing page images as resized WebP and lazy-load the example cards, cutting about 2.3 MB from the first visit.
+- 804ea9c: Rework the mobile landing hero: the map sits on top with the title card overlapping it, and the "Sprawdź adres" button stays at the bottom of the first screen.
+- @ksojecki/transport-heat-map-shared@0.4.0
+
 ## 0.3.2
 
 ### Patch Changes
