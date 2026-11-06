@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { TbCheck, TbX } from '@ksojecki/platform-ui/icons';
 import { Heading, Paragraph } from '@ksojecki/platform-ui/typography';
-import goodExampleMapDark from '../assets/landing-example-good-dark.png';
-import goodExampleMap from '../assets/landing-example-good.png';
-import weakExampleMapDark from '../assets/landing-example-weak-dark.png';
-import weakExampleMap from '../assets/landing-example-weak.png';
+import goodExampleMapDark from '../assets/landing-example-good-dark.webp';
+import goodExampleMap from '../assets/landing-example-good.webp';
+import weakExampleMapDark from '../assets/landing-example-weak-dark.webp';
+import weakExampleMap from '../assets/landing-example-weak.webp';
 import { ThemedImage } from './ThemedImage';
 
 const EXAMPLE_TONES = {
@@ -35,6 +35,7 @@ export function ExampleCard({ name }: { name: 'good' | 'weak' }) {
         <ThemedImage
           alt={t(`${name}Alt`)}
           className="block aspect-[1500/1068] w-full object-cover"
+          loading="lazy"
           dark={EXAMPLE_IMAGES[name].dark}
           light={EXAMPLE_IMAGES[name].light}
         />
