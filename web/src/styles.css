@@ -32,6 +32,12 @@
   }
 }
 
+/* The landing region badge stays deep red with white text in dark mode too. Values match the light roadsign error pair (libs/ui/themes/roadsign.css). */
+[data-region-badge] {
+  --color-error: #d5001c;
+  --color-error-content: #ffffff;
+}
+
 /* Leaflet focuses its container on click; Safari draws a focus ring around the whole map. */
 .leaflet-container:focus,
 .leaflet-container:focus-visible {
