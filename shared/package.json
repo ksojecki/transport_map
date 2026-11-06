@@ -1,6 +1,6 @@
 {
   "name": "@ksojecki/transport-heat-map-shared",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "files": [
     "dist",
     "!**/*.tsbuildinfo"
