@@ -1,5 +1,13 @@
 # @ksojecki/transport-heat-map-server
 
+## 0.3.2
+
+### Patch Changes
+
+- a43ee37: Refresh the timetable data.
+- fd8255e: Build the timetable, address index and basemap in a separate data image, so releases no longer regenerate them.
+- @ksojecki/transport-heat-map-shared@0.3.2
+
 ## 0.3.1
 
 ### Patch Changes
