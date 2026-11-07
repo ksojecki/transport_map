@@ -1,5 +1,12 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.4.1
+
+### Patch Changes
+
+- a55ec5d: Stop Zod from probing `new Function` in the browser, which the production Content-Security-Policy blocks and logged as an `unsafe-eval` violation.
+- @ksojecki/transport-heat-map-shared@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes
