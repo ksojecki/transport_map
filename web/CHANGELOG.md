@@ -1,5 +1,12 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.4.2
+
+### Patch Changes
+
+- fcb98cb: Import app-specific icons directly from react-icons instead of the shared UI icon list.
+- @ksojecki/transport-heat-map-shared@0.4.2
+
 ## 0.4.1
 
 ### Patch Changes
