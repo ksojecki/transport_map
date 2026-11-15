@@ -1,5 +1,12 @@
 # @ksojecki/transport-heat-map-server
 
+## 0.4.3
+
+### Patch Changes
+
+- 077933a: Refresh the timetable data.
+- @ksojecki/transport-heat-map-shared@0.4.3
+
 ## 0.4.2
 
 ### Patch Changes
