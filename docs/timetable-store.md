@@ -63,9 +63,12 @@ flowchart TD
 flowchart TD
   start["server start: plugin.ts openStore"] --> read["readTimetableStore: read file, validate, typed-array views"]
   read --> store(("TimetableStore"))
-  req["POST /api/coverage"] --> valid{"CoverageRequestSchema valid?"}
+  req["POST /api/coverage"] --> limit{"client under rate limit?"}
+  limit -->|no| slow["429 with Retry-After"]
+  limit -->|yes| valid{"CoverageRequestSchema valid?"}
   valid -->|no| bad["400 Invalid coverage request"]
   valid -->|yes| gate["request gate: one in flight, FIFO queue"]
+  gate -->|4 already queued| busy["503 with Retry-After"]
   gate -->|client left while queued| gone["499, no work"]
   gate --> calc["calculateCoverage(store, input)"]
   store --> calc
@@ -81,7 +84,8 @@ flowchart TD
 ```
 
 - `plugin.ts` loads the store once at plugin registration. A missing or unreadable file throws and the server does not start. `/api/health` returns a constant `{ status: 'ok', database: 'ready' }`; it proves the process started, which implies the store loaded.
-- `request-gate.ts` allows one `/api/coverage` calculation at a time. Waiting requests queue first-in first-out. The ticket is released on response, abort, error, timeout and raw socket close. A request that disconnects while queued gets `499` and computes nothing. The reason is memory: the work is synchronous, so concurrency only multiplies response, JSON and compression buffers.
+- `request-gate.ts` allows one `/api/coverage` calculation at a time. Waiting requests queue first-in first-out, at most 4; the next one gets `503` with `Retry-After: 5`. The ticket is released on response, abort, error, timeout and raw socket close. A request that disconnects while queued gets `499` and computes nothing. The reason is memory: the work is synchronous, so concurrency only multiplies response, JSON and compression buffers.
+- `/api/coverage` allows 20 requests per minute per client (`@fastify/rate-limit`, `coverageRateLimit` plugin option); over the limit it answers `429`. The client key is the last `X-Forwarded-For` entry, which Cloud Run's front end appends, or the socket address without the header. Counters are per process.
 - `calculateCoverage` (`routing.ts`) turns the date into per-service flags (bit 0 runs today, bit 1 runs on the previous day, which handles trips past midnight with a -86400 s offset). Origins come from `stopIndexFor`, which buckets `store.stopGridOrder()` into 0.001-degree cells. Departures come from `store.departuresAt`, which filters trips by the service flags inside the store.
 - `buildContours` is in `shared/src/contours.ts`. It takes the destination circles and returns sampled 10-minute isolines.
 
