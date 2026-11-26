@@ -6,7 +6,8 @@ export type GateTicket = {
 };
 
 // Serializes CPU-bound work so response buffers of queued requests never pile up.
-export function createRequestGate() {
+// `acquire` returns undefined once `maxQueued` tickets already wait, so one client cannot grow the line.
+export function createRequestGate({ maxQueued = Number.POSITIVE_INFINITY } = {}) {
   let busy = false;
   const queue: Array<() => void> = [];
   const next = () => {
@@ -19,7 +20,10 @@ export function createRequestGate() {
   };
 
   return {
-    acquire(): GateTicket {
+    acquire(): GateTicket | undefined {
+      if (busy && queue.length >= maxQueued) {
+        return undefined;
+      }
       let state: 'queued' | 'held' | 'done' = 'queued';
       let settle!: (granted: boolean) => void;
       const ready = new Promise<boolean>((resolve) => (settle = resolve));
