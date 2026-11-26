@@ -1,7 +1,7 @@
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { buildTimetableStore } from '../server/src/routing/timetable-store-build.ts';
+import { buildTimetableStore } from '../server/src/routing/timetable-store/build.ts';
 
 const [output] = process.argv.slice(2);
 if (!output || process.argv.length !== 3) {
