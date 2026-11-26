@@ -1,8 +1,14 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
-import { TbAlertTriangle, TbArrowDown, TbArrowRight, TbCheck } from '@ksojecki/platform-ui/icons';
-import { TbDatabase, TbRuler } from 'react-icons/tb';
+import {
+  TbAlertTriangle,
+  TbArrowDown,
+  TbArrowRight,
+  TbCheck,
+  TbDatabase,
+  TbRuler,
+} from '@ksojecki/platform-ui/icons';
 import { Badge } from '@ksojecki/platform-ui/feedback';
 import { Link } from '@ksojecki/platform-ui/navigation';
 import { Heading, Paragraph } from '@ksojecki/platform-ui/typography';
