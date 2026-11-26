@@ -8,12 +8,29 @@ import { baseRequest, fixture } from '../coverage/fixtures.test-utils.ts';
 import { buildTimetableStore } from '../timetable-store/store.ts';
 import { routingPlugin } from './plugin.ts';
 import * as routing from '../coverage/coverage.ts';
+import type * as gate from './request-gate.ts';
 
 vi.mock('../coverage/coverage.ts', async (importOriginal) => {
   const original = await importOriginal<typeof routing>();
   return {
     ...original,
     calculateCoverage: vi.fn<typeof routing.calculateCoverage>(original.calculateCoverage),
+  };
+});
+
+const acquired = vi.fn<() => void>();
+vi.mock('./request-gate.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof gate>();
+  return {
+    createRequestGate: (...args: Parameters<typeof original.createRequestGate>) => {
+      const created = original.createRequestGate(...args);
+      return {
+        acquire() {
+          acquired();
+          return created.acquire();
+        },
+      };
+    },
   };
 });
 
@@ -31,7 +48,10 @@ beforeEach(() => {
   writeFileSync(storePath, buildTimetableStore(db));
   db.close();
 });
-afterEach(() => unlinkSync(storePath));
+afterEach(() => {
+  unlinkSync(storePath);
+  acquired.mockClear();
+});
 
 const createApp = async (coverageRateLimit = { max: 100, timeWindow: 60_000 }) => {
   const app = Fastify({ logger: false });
@@ -61,12 +81,15 @@ describe('coverage route limits', () => {
       const first = post();
       await running;
       const queued = Array.from({ length: 4 }, post);
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      const rejected = await post();
-      expect(rejected.statusCode).toBe(503);
-      expect(rejected.headers['retry-after']).toBe('5');
-      expect(rejected.json()).toEqual({ error: 'Coverage service is busy. Try again later.' });
-      finish();
+      try {
+        await vi.waitFor(() => expect(acquired).toHaveBeenCalledTimes(5));
+        const rejected = await post();
+        expect(rejected.statusCode).toBe(503);
+        expect(rejected.headers['retry-after']).toBe('5');
+        expect(rejected.json()).toEqual({ error: 'Coverage service is busy. Try again later.' });
+      } finally {
+        finish();
+      }
       const served = await Promise.all([first, ...queued]);
       expect(served.map(({ statusCode }) => statusCode)).toEqual([200, 200, 200, 200, 200]);
     } finally {
