@@ -1,5 +1,14 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.4.4
+
+### Patch Changes
+
+- 7b3c83f: Import icons from the shared UI icons subpath.
+- 9e9f70a: Upgrade react-i18next and its i18next peer dependency.
+- 255692f: Update the shared Zod form resolver to @hookform/resolvers 7.
+- @ksojecki/transport-heat-map-shared@0.4.4
+
 ## 0.4.3
 
 ### Patch Changes

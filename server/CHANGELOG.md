@@ -1,5 +1,13 @@
 # @ksojecki/transport-heat-map-server
 
+## 0.4.4
+
+### Patch Changes
+
+- 36c76f6: Cap the coverage queue at 4 waiting requests (503 with Retry-After beyond that) and rate-limit `/api/coverage` per client (429).
+- 26b259c: Refresh the timetable data.
+- @ksojecki/transport-heat-map-shared@0.4.4
+
 ## 0.4.3
 
 ### Patch Changes
