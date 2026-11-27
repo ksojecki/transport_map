@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Spinner } from '@ksojecki/platform-ui/feedback';
-import { Checkbox } from '@ksojecki/platform-ui/forms';
-import { BottomSheet, Card } from '@ksojecki/platform-ui/layout';
+import { Spinner } from '@ksojecki/ui/feedback';
+import { Checkbox } from '@ksojecki/ui/forms';
+import { BottomSheet, Card } from '@ksojecki/ui/layout';
 import { AddressPanel } from './components/AddressPanel';
 import { CoverageMap } from './components/CoverageMap';
 import { EmptyStateOverlay } from './components/MapOverlays';

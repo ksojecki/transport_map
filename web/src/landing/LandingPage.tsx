@@ -8,10 +8,10 @@ import {
   TbCheck,
   TbDatabase,
   TbRuler,
-} from '@ksojecki/platform-ui/icons';
-import { Badge } from '@ksojecki/platform-ui/feedback';
-import { Link } from '@ksojecki/platform-ui/navigation';
-import { Heading, Paragraph } from '@ksojecki/platform-ui/typography';
+} from '@ksojecki/ui/icons';
+import { Badge } from '@ksojecki/ui/feedback';
+import { Link } from '@ksojecki/ui/navigation';
+import { Heading, Paragraph } from '@ksojecki/ui/typography';
 import landingMapDark from '../assets/landing-map-dark.webp';
 import landingMap from '../assets/landing-map.webp';
 import { dataSourceLinks, projectConfig } from '../projectConfig';

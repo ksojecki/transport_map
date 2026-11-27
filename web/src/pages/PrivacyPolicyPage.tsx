@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Heading, Paragraph, Prose } from '@ksojecki/platform-ui/typography';
+import { Heading, Paragraph, Prose } from '@ksojecki/ui/typography';
 
 export function PrivacyPolicyPage() {
   const { t } = useTranslation('privacy', { keyPrefix: 'policy' });

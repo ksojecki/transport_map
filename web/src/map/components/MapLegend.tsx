@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from '@ksojecki/platform-ui/navigation';
+import { Link } from '@ksojecki/ui/navigation';
 import { dataSourceLinks, projectConfig } from '../../projectConfig';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { MAP_NS } from '../i18n';

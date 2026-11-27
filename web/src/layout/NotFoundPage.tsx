@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { PageHeader } from '@ksojecki/platform-ui/layout';
-import { Link } from '@ksojecki/platform-ui/navigation';
+import { PageHeader } from '@ksojecki/ui/layout';
+import { Link } from '@ksojecki/ui/navigation';
 import { projectConfig } from '../projectConfig';
 
 export function NotFoundPage() {
