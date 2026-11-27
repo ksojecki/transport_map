@@ -115,7 +115,7 @@
 - b0cb5ae: Move the shared ledger theme and navbar styles into the platform UI library so every app can use the same look.
 - 643f85a: Share one `Navbar` (active route, daisyUI menu burger) between `PublicLayout` and the renamed `AccountLayout`, which fills it with account controls.
 - 3a88508: Move the remaining hand-written UI onto shared platform-ui components and fail verify on new hand-written UI.
-- f7b654e: Import shared UI from grouped subpaths (`@ksojecki/platform-ui/forms`, …), rename `MegaMenu` to `NavMenu`, and render Budget tables from data with `DataTable`.
+- f7b654e: Import shared UI from grouped subpaths (`@ksojecki/ui/forms`, …), rename `MegaMenu` to `NavMenu`, and render Budget tables from data with `DataTable`.
 - Updated dependencies [4bd6d5c]
   - @ksojecki/transport-heat-map-shared@0.1.1
 

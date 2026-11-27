@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Card } from '@ksojecki/platform-ui/layout';
-import { Link } from '@ksojecki/platform-ui/navigation';
-import { Heading, Paragraph } from '@ksojecki/platform-ui/typography';
+import { Card } from '@ksojecki/ui/layout';
+import { Link } from '@ksojecki/ui/navigation';
+import { Heading, Paragraph } from '@ksojecki/ui/typography';
 import { projectConfig } from '../../projectConfig';
 import { MAP_NS } from '../i18n';
 

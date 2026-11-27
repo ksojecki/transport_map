@@ -9,9 +9,9 @@
     "dev": "vite"
   },
   "dependencies": {
-    "@ksojecki/platform-ui": "workspace:*",
     "@ksojecki/platform-web-platform": "workspace:*",
     "@ksojecki/transport-heat-map-shared": "workspace:*",
+    "@ksojecki/ui": "0.1.1",
     "@tanstack/react-query": "5.108.1",
     "i18next": "27.0.1",
     "leaflet": "1.9.4",

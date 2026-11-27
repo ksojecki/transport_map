@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@ksojecki/platform-ui/actions';
-import { TbChevronDown } from '@ksojecki/platform-ui/icons';
-import { Badge, Progress } from '@ksojecki/platform-ui/feedback';
-import { Metric, MetricGroup } from '@ksojecki/platform-ui/data';
-import { Card } from '@ksojecki/platform-ui/layout';
-import { Paragraph } from '@ksojecki/platform-ui/typography';
+import { Button } from '@ksojecki/ui/actions';
+import { TbChevronDown } from '@ksojecki/ui/icons';
+import { Badge, Progress } from '@ksojecki/ui/feedback';
+import { Metric, MetricGroup } from '@ksojecki/ui/data';
+import { Card } from '@ksojecki/ui/layout';
+import { Paragraph } from '@ksojecki/ui/typography';
 import type { AccessBenchmarkResponse } from '@ksojecki/transport-heat-map-shared';
 import { useAppLocale } from '@ksojecki/platform-web-platform';
 import { summarizeAccess, type AccessComparison, type AccessSummary } from '../accessSummary';

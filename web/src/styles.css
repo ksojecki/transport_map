@@ -4,10 +4,10 @@
   themes: false;
 }
 
-@import '../../../../libs/ui/theme.css';
-@import '../../../../libs/ui/themes/roadsign.css';
+@import '@ksojecki/ui/theme.css';
+@import '@ksojecki/ui/themes/roadsign.css';
 
-@source '../../../../libs/ui/src/**/*.{ts,tsx}';
+@source '../node_modules/@ksojecki/ui/dist';
 @source '../../../../libs/web-platform/src/**/*.{ts,tsx}';
 
 /* Route colours for legend classes. Keep in sync with map/draw/routeColors.ts (ROUTE_COLORS); routeColors.spec.ts checks it. */
@@ -32,7 +32,7 @@
   }
 }
 
-/* The landing region badge stays deep red with white text in dark mode too. Values match the light roadsign error pair (libs/ui/themes/roadsign.css). */
+/* The landing region badge uses the light roadsign error colours in both schemes. */
 [data-region-badge] {
   --color-error: #d5001c;
   --color-error-content: #ffffff;
