@@ -1,5 +1,13 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.4.5
+
+### Patch Changes
+
+- 182d743: Consume `@ksojecki/ui@0.1.1` from GitHub Packages instead of the workspace UI library.
+- d16e5d7: Update the shared form resolver and React Query dependencies.
+- @ksojecki/transport-heat-map-shared@0.4.5
+
 ## 0.4.4
 
 ### Patch Changes
