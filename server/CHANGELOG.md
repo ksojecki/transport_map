@@ -1,5 +1,13 @@
 # @ksojecki/transport-heat-map-server
 
+## 0.4.5
+
+### Patch Changes
+
+- 911b877: Upgrade Fastify middleware and rate limiting dependencies.
+- e6c1a9d: Update the Pino OpenTelemetry log transport to v5 and align it with OpenTelemetry SDK 3.
+- @ksojecki/transport-heat-map-shared@0.4.5
+
 ## 0.4.4
 
 ### Patch Changes
