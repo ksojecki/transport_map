@@ -49,7 +49,7 @@ Key `dateCaches` by `date|includeRail`, load the whole day (`startSeconds` 0, de
 
 ## Stages
 
-Each stage ships on its own and passes its checks before the next starts. Follow `.agents/skills/agent-delivery-loop/SKILL.md`: one implementer and one fresh tester per step.
+Each stage ships on its own and passes its checks before the next starts. Follow `agent-delivery-loop` from the `ksojecki-workflow` Devin org plugin: one implementer and one fresh tester per step.
 
 ### Gate P: golden parity harness (first, before any store code)
 
