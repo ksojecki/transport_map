@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Alert } from '@ksojecki/ui/feedback';
+import { Alert } from '@ksojecki/purpose-ui/feedback';
 import type { CoverageState } from '../hooks/useCoverage';
 import { MAP_NS } from '../i18n';
 

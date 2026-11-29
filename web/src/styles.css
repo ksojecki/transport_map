@@ -4,10 +4,10 @@
   themes: false;
 }
 
-@import '@ksojecki/ui/theme.css';
-@import '@ksojecki/ui/themes/roadsign.css';
+@import '@ksojecki/purpose-ui/theme.css';
+@import '@ksojecki/purpose-ui/themes/roadsign.css';
 
-@source '../node_modules/@ksojecki/ui/dist';
+@source '../node_modules/@ksojecki/purpose-ui/dist';
 @source '../../../../libs/web-platform/src/**/*.{ts,tsx}';
 
 /* Route colours for legend classes. Keep in sync with map/draw/routeColors.ts (ROUTE_COLORS); routeColors.spec.ts checks it. */

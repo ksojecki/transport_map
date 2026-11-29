@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ConsentBanner, ConsentSettings } from '@ksojecki/ui/overlays';
+import { ConsentBanner, ConsentSettings } from '@ksojecki/purpose-ui/overlays';
 import { projectConfig } from '../projectConfig';
 import { useConsentState } from './ConsentContext';
 
