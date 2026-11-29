@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@ksojecki/platform-web-platform": "workspace:*",
-    "@ksojecki/purpose-ui": "0.2.0-next.20261129133932",
+    "@ksojecki/purpose-ui": "0.2.0",
     "@ksojecki/transport-heat-map-shared": "workspace:*",
     "@tanstack/react-query": "5.108.4",
     "i18next": "27.2.9",
