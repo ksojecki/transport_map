@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Toast, ToastRegion, type StatusPurpose } from '@ksojecki/ui/feedback';
+import { Toast, ToastRegion, type StatusPurpose } from '@ksojecki/purpose-ui/feedback';
 import { formatDate, useAppLocale, type AppLocale } from '@ksojecki/platform-web-platform';
 import type { AddressStatus } from '../hooks/useAddressPicker';
 import type { CoverageState } from '../hooks/useCoverage';

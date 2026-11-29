@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@ksojecki/ui/actions';
-import { Heading } from '@ksojecki/ui/typography';
+import { Button } from '@ksojecki/purpose-ui/actions';
+import { Heading } from '@ksojecki/purpose-ui/typography';
 import type { AddressPoint } from '../api';
 import { MAP_NS } from '../i18n';
 import { AddressCombobox } from './AddressCombobox';

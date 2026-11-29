@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EmptyState } from '@ksojecki/ui/feedback';
+import { EmptyState } from '@ksojecki/purpose-ui/feedback';
 import { useConsentState } from './ConsentContext';
 
 /** Keeps the content loaded but inert behind a translucent notice until the visitor has made a privacy choice. */

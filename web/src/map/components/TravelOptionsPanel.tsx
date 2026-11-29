@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DatePicker, SegmentedControl, Switch, TimePicker } from '@ksojecki/ui/forms';
-import { Disclosure } from '@ksojecki/ui/layout';
-import { Heading } from '@ksojecki/ui/typography';
+import { DatePicker, SegmentedControl, Switch, TimePicker } from '@ksojecki/purpose-ui/forms';
+import { Disclosure } from '@ksojecki/purpose-ui/layout';
+import { Heading } from '@ksojecki/purpose-ui/typography';
 import { ROUTE_LINES_MODES, type RouteLinesMode } from '../draw/routeLinesMode';
 import type { TravelOptions } from '../hooks/useTravelOptions';
 import { MAP_NS } from '../i18n';
