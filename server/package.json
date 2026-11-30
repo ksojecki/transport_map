@@ -19,7 +19,7 @@
     "@fastify/compress": "9.3.0",
     "@fastify/helmet": "13.2.0",
     "@fastify/rate-limit": "11.3.0",
-    "@fastify/static": "10.1.12",
+    "@fastify/static": "11.0.0",
     "@ksojecki/platform-server-platform": "workspace:*",
     "@ksojecki/platform-shared": "workspace:*",
     "@ksojecki/transport-heat-map-shared": "workspace:*",
