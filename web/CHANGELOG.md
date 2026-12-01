@@ -1,5 +1,14 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.4.7
+
+### Patch Changes
+
+- df70876: Use `@ksojecki/purpose-ui` 0.3.2.
+- 63a67a9: Switch the shared UI package from `@ksojecki/ui` to the renamed `@ksojecki/purpose-ui`, pinned to its `next` development snapshot from GitHub Packages.
+- 4c1f0a3: Update the shared UI. Budget, Recepturomat and Rod Manager get dedicated sign-in pages and editable account profiles.
+- @ksojecki/transport-heat-map-shared@0.4.7
+
 ## 0.4.6
 
 ### Patch Changes
