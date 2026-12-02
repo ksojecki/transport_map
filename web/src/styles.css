@@ -38,10 +38,15 @@
   --color-error-content: #ffffff;
 }
 
-/* Leaflet focuses its container on click; Safari draws a focus ring around the whole map. */
-.leaflet-container:focus,
-.leaflet-container:focus-visible {
+/* Leaflet focuses its container on click; Safari draws a focus ring around the whole map.
+   Keyboard focus keeps an inset ring so arrow-key panning has a visible focus target. */
+.leaflet-container:focus:not(:focus-visible) {
   outline: none;
+}
+
+.leaflet-container:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

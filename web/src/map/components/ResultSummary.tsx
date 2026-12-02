@@ -104,7 +104,7 @@ function CompactFigure({
 }) {
   return (
     <div className="grid min-w-0 gap-1">
-      <Paragraph className="truncate text-xs" tone="muted">
+      <Paragraph className="text-xs" tone="muted">
         {label}
       </Paragraph>
       <div className="flex min-w-0 items-center gap-2">
