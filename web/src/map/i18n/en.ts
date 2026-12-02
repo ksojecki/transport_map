@@ -60,6 +60,9 @@ export const en: MapResource = {
       'No timetable data for {{provider}} on the selected day (available: {{start}} – {{end}}).',
     providerOutsideUnknown: 'No timetable data for {{provider}} on the selected day.',
   },
+  toast: {
+    dismiss: 'Dismiss notification',
+  },
   map: {
     aria: 'Connections map',
     includeTransfers: 'Transfers',

@@ -158,7 +158,7 @@ export function AddressCombobox(props: AddressComboboxProps) {
               aria-expanded={state.expanded}
               aria-label={t('address.label')}
               autoComplete="off"
-              className="grow"
+              className="grow text-base sm:text-sm"
               disabled={props.disabled}
               id={`${id}-input`}
               onBlur={state.close}

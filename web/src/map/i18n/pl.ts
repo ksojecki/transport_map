@@ -58,6 +58,9 @@ export const pl = {
       'Brak danych rozkładowych dla {{provider}} w wybranym dniu (dostępne: {{start}} – {{end}}).',
     providerOutsideUnknown: 'Brak danych rozkładowych dla {{provider}} w wybranym dniu.',
   },
+  toast: {
+    dismiss: 'Zamknij powiadomienie',
+  },
   map: {
     aria: 'Mapa połączeń',
     includeTransfers: 'Przesiadki',

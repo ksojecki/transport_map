@@ -83,15 +83,24 @@ function sourceId(source: object): number {
   return sourceIds.get(source)!;
 }
 
-function ExpiringToast({ message }: { message: ToastMessage }) {
+/** Warnings and errors stay until dismissed; routine messages expire on their own. */
+function ExpiringToast({ dismissLabel, message }: { dismissLabel: string; message: ToastMessage }) {
   const [visible, setVisible] = useState(true);
+  const persistent = message.tone === 'error' || message.tone === 'warning';
 
   useEffect(() => {
+    if (persistent) {
+      return;
+    }
     const timer = setTimeout(() => setVisible(false), TOAST_VISIBLE_MS);
     return () => clearTimeout(timer);
-  }, []);
+  }, [persistent]);
 
-  return visible ? <Toast purpose={message.tone}>{message.text}</Toast> : null;
+  return visible ? (
+    <Toast dismissLabel={dismissLabel} onDismiss={() => setVisible(false)} purpose={message.tone}>
+      {message.text}
+    </Toast>
+  ) : null;
 }
 
 export function StatusToasts({ addressStatus, coverage }: StatusToastsProps) {
@@ -105,7 +114,11 @@ export function StatusToasts({ addressStatus, coverage }: StatusToastsProps) {
   return (
     <ToastRegion className="z-[1100] max-w-sm" position="top-end">
       {entries.map(({ message, source }) => (
-        <ExpiringToast key={`${message.id}-${sourceId(source)}`} message={message} />
+        <ExpiringToast
+          dismissLabel={t('toast.dismiss')}
+          key={`${message.id}-${sourceId(source)}`}
+          message={message}
+        />
       ))}
     </ToastRegion>
   );
