@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { useConsent } from '@ksojecki/platform-web-platform';
+import { useConsent } from '../consent/useConsent';
 import { projectConfig } from '../projectConfig';
 
 type ConsentState = ReturnType<typeof useConsent>;

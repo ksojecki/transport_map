@@ -1,22 +1,34 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMatch } from 'react-router';
-import { LanguageSwitcher, PublicLayout, ThemeOptions } from '@ksojecki/platform-web-platform';
 import { Button } from '@ksojecki/purpose-ui/actions';
-import { NavMenuItem } from '@ksojecki/purpose-ui/navigation';
+import { LanguageSwitcher, NavMenuItem } from '@ksojecki/purpose-ui/navigation';
+import { ColorSchemeOptions } from '@ksojecki/purpose-ui/theming';
+import { storeLocale } from '../i18n/languagePreference';
+import { normalizeAppLocale } from '../i18n/locale';
+import { useAppLocale } from '../i18n/useAppLocale';
 import { projectConfig } from '../projectConfig';
 import { ConsentControls } from './ConsentControls';
 import { ConsentProvider } from './ConsentContext';
+import { PublicLayout } from './PublicLayout';
+
+const LANGUAGES = [
+  { code: 'en', name: 'English' },
+  { code: 'pl', name: 'Polski' },
+];
 
 export function AppLayout() {
-  const { t } = useTranslation('layout');
+  const { t, i18n } = useTranslation('layout');
+  const locale = useAppLocale();
   const { t: tPrivacy } = useTranslation('privacy');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const onMap = useMatch(projectConfig.routes.map) !== null;
-  const languageProps = {
-    label: t('languageLabel'),
-    storageKey: projectConfig.languageStorageKey,
-  };
+
+  function selectLanguage(code: string) {
+    const next = normalizeAppLocale(code);
+    storeLocale(projectConfig.languageStorageKey, next);
+    void i18n.changeLanguage(next);
+  }
 
   return (
     <ConsentProvider>
@@ -37,8 +49,19 @@ export function AppLayout() {
         width="wide"
       >
         <NavMenuItem label={t('navSettings')}>
-          <LanguageSwitcher {...languageProps} variant="column" />
-          <ThemeOptions palette="roadsign" storageKey={projectConfig.themeStorageKey} />
+          <LanguageSwitcher
+            label={t('languageLabel')}
+            languages={LANGUAGES}
+            onSelect={selectLanguage}
+            value={locale}
+            variant="column"
+          />
+          <ColorSchemeOptions
+            labels={{ light: t('theme.light'), dark: t('theme.dark'), system: t('theme.system') }}
+            palette="roadsign"
+            storageKey={projectConfig.themeStorageKey}
+            title={t('theme.title')}
+          />
           <Button onClick={() => setSettingsOpen(true)} size="sm" tone="ghost">
             {tPrivacy('footerSettings')}
           </Button>

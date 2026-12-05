@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
+import { createRootLogger } from '../../platform/logger.ts';
 import { buildAddressIndex, resolveAddressIndexPath } from './address-index-build.ts';
 import { openAddressIndex } from './address-index-read.ts';
 

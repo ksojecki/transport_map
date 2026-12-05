@@ -1,0 +1,37 @@
+# build output
+dist
+tmp
+out-tsc
+.turbo
+
+# dependencies
+node_modules
+.pnpm-store/
+
+# editors
+/.idea
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# environment variables: never commit secrets
+.env
+.env.local
+.env.*.local
+
+# test and coverage output
+coverage/
+!/server/src/routing/coverage/
+test-output/
+
+# app data: feeds, databases and derived files
+/data/
+*.zip
+*.sqlite
+*.sqlite-*
+
+# certificates
+*.pem
+*.key
+
+.DS_Store

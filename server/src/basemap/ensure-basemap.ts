@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
+import { createRootLogger } from '../platform/logger.ts';
 import { resolveDataDirectory } from '../routing/data-directory.ts';
 import { buildBasemap, resolveBasemapPath } from './basemap-build.ts';
 

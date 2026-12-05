@@ -1,4 +1,4 @@
-import type { AppLocale } from '@ksojecki/platform-web-platform';
+import type { AppLocale } from '../i18n/locale';
 
 export const MAX_JOURNEY_MINUTES = 90;
 export const WALK_METERS_PER_MINUTE = 72;

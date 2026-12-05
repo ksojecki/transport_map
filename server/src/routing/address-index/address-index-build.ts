@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { TARGET_REGION_BOUNDS } from '@ksojecki/transport-heat-map-shared';
-import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
+import { createRootLogger } from '../../platform/logger.ts';
 import { resolveDataDirectory } from '../data-directory.ts';
 import { writeAddressIndex } from './address-index-write.ts';
 import { extractAddressEntries } from './osm-extract.ts';

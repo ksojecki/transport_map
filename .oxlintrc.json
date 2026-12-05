@@ -1,0 +1,228 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "unicorn",
+    "typescript",
+    "oxc",
+    "import",
+    "react",
+    "jsx-a11y",
+    "vitest",
+    "promise",
+    "node"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "options": {
+    "reportUnusedDisableDirectives": "error"
+  },
+  "env": {
+    "builtin": true,
+    "browser": true,
+    "node": true
+  },
+  "settings": {
+    "react": {
+      "version": "19.2.5"
+    }
+  },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/build/**",
+    "**/vite.config.*.timestamp*",
+    "**/vitest.config.*.timestamp*"
+  ],
+  "rules": {
+    "eslint/curly": "error",
+    "eslint/eqeqeq": "error",
+    "no-console": "error",
+    "no-debugger": "error",
+    "no-await-in-loop": "error",
+    "eslint/no-warning-comments": [
+      "error",
+      {
+        "terms": ["oxlint-disable", "eslint-disable"],
+        "location": "anywhere"
+      }
+    ],
+    "eslint/no-shadow": "error",
+    "complexity": ["error", 10],
+    "max-depth": ["error", 3],
+    "max-lines-per-function": ["error", 80],
+    "max-statements": ["error", 12],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["**/libs/*/src", "**/libs/*/src/**"],
+            "message": "Import from the published package root instead of a deep libs/*/src path."
+          },
+          {
+            "group": ["**/apps/*/*/src", "**/apps/*/*/src/**"],
+            "message": "Do not import another project's source files directly."
+          }
+        ]
+      }
+    ],
+    "eslint/max-lines": [
+      "error",
+      {
+        "max": 300,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "eslint/no-underscore-dangle": "error",
+    "eslint/no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "caughtErrorsIgnorePattern": "^_"
+      }
+    ],
+    "eslint/no-var": "error",
+    "eslint/prefer-const": "error",
+    "import/no-duplicates": "error",
+    "import/no-named-as-default-member": "error",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": [
+          "**/*.css",
+          "**/app/i18n/i18n",
+          "**/i18n/i18n",
+          "**/types",
+          "@testing-library/jest-dom/vitest",
+          "dotenv/config"
+        ]
+      }
+    ],
+    "oxc/no-this-in-exported-function": "error",
+    "react/react-in-jsx-scope": "off",
+    "typescript/consistent-type-imports": "error",
+    "typescript/consistent-return": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/prefer-string-starts-ends-with": "error",
+    "typescript/no-unsafe-type-assertion": "error",
+    "unicorn/consistent-function-scoping": "error",
+    "unicorn/explicit-length-check": "error",
+    "unicorn/no-empty-file": "error",
+    "unicorn/prefer-node-protocol": "error",
+    "react/exhaustive-deps": "error",
+    "react/rules-of-hooks": "error",
+    "react/self-closing-comp": "error",
+    "jsx_a11y/alt-text": "error",
+    "jsx_a11y/anchor-is-valid": "error",
+    "jsx_a11y/no-noninteractive-tabindex": "off"
+  },
+  "overrides": [
+    {
+      "files": ["scripts/**/*.{js,mjs,cjs,ts,mts,cts}"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      "files": ["web/src/map/components/AddressCombobox.tsx"],
+      "rules": {
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.{spec,test}.{ts,tsx,mts,cts}",
+        "**/*.{spec,test}.helpers.{ts,tsx,mts,cts}",
+        "**/*.test-utils.{ts,tsx,mts,cts}",
+        "**/test-helpers.{ts,tsx,mts,cts}",
+        "**/test-setup.{ts,tsx,mts,cts}"
+      ],
+      "rules": {
+        "max-lines-per-function": ["off"],
+        "max-statements": ["off"],
+        "complexity": ["off"],
+        "max-depth": ["off"]
+      },
+      "env": {
+        "vitest": true
+      }
+    },
+    {
+      "files": [
+        "web/src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
+        "shared/src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@ksojecki/platform-shared",
+                "allowTypeImports": true,
+                "message": "Use browser-safe contracts; environment helpers belong on the server."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["**/libs/*/src", "**/libs/*/src/**"],
+                "message": "Import from the published package root instead of a deep libs/*/src path."
+              },
+              {
+                "group": ["**/apps/*/*/src", "**/apps/*/*/src/**"],
+                "message": "Do not import another project's source files directly."
+              },
+              {
+                "group": [
+                  "@ksojecki/*-server",
+                  "@ksojecki/platform-server-platform",
+                  "dotenv",
+                  "dotenv/*",
+                  "pg",
+                  "pg/*",
+                  "@ksojecki/*-server/**",
+                  "@ksojecki/*-api",
+                  "@ksojecki/*-api/**",
+                  "@ksojecki/platform-server-platform/**",
+                  "@ksojecki/platform-pages/server",
+                  "@ksojecki/platform-cli",
+                  "@ksojecki/platform-cli/**",
+                  "fastify",
+                  "fastify/**"
+                ],
+                "message": "Browser code cannot import server-only packages."
+              },
+              {
+                "group": [
+                  "**/server-env",
+                  "**/server-env/**",
+                  "**/environment.server",
+                  "**/environment.server/**",
+                  "**/loadProjectEnv",
+                  "**/loadProjectEnv/**"
+                ],
+                "message": "Browser code cannot import server environment helpers."
+              }
+            ]
+          }
+        ],
+        "import/no-nodejs-modules": "error",
+        "import/no-commonjs": "error"
+      },
+      "excludeFiles": [
+        "**/*.{spec,test}.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
+        "**/*.spec.helpers.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
+        "**/*.test.helpers.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
+        "**/test-setup.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
+        "**/*.test-utils.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
+      ]
+    }
+  ]
+}

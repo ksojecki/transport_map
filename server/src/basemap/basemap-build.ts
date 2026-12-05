@@ -4,7 +4,7 @@ import { mkdir, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { BASEMAP_MAX_DATA_ZOOM, MAP_BOUNDS } from '@ksojecki/transport-heat-map-shared';
-import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
+import { createRootLogger } from '../platform/logger.ts';
 import { resolveDataDirectory } from '../routing/data-directory.ts';
 import { slimToMbtiles } from './basemap-slim.ts';
 import { readServedStops } from './stop-reach.ts';

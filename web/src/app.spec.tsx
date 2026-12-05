@@ -2,7 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import type * as MapPageModule from './map/MapPage';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolveInitialLocale, storeConsent } from '@ksojecki/platform-web-platform';
+import { resolveInitialLocale } from './i18n/languagePreference';
+import { storeConsent } from './consent/consentPreference';
 import { projectConfig } from './projectConfig';
 
 vi.mock('./map/MapPage', async (importOriginal) => ({

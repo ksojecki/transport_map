@@ -1,6 +1,7 @@
 {
   "name": "@ksojecki/transport-heat-map-shared",
   "version": "0.4.8",
+  "license": "MIT",
   "files": [
     "dist",
     "!**/*.tsbuildinfo"
@@ -10,7 +11,6 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@ksojecki/platform-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
