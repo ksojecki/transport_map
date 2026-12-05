@@ -2,6 +2,7 @@
   "name": "@ksojecki/transport-heat-map-web",
   "version": "0.4.8",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "build": "vite build --outDir dist/client",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p tsconfig.node.json",
@@ -9,8 +10,7 @@
     "dev": "vite"
   },
   "dependencies": {
-    "@ksojecki/platform-web-platform": "workspace:*",
-    "@ksojecki/purpose-ui": "catalog:",
+    "@ksojecki/purpose-ui": "0.17.0",
     "@ksojecki/transport-heat-map-shared": "workspace:*",
     "@tanstack/react-query": "5.108.4",
     "i18next": "27.2.10",
@@ -23,7 +23,6 @@
     "react-router": "^8.5.3"
   },
   "devDependencies": {
-    "@ksojecki/platform-cli": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",

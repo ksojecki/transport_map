@@ -7,7 +7,7 @@ import { Metric, MetricGroup } from '@ksojecki/purpose-ui/data';
 import { Card } from '@ksojecki/purpose-ui/layout';
 import { Paragraph } from '@ksojecki/purpose-ui/typography';
 import type { AccessBenchmarkResponse } from '@ksojecki/transport-heat-map-shared';
-import { useAppLocale } from '@ksojecki/platform-web-platform';
+import { useAppLocale } from '../../i18n/useAppLocale';
 import { summarizeAccess, type AccessComparison, type AccessSummary } from '../accessSummary';
 import { MAP_NS } from '../i18n';
 import { formatCount } from '../journey';

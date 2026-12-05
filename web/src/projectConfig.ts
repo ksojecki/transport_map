@@ -1,4 +1,4 @@
-import type { PlatformFooterLink } from '@ksojecki/platform-web-platform';
+import type { FooterLink } from '@ksojecki/purpose-ui/layout';
 
 export const projectConfig = {
   title: 'Czy mam jakiś autobus?',
@@ -8,7 +8,7 @@ export const projectConfig = {
   routes: { home: '/', map: '/map', privacy: '/privacy' },
 } as const;
 
-export const dataSourceLinks: PlatformFooterLink[] = [
+export const dataSourceLinks: FooterLink[] = [
   { external: true, label: 'ZTM Gdańsk', to: 'https://www.ztm.gda.pl/' },
   { external: true, label: 'ZKM Gdynia', to: 'https://www.zkmgdynia.pl/' },
   { external: true, label: 'SKM', to: 'https://www.skm.pkp.pl/' },

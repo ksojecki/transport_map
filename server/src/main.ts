@@ -2,7 +2,8 @@ import fastifyCompress from '@fastify/compress';
 import fastifyHelmet from '@fastify/helmet';
 import fastifyStatic from '@fastify/static';
 import { resolve } from 'node:path';
-import { helmetContentSecurityPolicy, startServer } from '@ksojecki/platform-server-platform';
+import { helmetContentSecurityPolicy } from './platform/contentSecurityPolicy.ts';
+import { startServer } from './platform/startServer.ts';
 import { projectConfig } from './projectConfig.ts';
 import { basemapPlugin } from './basemap/basemap-plugin.ts';
 import { routingPlugin } from './routing/index.ts';
@@ -13,7 +14,6 @@ export const serverProject = projectConfig.projectId;
 const webDirectory = resolve(process.env.TRANSPORT_HEAT_MAP_WEB_DIR ?? projectConfig.webDirectory);
 
 startServer({
-  projectId: projectConfig.projectId,
   async register(app) {
     await app.register(fastifyCompress);
     await app.register(fastifyHelmet, { contentSecurityPolicy: helmetContentSecurityPolicy() });

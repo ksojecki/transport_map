@@ -1,9 +1,6 @@
 import i18n from 'i18next';
-import {
-  initPlatformI18n,
-  platformResources,
-  resolveInitialLocale,
-} from '@ksojecki/platform-web-platform';
+import { initI18n } from './initI18n';
+import { resolveInitialLocale } from './languagePreference';
 import { mapResources } from '../map/i18n';
 import { projectConfig } from '../projectConfig';
 import { pagesResources } from './pages';
@@ -19,6 +16,7 @@ export const layoutResources = {
     navMap: 'Map',
     menuLabel: 'Menu',
     navSettings: 'Settings',
+    theme: { title: 'Theme', light: 'Light', dark: 'Dark', system: 'System' },
   },
   pl: {
     appName: 'Czy mam jakiś autobus?',
@@ -29,21 +27,20 @@ export const layoutResources = {
     navMap: 'Mapa',
     menuLabel: 'Menu',
     navSettings: 'Ustawienia',
+    theme: { title: 'Motyw', light: 'Jasny', dark: 'Ciemny', system: 'Systemowy' },
   },
 };
 
-initPlatformI18n(i18n, {
+initI18n(i18n, {
   resources: {
     en: {
       ...mapResources.en,
-      common: platformResources.en.common,
       layout: layoutResources.en,
       pages: pagesResources.en,
       ...privacyResources.en,
     },
     pl: {
       ...mapResources.pl,
-      common: platformResources.pl.common,
       layout: layoutResources.pl,
       pages: pagesResources.pl,
       ...privacyResources.pl,

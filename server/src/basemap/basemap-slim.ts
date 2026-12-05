@@ -2,7 +2,7 @@ import { closeSync, openSync, readSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import Database from 'better-sqlite3';
 import { PMTiles, type Header, type RangeResponse, type Source } from 'pmtiles';
-import { forEachSequential } from '@ksojecki/platform-shared';
+import { forEachSequential } from '../platform/sequential.ts';
 import { BASEMAP_MIN_DATA_ZOOM, MAP_BOUNDS } from '@ksojecki/transport-heat-map-shared';
 import { slimTile } from './mvt-slim.ts';
 import { createStopReach, tilePointToLatLon, type StopPoint } from './stop-reach.ts';

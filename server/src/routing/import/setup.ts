@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
-import { createRootLogger } from '@ksojecki/platform-server-platform/logger';
+import { createRootLogger } from '../../platform/logger.ts';
 import { resolveDataDirectory } from '../data-directory.ts';
 import { writeTimetableStore } from '../timetable-store/file.ts';
 import {

@@ -8,3 +8,4 @@ export * from './error.dto.js';
 export * from './health.dto.js';
 export * from './region.js';
 export * from './tricityDistricts.js';
+export * from './devPorts.js';

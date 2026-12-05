@@ -7,7 +7,8 @@ import { ROUTE_LINES_MODES, type RouteLinesMode } from '../draw/routeLinesMode';
 import type { TravelOptions } from '../hooks/useTravelOptions';
 import { MAP_NS } from '../i18n';
 import { formatCount, walkMeters } from '../journey';
-import { formatDate, useAppLocale, type AppLocale } from '@ksojecki/platform-web-platform';
+import { formatDate, type AppLocale } from '../../i18n/locale';
+import { useAppLocale } from '../../i18n/useAppLocale';
 import { RangeField } from './TravelFields';
 
 const JOURNEY_LIMIT_PRESETS = [20, 30, 60, 90];

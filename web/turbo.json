@@ -6,8 +6,6 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/.env",
         "$TURBO_ROOT$/.env.local",
-        "$TURBO_ROOT$/apps/transport-heat-map/.env",
-        "$TURBO_ROOT$/apps/transport-heat-map/.env.local",
         ".env",
         ".env.*"
       ],
