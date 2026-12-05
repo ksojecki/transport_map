@@ -1,6 +1,6 @@
 # Address index
 
-`/api/addresses/suggest` and `/api/addresses/search` answer from one prebuilt SQLite file, `data/address-index.sqlite`. Paths are relative to `apps/transport-heat-map/` unless noted.
+`/api/addresses/suggest` and `/api/addresses/search` answer from one prebuilt SQLite file, `data/address-index.sqlite`. Paths are relative to the repository root unless noted.
 
 ## Why
 
@@ -22,7 +22,7 @@ The builder (`server/src/routing/address-index/`) works in three stages:
 
 An address without `addr:city` takes the nearest city, town or village. A street takes the same. Suburbs are searchable places but never name a city, so "Długa Gdańsk" keeps matching streets in Wrzeszcz.
 
-`pnpm run dev:transport-heat-map` runs `setup:ensure`, which builds the index only when the file is missing or unreadable. A failed download is logged and ignored: the server starts and address search returns no results.
+`pnpm run dev` runs `setup:ensure`, which builds the index only when the file is missing or unreadable. A failed download is logged and ignored: the server starts and address search returns no results.
 
 The release image (`transport-heat-map-release`) builds the index in the `gtfs-import` stage and ships only `address-index.sqlite`. The `transport-heat-map` target takes a prebuilt `gtfs-data` context and does not include an index, so address search returns no results until that context gains one.
 

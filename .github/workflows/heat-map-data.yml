@@ -1,0 +1,105 @@
+name: Heat Map data
+
+# Builds the Transport Heat Map data image (timetable, benchmarks, address index, basemap) only when a
+# GTFS feed or the importer changes. The Release workflow copies it into the app image.
+on:
+  schedule:
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild even when the data image for this key already exists
+        type: boolean
+        default: false
+      refresh_address_index:
+        description: Re-download the OSM extract (otherwise its layer stays cached)
+        type: boolean
+        default: false
+
+concurrency:
+  group: heat-map-data
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  NODE_VERSION: 26
+  IMAGE: ghcr.io/ksojecki/transport_map/transport-heat-map-data
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/create-github-app-token@v3.3.0
+        id: app-token
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          # The app must be on the main ruleset bypass list; its pushes also start CI, which the Release gate needs.
+          token: ${{ steps.app-token.outputs.token }}
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Compute data key
+        id: key
+        run: |
+          feeds=$(pnpm exec node --experimental-strip-types server/src/routing/import/feeds-fingerprint.ts)
+          code=$(git rev-parse HEAD:server/src/routing HEAD:server/src/basemap HEAD:Dockerfile)
+          echo "key=$(sha256sum <<< "$feeds $code" | cut -c1-32)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Check for an existing image
+        id: exists
+        env:
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          if [[ "${{ inputs.force }}" != true ]] && docker buildx imagetools inspect "$IMAGE:$KEY" > /dev/null 2>&1; then
+            echo "Data image $KEY already exists; nothing to do."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and push data image
+        if: steps.exists.outputs.build == 'true'
+        env:
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          address_refresh=1
+          [[ "${{ inputs.refresh_address_index }}" == true ]] && address_refresh=$(date +%s)
+          docker buildx build --platform linux/amd64 --target transport-heat-map-data \
+            --build-arg FEEDS_KEY="$KEY" \
+            --build-arg ADDRESS_REFRESH="$address_refresh" \
+            --cache-from type=gha,scope=container-heat-map-data --cache-to type=gha,scope=container-heat-map-data,mode=max \
+            --tag "$IMAGE:$KEY" --tag "$IMAGE:latest" --push .
+
+      # Release only ships apps with a pending changeset, so new data needs one. The scheduled Release
+      # (05:00) picks it up once CI has passed on this commit.
+      - name: Queue a release for the new data
+        if: steps.exists.outputs.build == 'true'
+        env:
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          printf -- "---\n'@ksojecki/transport-heat-map-server': patch\n---\n\nRefresh the timetable data.\n" > ".changeset/heat-map-data-$KEY.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .changeset
+          git commit -m "chore: queue heat-map data release"
+          git push origin main

@@ -1,6 +1,6 @@
 # Timetable store
 
-The heat-map server answers every request from one prebuilt binary file, `data/timetable.bin`. This page explains why the file exists, how it is built and read, and how to change its format. Paths are relative to `apps/transport-heat-map/` unless noted.
+The heat-map server answers every request from one prebuilt binary file, `data/timetable.bin`. This page explains why the file exists, how it is built and read, and how to change its format. Paths are relative to the repository root unless noted.
 
 ## Why
 
@@ -22,7 +22,7 @@ Measured in this work:
 | Container cgroup peak                               | 223.5 MiB    | about 159 MiB          |
 | `--max-old-space-size` (lowest value that survived) | n/a          | 96 (80 and 64 crashed) |
 
-The cgroup rows compare the image that still shipped `gtfs.sqlite` with the image that ships only `timetable.bin`. The heap limit is set in the root [`Dockerfile`](../../../Dockerfile) (`ENV NODE_OPTIONS=--max-old-space-size=96`) for both heat-map targets. The `timetable.bin` in a local `data/` directory was 9.05 MB when this page was written; the exact size depends on the feed snapshot.
+The cgroup rows compare the image that still shipped `gtfs.sqlite` with the image that ships only `timetable.bin`. The heap limit is set in the [`Dockerfile`](../Dockerfile) (`ENV NODE_OPTIONS=--max-old-space-size=96`) for both heat-map targets. The `timetable.bin` in a local `data/` directory was 9.05 MB when this page was written; the exact size depends on the feed snapshot.
 
 ## End-to-end flow
 
@@ -43,7 +43,7 @@ flowchart TD
 
 - `import/setup.ts` stages the import, trims the calendar window, then calls `writeTimetableStore(stagedDb, stage/timetable.bin)` (`timetable-store-file.ts`). A build failure throws before `publish`, so the previous files stay in place. `generateAccessBenchmarks` then writes `stage/access-benchmarks.json` from that store, and `publish` swaps all three files and rolls back on error.
 - `writeTimetableStore` opens SQLite read-only, writes to `<out>.tmp-<pid>`, and renames, so a reader never sees a half-written store.
-- The `Dockerfile` target `transport-heat-map` copies `timetable.bin` from the named `gtfs-data` build context. Target `transport-heat-map-release` copies `timetable.bin`, `access-benchmarks.json` and the other derived files from the `transport-heat-map-data` image, which the `Heat Map data` workflow builds (target `transport-heat-map-data`, stage `heat-map-gtfs` runs `setup.js`) only when a feed or the importer changes. See [`docs/operations/container-images.md`](../../../docs/operations/container-images.md).
+- The `Dockerfile` target `transport-heat-map` copies `timetable.bin` from the named `gtfs-data` build context. Target `transport-heat-map-release` copies `timetable.bin`, `access-benchmarks.json` and the other derived files from the `transport-heat-map-data` image, which the `Heat Map data` workflow builds (target `transport-heat-map-data`, stage `heat-map-gtfs` runs `setup.js`) only when a feed or the importer changes. See [Container images](../README.md#container-images).
 - CI (`.github/workflows/ci.yml`) runs `scripts/create-smoke-db.mjs`. It builds a small in-memory SQLite feed (`node:sqlite`) with the real `buildTimetableStore` and writes `data/timetable.bin`. The image build uses that directory as `gtfs-data`, and the smoke test calls `/api/health`.
 
 `import/ensure-data.ts` (script `setup:ensure`) calls `ensureData` from `import/ensure.ts`:
@@ -297,10 +297,10 @@ pnpm exec turbo run typecheck test --filter=@ksojecki/transport-heat-map-server
 GOLDEN_REAL=1 GOLDEN_REAL_COMPARE=1 pnpm --filter=@ksojecki/transport-heat-map-server exec vitest run --config vitest.config.mts routing-golden.real
 
 # Synthetic store, as CI builds it
-node apps/transport-heat-map/scripts/create-smoke-db.mjs <output-path>/timetable.bin
+node scripts/create-smoke-db.mjs <output-path>/timetable.bin
 ```
 
-`TRANSPORT_HEAT_MAP_DATA_DIR` moves the data directory. `pnpm run dev:transport-heat-map` runs `setup:ensure` before serving.
+`TRANSPORT_HEAT_MAP_DATA_DIR` moves the data directory. `pnpm run dev` runs `setup:ensure` before serving.
 
 ## Failure modes
 

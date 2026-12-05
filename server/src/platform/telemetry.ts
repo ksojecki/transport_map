@@ -102,8 +102,13 @@ export const serverMetricViews: ViewOptions[] = [
   },
 ];
 
+// No parameter property: `node --experimental-strip-types` loads this file in development.
 class SanitizingTraceExporter implements SpanExporter {
-  constructor(private readonly exporter: OTLPTraceExporter) {}
+  private readonly exporter: OTLPTraceExporter;
+
+  constructor(exporter: OTLPTraceExporter) {
+    this.exporter = exporter;
+  }
 
   export(spans: ReadableSpan[], callback: Parameters<SpanExporter['export']>[1]): void {
     this.exporter.export(spans.map(sanitizeSpanForExport), callback);

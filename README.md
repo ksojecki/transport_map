@@ -1,34 +1,74 @@
 # Czy mam jakiś autobus? (transport-heat-map)
 
-A public-transport coverage map: a Leaflet map of travel times computed from timetable (GTFS) data stored in SQLite. The backend and routing contracts are ported from the standalone `mapa` app.
+A public-transport coverage map for the Tricity (Gdańsk, Gdynia, Sopot): a Leaflet map of how far public transport takes you from an address, computed from GTFS timetables. Live at [autobusyitramwaje.sojecki.pl](https://autobusyitramwaje.sojecki.pl/).
 
-## Project Structure
+The app moved here from a private monorepo in December 2026 with its full history; the earlier prototype is tagged `prototype-final`.
 
-- Server: [`server`](./server) - Fastify application
-- Web: [`web`](./web) - client-only React and Vite SPA
+## Project structure
+
+- Server: [`server`](./server), Fastify application
+- Web: [`web`](./web), client-only React and Vite SPA
 - Shared contracts: [`shared`](./shared)
 - Routing feature: [`server/src/routing`](./server/src/routing) and [`web/src/map`](./web/src/map)
 - Timetable store (binary format, builder, runtime flow): [`docs/timetable-store.md`](./docs/timetable-store.md)
 - Address index (local OSM-derived search): [`docs/address-index.md`](./docs/address-index.md)
 - Basemap (self-hosted Protomaps vector tiles, PMTiles): [`docs/basemap.md`](./docs/basemap.md)
+- Observability (OpenTelemetry, Dynatrace, consent): [`docs/observability.md`](./docs/observability.md)
 - Agent instructions: [`AGENTS.md`](./AGENTS.md)
 
-The layout follows the [project structure plan](../../docs/architecture/project-structure-plan.md). Use the root [`README.md`](../../README.md) and [`AGENTS.md`](../../AGENTS.md) for shared workspace rules.
+## Getting started
+
+Node.js 26 and pnpm through Corepack:
+
+```sh
+corepack enable
+pnpm install --frozen-lockfile
+pnpm run dev    # builds, imports GTFS data if missing, serves the API on :3300 and Vite HMR on http://localhost:4500
+```
+
+The first run downloads the public GTFS feeds, an OSM extract and a basemap, which takes a few minutes. The API serves HTTPS when `.cert/localhost-key.pem` and `.cert/localhost-cert.pem` exist (or `HTTPS_KEY_PATH` and `HTTPS_CERT_PATH` are set), and plain HTTP otherwise.
 
 ## Data
 
-SQLite databases and downloaded feeds live in `apps/transport-heat-map/data/`, which is git-ignored along with `*.zip` archives. Set `TRANSPORT_HEAT_MAP_DATA_DIR` to use another directory. Container images ship only the derived `timetable.bin`, `address-index.sqlite` and `basemap.pmtiles`; `gtfs.sqlite` and the raw OSM extract stay build artifacts.
+SQLite databases and downloaded feeds live in `data/`, which is git-ignored along with `*.zip` archives. Set `TRANSPORT_HEAT_MAP_DATA_DIR` to use another directory. Container images ship only the derived `timetable.bin`, `address-index.sqlite` and `basemap.pmtiles`; `gtfs.sqlite` and the raw OSM extract stay build artifacts.
 
 ## Commands
 
 ```sh
-pnpm run dev:transport-heat-map   # builds, imports GTFS data if missing, then serves the API on https://localhost:3300 and Vite HMR on http://localhost:4500
-pnpm exec turbo run typecheck build test --filter=@ksojecki/transport-heat-map-*
-pnpm --filter=@ksojecki/transport-heat-map-server dev
-pnpm --filter=@ksojecki/transport-heat-map-web dev
-pnpm --filter=@ksojecki/transport-heat-map-server setup
+pnpm run dev
+pnpm exec turbo run typecheck build test
+pnpm run lint
+pnpm run format
+pnpm --filter=@ksojecki/transport-heat-map-server setup                 # download feeds and rebuild data/timetable.bin
 pnpm --filter=@ksojecki/transport-heat-map-server setup:address-index   # rebuild data/address-index.sqlite
-pnpm --filter=@ksojecki/transport-heat-map-server setup:basemap          # rebuild data/basemap.pmtiles (needs the pmtiles CLI)
+pnpm --filter=@ksojecki/transport-heat-map-server setup:basemap         # rebuild data/basemap.pmtiles (needs the pmtiles CLI)
 ```
 
-Defaults: API port `3300`, web dev port `4500`, Chrome debug port `9555`. The server hosts `web/dist/client` as a static SPA; `TRANSPORT_HEAT_MAP_WEB_DIR` overrides its location.
+Defaults: API port `3300`, web dev port `4500`, Chrome debug port `9555`; `PORT` and `WEB_PORT` override the first two. Env files load from the repository root (`.env`, `.env.local`), then from `server/`; variables set in the shell win. See [`.env.example`](./.env.example). The server hosts `web/dist/client` as a static SPA; `TRANSPORT_HEAT_MAP_WEB_DIR` overrides its location.
+
+## Container images
+
+The [`Dockerfile`](./Dockerfile) has two app targets:
+
+- `transport-heat-map` takes data from a named `gtfs-data` build context that holds `timetable.bin` and, optionally, `basemap.pmtiles` and `access-benchmarks.json`. CI builds it from synthetic data made by [`scripts/create-smoke-db.mjs`](./scripts/create-smoke-db.mjs):
+
+  ```sh
+  node scripts/create-smoke-db.mjs data/timetable.bin
+  docker build --target transport-heat-map --build-context gtfs-data=./data --tag transport-heat-map:local .
+  ```
+
+- `transport-heat-map-release` copies the derived files from the data image `ghcr.io/ksojecki/transport_map/transport-heat-map-data`, which the [Heat Map data](./.github/workflows/heat-map-data.yml) workflow builds (target `transport-heat-map-data`) weekly and only when a feed or the importer changes.
+
+Both set `NODE_OPTIONS=--max-old-space-size=96` for a 256 MB container limit.
+
+## Releases and deployment
+
+Changesets version the three packages together. The [Release](./.github/workflows/release.yml) workflow runs daily: when changesets are pending and CI passed on `main`, it bumps the version, publishes `ghcr.io/ksojecki/transport_map/transport-heat-map:<version>`, tags `@ksojecki/transport-heat-map-server@<version>` and creates a GitHub release. [Deploy to Cloud Run](./.github/workflows/deploy-cloud-run.yml) then copies the image to Artifact Registry and deploys it to the `transport-heat-map` Cloud Run service. Dispatch it with an older version to roll back.
+
+CI runs on GitHub-hosted runners only. Workflows from first-time contributors wait for approval.
+
+## Data sources and licences
+
+Timetables: [ZTM Gdańsk](https://ckan.multimediagdansk.pl/), [ZKM Gdynia](https://www.zkmgdynia.pl/), [SKM](https://www.skm.pkp.pl/), [POLREGIO](https://polregio.pl/). Addresses and basemap: [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL) through [Geofabrik](https://download.geofabrik.de/) and [Protomaps](https://protomaps.com/). Feed URLs are defined in [`server/src/routing/import/feeds.ts`](./server/src/routing/import/feeds.ts).
+
+Code: [MIT](./LICENSE).
