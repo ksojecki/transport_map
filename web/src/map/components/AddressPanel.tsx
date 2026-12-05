@@ -33,7 +33,6 @@ export function AddressPanel({ busy, disabled, ...combobox }: AddressPanelProps)
         isLoading={busy}
         onClick={combobox.onSubmit}
         size="sm"
-        tone="primary"
       >
         {t('address.submit')}
       </Button>

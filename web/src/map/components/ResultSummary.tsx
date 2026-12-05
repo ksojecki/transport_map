@@ -247,8 +247,8 @@ export function ResultSummaryOverlay({ options, ready, benchmark }: OverlayProps
             aria-label={t(expanded ? 'overlay.collapse' : 'overlay.expand')}
             onClick={() => setExpanded((value) => !value)}
             size="sm"
+            purpose="neutral"
             square
-            tone="default"
           >
             <TbChevronDown
               aria-hidden="true"
