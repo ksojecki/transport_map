@@ -1,6 +1,6 @@
 # Basemap
 
-The map draws a self-hosted vector basemap instead of OpenStreetMap raster tiles. This page covers how the file is built, served and refreshed, and its licence. Paths are relative to `apps/transport-heat-map/` unless noted.
+The map draws a self-hosted vector basemap instead of OpenStreetMap raster tiles. This page covers how the file is built, served and refreshed, and its licence. Paths are relative to the repository root unless noted.
 
 ## Build
 

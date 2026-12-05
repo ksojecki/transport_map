@@ -1,0 +1,130 @@
+name: Release
+
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Version packages but skip push, image and GitHub release
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: write
+  packages: write
+
+env:
+  NODE_VERSION: 26
+  IMAGE: ghcr.io/ksojecki/transport_map/transport-heat-map
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release
+    env:
+      DRY_RUN: ${{ inputs.dry_run == true }}
+    steps:
+      - uses: actions/create-github-app-token@v3.3.0
+        id: app-token
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          # The app must be on the main ruleset bypass list.
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Use the app token for gh
+        run: echo "GH_TOKEN=${{ steps.app-token.outputs.token }}" >> "$GITHUB_ENV"
+
+      - name: Require a successful CI run on the head commit
+        run: |
+          sha=$(git rev-parse HEAD)
+          # Release commits skip CI; check the commit they release.
+          [[ "$(git log -1 --format=%s)" == "chore: release" ]] && sha=$(git rev-parse HEAD~1)
+          ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&status=success" --jq '.total_count')
+          if [[ "$ok" -eq 0 ]]; then
+            echo "::error::No successful CI run for $sha; refusing to release."
+            exit 1
+          fi
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Version packages
+        id: version
+        run: |
+          if [[ -z "$(find .changeset -name '*.md' ! -name README.md)" ]]; then
+            echo "No pending changesets."
+            echo "released=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          pnpm run version-packages
+          pnpm install --lockfile-only --ignore-scripts
+          echo "released=true" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r .version server/package.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        if: steps.version.outputs.released == 'true' && env.DRY_RUN != 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: steps.version.outputs.released == 'true' && env.DRY_RUN != 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Publish image
+        if: steps.version.outputs.released == 'true' && env.DRY_RUN != 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          # The agent URL is public (it is in the served HTML); without it the image has no agent tag.
+          DT_JSAGENT_URL: ${{ vars.DT_JSAGENT_URL_TRANSPORT_HEAT_MAP }}
+        run: |
+          if ! docker buildx imagetools inspect "$IMAGE-data:latest" > /dev/null 2>&1; then
+            echo "::error::No transport-heat-map-data image; run the Heat Map data workflow first."
+            exit 1
+          fi
+          docker buildx build --platform linux/amd64 --target transport-heat-map-release \
+            --build-arg HEAT_MAP_DATA_IMAGE="$IMAGE-data:latest" \
+            --build-arg VITE_DYNATRACE_JSAGENT_URL="$DT_JSAGENT_URL" \
+            --cache-from type=gha,scope=container-transport-heat-map --cache-to type=gha,scope=container-transport-heat-map,mode=max \
+            --tag "$IMAGE:$VERSION" --push .
+
+      - name: Commit, tag and push
+        if: steps.version.outputs.released == 'true'
+        env:
+          # The versioned tree was verified above; the pre-push hook would fail on the consumed changesets.
+          HUSKY: 0
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: release"
+          pnpm run release:tag
+          git log --oneline -1
+          git tag --points-at HEAD
+          if [[ "$DRY_RUN" != true ]]; then git push --atomic origin main --follow-tags; fi
+
+      - name: Create GitHub release
+        if: steps.version.outputs.released == 'true' && env.DRY_RUN != 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tag="@ksojecki/transport-heat-map-server@$VERSION"
+          notes=$(awk -v v="$VERSION" '$0 ~ "^## " v {f=1; next} /^## /{f=0} f' server/CHANGELOG.md)
+          gh release create "$tag" --title "transport-heat-map $VERSION" --notes "$notes" --verify-tag

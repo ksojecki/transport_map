@@ -1,6 +1,10 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": [".claude/skills/openspec*/**", "openspec/**"],
+  "ignorePatterns": [
+    ".claude/skills/openspec*/**",
+    ".agents/skills/openspec*/**",
+    ".devin/skills/openspec*/**"
+  ],
   "singleQuote": true,
   "tabWidth": 2,
   "useTabs": false,

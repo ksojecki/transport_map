@@ -1,6 +1,6 @@
 # Transport heat map: typed timetable store
 
-Branch: `feat/heatmap-typed-timetable-store`. App: `apps/transport-heat-map`. Paths below are relative to it unless noted.
+Branch: `feat/heatmap-typed-timetable-store`. Written in web-projects, where the app lived in `apps/transport-heat-map`; paths below are relative to that folder, now the repository root.
 
 ## Problem
 

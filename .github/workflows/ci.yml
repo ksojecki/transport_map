@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 26
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Check formatting
+        run: pnpm run format:check
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Build, test and typecheck
+        run: pnpm exec turbo run build test typecheck
+
+      - name: Require a changeset
+        if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+        run: |
+          git fetch --no-tags origin main
+          pnpm exec changeset status --since=origin/main
+
+  container-image:
+    name: Container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@${{ env.NODE_VERSION }}
+          install: false
+
+      - name: Create synthetic timetable data
+        run: node scripts/create-smoke-db.mjs data/timetable.bin
+
+      - uses: docker/setup-buildx-action@v3
+
+      # No Dynatrace build argument: the image must build and serve without one.
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          target: transport-heat-map
+          build-contexts: gtfs-data=./data
+          tags: transport-heat-map:ci
+          load: true
+          cache-from: type=gha,scope=container-transport-heat-map
+          cache-to: type=gha,scope=container-transport-heat-map,mode=max
+
+      - name: Start image and check HTTP routes
+        run: |
+          trap 'docker rm --force app-under-test >/dev/null 2>&1 || true' EXIT
+          docker run --detach --network host --name app-under-test --env PORT=3000 transport-heat-map:ci
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3000/api/health; then break; fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/api/health | jq -e '.status == "ok" and .database == "ready"'
+          curl --fail --silent "http://127.0.0.1:3000/api/availability?includeRail=false" | jq -e '.start == "2026-10-25" and .end == "2026-10-26"'
+          curl --fail --silent --dump-header /tmp/headers http://127.0.0.1:3000/ > /tmp/app-index.html
+          grep --ignore-case --quiet '<html' /tmp/app-index.html
+          if grep --ignore-case --quiet dynatrace /tmp/app-index.html /tmp/headers; then
+            echo "::error::An image built without Dynatrace settings must not reference Dynatrace."
+            exit 1
+          fi

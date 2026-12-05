@@ -1,0 +1,21 @@
+schema: spec-driven
+
+context: |
+  Transport Heat Map ("Czy mam jakiś autobus?"), public repository ksojecki/transport_map: a pnpm and
+  Turbo workspace with server (Fastify), web (React and Vite SPA) and shared (zod contracts).
+  UI comes from @ksojecki/purpose-ui (repository ksojecki/purpose-ui); a missing generic component is
+  added there first. A change that also needs code in purpose-ui or web-projects belongs in the
+  ksojecki store (ksojecki/openspec, --store ksojecki).
+  Name spec capabilities after the feature, e.g. transport-heat-map-coverage.
+  Write every artifact in English.
+
+rules:
+  proposal:
+    - State whether the change ships (a changeset with a bump) or not (pnpm changeset --empty).
+  design:
+    - Never plan modules or folders named utils, common, helpers or misc.
+    - Never put a Dynatrace environment host, ID or token in code, workflows or docs.
+  tasks:
+    - Start with a task to add the changeset.
+    - End with pnpm run format:check, pnpm run lint and pnpm exec turbo run build test typecheck.
+    - Add a screenshot task for UI changes.
