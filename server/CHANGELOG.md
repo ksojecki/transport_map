@@ -1,0 +1,136 @@
+# @ksojecki/transport-heat-map-server
+
+## 0.4.8
+
+### Patch Changes
+
+- db3773d: Update @fastify/middie to 9.4.0, which fixes a path-scoped middleware bypass, and @fastify/static to 11.0.0, which no longer serves dotfiles.
+- @ksojecki/transport-heat-map-shared@0.4.8
+
+## 0.4.7
+
+### Patch Changes
+
+- @ksojecki/transport-heat-map-shared@0.4.7
+
+## 0.4.6
+
+### Patch Changes
+
+- a55a089: Refresh the timetable data.
+- @ksojecki/transport-heat-map-shared@0.4.6
+
+## 0.4.5
+
+### Patch Changes
+
+- 911b877: Upgrade Fastify middleware and rate limiting dependencies.
+- e6c1a9d: Update the Pino OpenTelemetry log transport to v5 and align it with OpenTelemetry SDK 3.
+- @ksojecki/transport-heat-map-shared@0.4.5
+
+## 0.4.4
+
+### Patch Changes
+
+- 36c76f6: Cap the coverage queue at 4 waiting requests (503 with Retry-After beyond that) and rate-limit `/api/coverage` per client (429).
+- 26b259c: Refresh the timetable data.
+- @ksojecki/transport-heat-map-shared@0.4.4
+
+## 0.4.3
+
+### Patch Changes
+
+- 077933a: Refresh the timetable data.
+- @ksojecki/transport-heat-map-shared@0.4.3
+
+## 0.4.2
+
+### Patch Changes
+
+- @ksojecki/transport-heat-map-shared@0.4.2
+
+## 0.4.1
+
+### Patch Changes
+
+- @ksojecki/transport-heat-map-shared@0.4.1
+
+## 0.4.0
+
+### Patch Changes
+
+- @ksojecki/transport-heat-map-shared@0.4.0
+
+## 0.3.2
+
+### Patch Changes
+
+- a43ee37: Refresh the timetable data.
+- fd8255e: Build the timetable, address index and basemap in a separate data image, so releases no longer regenerate them.
+- @ksojecki/transport-heat-map-shared@0.3.2
+
+## 0.3.1
+
+### Patch Changes
+
+- 2d36c46: Send Transport Heat Map server traces to Dynatrace (OpenTelemetry now starts before the app loads, through `node --import`, in every server image) and load the Dynatrace browser agent from the shared web build for each app that sets `VITE_DYNATRACE_JSAGENT_URL`.
+- 72e86ab: Add an access metric (reachable km² and districts reached) and a generator that benchmarks every Tricity district for a workday and a Sunday. The benchmarks are regenerated with every timetable build and shipped beside the store.
+- 109adae: Add cookie consent and a privacy policy to Transport Heat Map: the Dynatrace browser agent records nothing until the visitor accepts, the choice can be changed from the footer, and the shared Content-Security-Policy now allows the agent script and beacon.
+- Updated dependencies [72e86ab]
+  - @ksojecki/transport-heat-map-shared@0.3.1
+
+## 0.3.0
+
+### Minor Changes
+
+- 02e2de5: Remove the Photon and Nominatim address fallbacks. Address search answers only from the local index and returns no results on a miss.
+- ac35546: Redesign the map screen: journey-time presets (20, 30, 60, 90 minutes; default 30), grouped controls, a legend card with licence credits, an empty state, a result summary, a phone layout with a bottom sheet, and a separate "The idea" page.
+
+### Patch Changes
+
+- 5f316f5: Fix address search for streets whose house number is missing from OpenStreetMap. A query such as "Złotowska 33, Gdańsk" now returns the street, and streets take their city from the addresses beside them instead of the nearest village node.
+- 06e4a54: Add a database-free `startServer` to the server platform (local HTTPS, graceful SIGINT/SIGTERM shutdown) and use it in the Transport Heat Map server; the heat map dev command now also starts Vite for HMR.
+- Updated dependencies [02e2de5]
+- Updated dependencies [ac35546]
+  - @ksojecki/transport-heat-map-shared@0.3.0
+
+## 0.2.0
+
+### Minor Changes
+
+- f38bb9a: Serve address autocomplete and search from a local OpenStreetMap-derived SQLite FTS5 index (`setup:address-index`), fall back to the cached Photon and Nominatim path with a warning when it has no match, and credit the ODbL address data on the Sources page.
+- 5ed8c42: Replace the OpenStreetMap raster tiles with a self-hosted Protomaps PMTiles basemap (`setup:basemap`), served with HTTP Range support and drawn by protomaps-leaflet.
+- c78a6ee: Slim the self-hosted basemap by dropping buildings, footpaths, minor locality labels, labels of places no stop serves, and landuse the map style does not paint, so clients download fewer bytes per tile. Limit panning and address search to the area between Pelplin, Lębork and Elbląg. The basemap holds data for zoom 9 to 13 only (the map overzooms to 15), drops the unpainted `pois` layer and keeps less landuse in the overview.
+- d72626a: Cut third-party address API usage: cache, coalesce and throttle Photon and Nominatim calls, send a configurable User-Agent, answer 429 when the provider limits us, widen the region to about 100 km around Gdańsk, suggest from four characters after 500 ms, and bound the map to that region.
+
+### Patch Changes
+
+- 13e3bb8: Align file layout and naming with the other apps: flatten the banned `utils` folder, rename `.test` files to `.spec`, and use the shared `projectConfig` and `test-utils` names.
+- 15a8bd7: Group the heat-map server routing code into `api/`, `coverage/` and `timetable-store/` folders and drop the unused golden snapshot tests.
+- Updated dependencies [d72626a]
+- Updated dependencies [13e3bb8]
+  - @ksojecki/transport-heat-map-shared@0.2.0
+
+## 0.1.1
+
+### Patch Changes
+
+- cd0cfa7: Send standard security headers (helmet) from the server platform and the Transport Heat Map server, and enforce a Content-Security-Policy in production.
+- 817871e: Stop excluding every `data/` folder from the container build context so `libs/ui/src/data` is available to the image build.
+- 4bd6d5c: Remove inline lint suppressions by splitting oversized modules and sequencing async work through a shared helper.
+- Updated dependencies [4bd6d5c]
+  - @ksojecki/transport-heat-map-shared@0.1.1
+
+## 0.1.0
+
+### Minor Changes
+
+- a7da8dc: Publish the first container image.
+- d587d2c: Add a typed timetable store. The container images ship only `timetable.bin`, never `gtfs.sqlite`, and cap the Node heap at 96 MB. The importer publishes `timetable.bin` next to `gtfs.sqlite`, and the server reads only that file: it no longer opens SQLite at runtime and fails at startup, with a build hint, when the store is missing or unreadable. The store (format v4) also carries calendars, coverage bounds, availability and stop order. The plugin option `databasePath` is replaced by `storePath`.
+
+### Patch Changes
+
+- a8e0edf: Compress API responses.
+- ae04dda: Cut per-request allocation in coverage: skip contour cells without a crossing and build departure lists as typed arrays, filter trips inside the store and key journey maps by stop index.
+- Updated dependencies [ae04dda]
+  - @ksojecki/transport-heat-map-shared@0.1.0

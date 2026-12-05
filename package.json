@@ -1,46 +1,37 @@
 {
-  "name": "mapa-transportu",
-  "version": "1.0.0",
+  "name": "@ksojecki/transport-map-source",
+  "version": "0.0.0",
   "private": true,
-  "type": "module",
+  "license": "MIT",
   "scripts": {
-    "prepare": "husky",
-    "setup": "tsx src/setup.ts",
-    "test": "node --import tsx --test tests/*.test.ts",
-    "build": "node ./node_modules/typescript6/bin/tsc -p tsconfig.json",
-    "typecheck": "node ./node_modules/typescript7/bin/tsc --noEmit -p tsconfig.json",
-    "lint": "oxlint src tests app.js",
-    "lint-staged": "lint-staged",
+    "build": "turbo run build",
+    "dev": "turbo run dev --filter=@ksojecki/transport-heat-map-server --filter=@ksojecki/transport-heat-map-web",
+    "start": "pnpm --filter=@ksojecki/transport-heat-map-server setup:ensure && pnpm --filter=@ksojecki/transport-heat-map-server start",
+    "setup": "pnpm --filter=@ksojecki/transport-heat-map-server setup",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "oxlint server web shared scripts --config .oxlintrc.json --deny-warnings",
+    "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
-    "format": "oxfmt .",
-    "check:changed": "node scripts/agent-checks.mjs changed",
-    "check:full": "node scripts/agent-checks.mjs full",
-    "start": "node dist/server.js"
-  },
-  "dependencies": {
-    "better-sqlite3": "12.11.1",
-    "csv-parse": "7.0.3",
-    "fastify": "5.12.7",
-    "unzipper": "0.12.5"
+    "verify": "pnpm run format:check && pnpm run lint && turbo run build test typecheck",
+    "prepare": "husky",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release:tag": "changeset tag"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "9.6.0",
-    "@types/node": "24.19.2",
-    "@types/unzipper": "0.10.11",
+    "@changesets/cli": "3.1.0",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "husky": "9.1.7",
-    "lint-staged": "16.2.4",
-    "oxfmt": "0.72.0",
-    "oxlint": "1.87.0",
-    "tsx": "4.23.15",
-    "typescript6": "npm:typescript@6.0.3",
-    "typescript7": "npm:typescript@7.0.2"
+    "lint-staged": "17.6.3",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "tslib": "2.9.1",
+    "turbo": "2.11.13",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
-  "lint-staged": {
-    "*.{js,cjs,mjs,ts,tsx}": "oxlint",
-    "*.{js,cjs,mjs,ts,tsx,json,jsonc,yml,yaml,css,html,md}": "oxfmt --check"
-  },
-  "engines": {
-    "node": ">=24"
-  },
-  "packageManager": "pnpm@10.18.3"
+  "packageManager": "pnpm@12.16.1"
 }

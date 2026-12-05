@@ -1,0 +1,4 @@
+pnpm run format:check
+pnpm run lint
+pnpm exec turbo run build test typecheck
+pnpm exec changeset status --since=origin/main

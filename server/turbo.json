@@ -1,0 +1,22 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "outputs": ["dist/**"]
+    },
+    "dev": {
+      "dependsOn": [
+        "^build",
+        "@ksojecki/transport-heat-map-web#build",
+        "@ksojecki/transport-heat-map-server#setup:ensure"
+      ],
+      "interruptible": true,
+      "passThroughEnv": ["*"]
+    },
+    "setup:ensure": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "passThroughEnv": ["TRANSPORT_HEAT_MAP_DATA_DIR"]
+    }
+  }
+}

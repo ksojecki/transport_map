@@ -1,0 +1,7 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const projectConfig = {
+  projectId: 'transport-heat-map',
+  webDirectory: resolve(dirname(fileURLToPath(import.meta.url)), '../../web/dist/client'),
+} as const;

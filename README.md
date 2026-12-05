@@ -1,36 +1,74 @@
-# Mapa transportu Trójmiasta
+# Czy mam jakiś autobus? (transport-heat-map)
 
-Lokalnie wymagany jest Node.js 24. Pierwsze uruchomienie pobiera aktualne pliki GTFS i tworzy bazę SQLite w `data/`:
+A public-transport coverage map for the Tricity (Gdańsk, Gdynia, Sopot): a Leaflet map of how far public transport takes you from an address, computed from GTFS timetables. Live at [autobusyitramwaje.sojecki.pl](https://autobusyitramwaje.sojecki.pl/).
+
+The app moved here from a private monorepo in December 2026 with its full history; the earlier prototype is tagged `prototype-final`.
+
+## Project structure
+
+- Server: [`server`](./server), Fastify application
+- Web: [`web`](./web), client-only React and Vite SPA
+- Shared contracts: [`shared`](./shared)
+- Routing feature: [`server/src/routing`](./server/src/routing) and [`web/src/map`](./web/src/map)
+- Timetable store (binary format, builder, runtime flow): [`docs/timetable-store.md`](./docs/timetable-store.md)
+- Address index (local OSM-derived search): [`docs/address-index.md`](./docs/address-index.md)
+- Basemap (self-hosted Protomaps vector tiles, PMTiles): [`docs/basemap.md`](./docs/basemap.md)
+- Observability (OpenTelemetry, Dynatrace, consent): [`docs/observability.md`](./docs/observability.md)
+- Agent instructions: [`AGENTS.md`](./AGENTS.md)
+
+## Getting started
+
+Node.js 26 and pnpm through Corepack:
 
 ```sh
 corepack enable
 pnpm install --frozen-lockfile
-pnpm run setup
-pnpm run build
-pnpm start
+pnpm run dev    # builds, imports GTFS data if missing, serves the API on :3300 and Vite HMR on http://localhost:4500
 ```
 
-Aplikacja działa pod adresem `http://localhost:3000`. Testy uruchomisz przez `pnpm test`.
+The first run downloads the public GTFS feeds, an OSM extract and a basemap, which takes a few minutes. The API serves HTTPS when `.cert/localhost-key.pem` and `.cert/localhost-cert.pem` exist (or `HTTPS_KEY_PATH` and `HTTPS_CERT_PATH` are set), and plain HTTP otherwise.
 
-## Hooki agentów i commitu
+## Data
 
-Po `pnpm install --frozen-lockfile` uruchom `pnpm run prepare`, żeby aktywować lokalny hook `pre-commit` (Husky).
+SQLite databases and downloaded feeds live in `data/`, which is git-ignored along with `*.zip` archives. Set `TRANSPORT_HEAT_MAP_DATA_DIR` to use another directory. Container images ship only the derived `timetable.bin`, `address-index.sqlite` and `basemap.pmtiles`; `gtfs.sqlite` and the raw OSM extract stay build artifacts.
 
-Konfiguracje hooków repo-local:
+## Commands
 
-- Codex: `.codex/hooks.json`
-- OpenCode: `.opencode/hook/hooks.yaml`
-- Copilot: `.github/hooks/agent-checks.json`
+```sh
+pnpm run dev
+pnpm exec turbo run typecheck build test
+pnpm run lint
+pnpm run format
+pnpm --filter=@ksojecki/transport-heat-map-server setup                 # download feeds and rebuild data/timetable.bin
+pnpm --filter=@ksojecki/transport-heat-map-server setup:address-index   # rebuild data/address-index.sqlite
+pnpm --filter=@ksojecki/transport-heat-map-server setup:basemap         # rebuild data/basemap.pmtiles (needs the pmtiles CLI)
+```
 
-Wspólny entrypoint to `scripts/agent-checks.mjs`:
+Defaults: API port `3300`, web dev port `4500`, Chrome debug port `9555`; `PORT` and `WEB_PORT` override the first two. Env files load from the repository root (`.env`, `.env.local`), then from `server/`; variables set in the shell win. See [`.env.example`](./.env.example). The server hosts `web/dist/client` as a static SPA; `TRANSPORT_HEAT_MAP_WEB_DIR` overrides its location.
 
-- tryb `changed` (zdarzenie edit): uruchamia `oxlint` + `oxfmt --check` tylko dla zmienionych plików
-- tryb `full` (zdarzenie stop): uruchamia pełne `pnpm test`, `pnpm run lint`, `pnpm run format:check`
+## Container images
 
-Commity są sprawdzane przez `lint-staged` w hooku `pre-commit`.
+The [`Dockerfile`](./Dockerfile) has two app targets:
 
-`pnpm run setup` odświeża dane, pobierając feedy Gdańska, Gdyni, SKM i POLREGIO. Nowa baza i pliki feedów zastępują poprzedni zestaw dopiero po poprawnym pobraniu i imporcie wszystkich źródeł; przy błędzie poprzednie dane pozostają dostępne. Błąd odświeżania na Render przerwie build i nie uruchomi nowej wersji. Dane aplikacji znajdują się w efemerycznym systemie plików usługi, więc odświeżenie następuje przy kolejnym buildzie; usunięcie instancji oznacza konieczność ponownego pobrania feedów.
+- `transport-heat-map` takes data from a named `gtfs-data` build context that holds `timetable.bin` and, optionally, `basemap.pmtiles` and `access-benchmarks.json`. CI builds it from synthetic data made by [`scripts/create-smoke-db.mjs`](./scripts/create-smoke-db.mjs):
 
-Źródła danych: [ZTM Gdańsk](https://ckan.multimediagdansk.pl/dataset/c24aa637-3619-4dc2-a171-a23eec8f2172/resource/30e783e4-2bec-4a7d-bb22-ee3e3b26ca96/download/gtfsgoogle.zip), [ZKM Gdynia](http://api.zdiz.gdynia.pl/pt/gtfs.zip), [SKM](https://www.skm.pkp.pl/gtfs-mi-kpd.zip), [POLREGIO](https://transfer.polregio.pl/public/file/2xpjhbomseoindotgttcsg/GTFS.zip). Wyszukiwanie adresów korzysta z [Photon](https://photon.komoot.io/) i [Nominatim](https://nominatim.openstreetmap.org/); mapa używa kafelków [OpenStreetMap](https://www.openstreetmap.org/copyright). Szczegółowe adresy feedów GTFS są zdefiniowane w `src/setup.ts`.
+  ```sh
+  node scripts/create-smoke-db.mjs data/timetable.bin
+  docker build --target transport-heat-map --build-context gtfs-data=./data --tag transport-heat-map:local .
+  ```
 
-Blueprint Render używa płatnego planu `1c-2g` (1 CPU, 2 GB RAM) w regionie Frankfurt. Lokalny proces zapytania o zasięg zużył 529 MB RSS; nie był to pomiar importu. Usługa nie ma trwałego dysku, a wdrożenia są ręczne.
+- `transport-heat-map-release` copies the derived files from the data image `ghcr.io/ksojecki/transport_map/transport-heat-map-data`, which the [Heat Map data](./.github/workflows/heat-map-data.yml) workflow builds (target `transport-heat-map-data`) weekly and only when a feed or the importer changes.
+
+Both set `NODE_OPTIONS=--max-old-space-size=96` for a 256 MB container limit.
+
+## Releases and deployment
+
+Changesets version the three packages together. The [Release](./.github/workflows/release.yml) workflow runs daily: when changesets are pending and CI passed on `main`, it bumps the version, publishes `ghcr.io/ksojecki/transport_map/transport-heat-map:<version>`, tags `@ksojecki/transport-heat-map-server@<version>` and creates a GitHub release. [Deploy to Cloud Run](./.github/workflows/deploy-cloud-run.yml) then copies the image to Artifact Registry and deploys it to the `transport-heat-map` Cloud Run service. Dispatch it with an older version to roll back.
+
+CI runs on GitHub-hosted runners only. Workflows from first-time contributors wait for approval.
+
+## Data sources and licences
+
+Timetables: [ZTM Gdańsk](https://ckan.multimediagdansk.pl/), [ZKM Gdynia](https://www.zkmgdynia.pl/), [SKM](https://www.skm.pkp.pl/), [POLREGIO](https://polregio.pl/). Addresses and basemap: [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL) through [Geofabrik](https://download.geofabrik.de/) and [Protomaps](https://protomaps.com/). Feed URLs are defined in [`server/src/routing/import/feeds.ts`](./server/src/routing/import/feeds.ts).
+
+Code: [MIT](./LICENSE).

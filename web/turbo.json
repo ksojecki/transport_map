@@ -1,0 +1,16 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.env",
+        "$TURBO_ROOT$/.env.local",
+        ".env",
+        ".env.*"
+      ],
+      "env": ["NODE_ENV", "VITE_*"],
+      "outputs": ["dist/client/**"]
+    }
+  }
+}

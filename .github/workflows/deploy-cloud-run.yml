@@ -1,0 +1,122 @@
+name: Deploy to Cloud Run
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Image version to deploy (default is the version on main); use an older one to roll back
+        type: string
+        required: false
+
+concurrency:
+  group: deploy-cloud-run
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+  packages: read
+
+env:
+  APP: transport-heat-map
+  GHCR_IMAGE: ghcr.io/ksojecki/transport_map/transport-heat-map
+  REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev
+  # The Artifact Registry repository keeps its web-projects name; renaming it would need new IAM bindings.
+  AR_IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/web-projects/transport-heat-map
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="${INPUT_VERSION:-$(jq -r .version server/package.json)}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: google-github-actions/auth@v3
+        id: auth
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Log in to Artifact Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+
+      # Registry-to-registry copy: the image is built once, by the Release workflow.
+      - name: Copy image to Artifact Registry
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if ! docker buildx imagetools inspect "$GHCR_IMAGE:$VERSION" > /dev/null; then
+            echo "::error::$GHCR_IMAGE:$VERSION does not exist; the Release workflow has not published it."
+            exit 1
+          fi
+          docker buildx imagetools create --tag "$AR_IMAGE:$VERSION" "$GHCR_IMAGE:$VERSION"
+
+      # Dynatrace values live in repository variables, never in this file. Telemetry is on in production,
+      # so a missing endpoint fails the deploy instead of silently turning monitoring off.
+      - name: Deploy
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DT_OTLP_ENDPOINT: ${{ vars.DT_OTLP_ENDPOINT }}
+          DT_JSAGENT_URL: ${{ vars.DT_JSAGENT_URL_TRANSPORT_HEAT_MAP }}
+          DT_RUM_SCRIPT_ORIGIN: ${{ vars.DT_RUM_SCRIPT_ORIGIN }}
+          DT_RUM_BEACON_ORIGIN: ${{ vars.DT_RUM_BEACON_ORIGIN }}
+        run: |
+          if [[ -z "$DT_OTLP_ENDPOINT" ]]; then
+            echo "::error::Set the DT_OTLP_ENDPOINT repository variable."
+            exit 1
+          fi
+          if [[ -n "$DT_JSAGENT_URL" && ( -z "$DT_RUM_SCRIPT_ORIGIN" || -z "$DT_RUM_BEACON_ORIGIN" ) ]]; then
+            echo "::error::The browser agent is configured; set DT_RUM_SCRIPT_ORIGIN and DT_RUM_BEACON_ORIGIN too."
+            exit 1
+          fi
+          gcloud run deploy "$APP" \
+            --project "${{ vars.GCP_PROJECT_ID }}" \
+            --region "${{ vars.GCP_REGION }}" \
+            --image "$AR_IMAGE:$VERSION" \
+            --service-account "heat-map-runtime@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com" \
+            --allow-unauthenticated \
+            --port 3000 \
+            --memory 512Mi \
+            --cpu 1 \
+            --min-instances 0 \
+            --max-instances 2 \
+            --update-env-vars "^@^NODE_ENV=production@OTEL_ENABLED=true@DT_OTLP_ENDPOINT=$DT_OTLP_ENDPOINT@DT_RUM_SCRIPT_ORIGIN=$DT_RUM_SCRIPT_ORIGIN@DT_RUM_BEACON_ORIGIN=$DT_RUM_BEACON_ORIGIN" \
+            --update-secrets DT_PLATFORM_TOKEN=dt-platform-token:latest
+
+      - name: Smoke check
+        run: |
+          url=$(gcloud run services describe "$APP" --project "${{ vars.GCP_PROJECT_ID }}" --region "${{ vars.GCP_REGION }}" --format='value(status.url)')
+          echo "Deployed to $url"
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$url/api/health"
