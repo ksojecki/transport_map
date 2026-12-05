@@ -1,5 +1,12 @@
 # @ksojecki/transport-heat-map-server
 
+## 0.4.8
+
+### Patch Changes
+
+- db3773d: Update @fastify/middie to 9.4.0, which fixes a path-scoped middleware bypass, and @fastify/static to 11.0.0, which no longer serves dotfiles.
+- @ksojecki/transport-heat-map-shared@0.4.8
+
 ## 0.4.7
 
 ### Patch Changes

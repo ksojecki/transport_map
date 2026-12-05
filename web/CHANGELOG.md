@@ -1,5 +1,23 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.4.8
+
+### Patch Changes
+
+- cd04da2: Replace the deprecated `NewButton`, `EditButton` and `DeleteButton` with `IconButton` purposes, and swap `tone` and `variant` on buttons, links and alerts for `purpose` and `emphasis`. Outline buttons, ghost buttons that are not dismissals and the secondary recipe link keep `tone` and `variant` until purpose-ui has a replacement.
+- aeb6181: Usability and accessibility fixes: restore a keyboard focus ring on the Leaflet map, keep error and warning toasts visible until dismissed, give keyboard users a path to truncated values, and apply the signed-in user's preferred language in recepturomat and rod-manager.
+- 9717ebf: Use `@ksojecki/purpose-ui` 0.4.0. The public shell (navbar and footer) now comes from purpose-ui, and file pickers use its drop-zone `FileInput`.
+- 28a999b: <!-- written by pnpm ui:use -->
+
+  Use `@ksojecki/purpose-ui` 0.13.0. The default style changes: Inter, hairline borders and larger corners. Inline alerts are soft by default, and the skip link focuses `<main>` instead of following the fragment. Budget's logo wordmark uses `--font-sans`, since `--font-karla` is gone.
+
+- ec3d4c2: <!-- written by pnpm ui:use -->
+
+  Use `@ksojecki/purpose-ui` 0.6.0.
+
+- 8bd1f4d: Build with Vite 8.4. The SSR build now waits for the client build in the same package, because Vite 8.4 refuses to run two builds of one project at once.
+- @ksojecki/transport-heat-map-shared@0.4.8
+
 ## 0.4.7
 
 ### Patch Changes
