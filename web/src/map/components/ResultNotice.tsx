@@ -16,7 +16,7 @@ export function ResultNotice({ coverage }: { coverage: CoverageState }) {
   }
 
   return (
-    <Alert purpose={status === 'outside_coverage' ? 'warning' : 'info'} variant="soft">
+    <Alert purpose={status === 'outside_coverage' ? 'warning' : 'info'}>
       {t(`results.status.${status}`)}
     </Alert>
   );

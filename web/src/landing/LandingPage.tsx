@@ -124,13 +124,7 @@ function Hero() {
           {t('lead')}
         </p>
         <div className="max-lg:order-5">
-          <Link
-            asButton
-            className="max-lg:w-full"
-            size="lg"
-            to={projectConfig.routes.map}
-            tone="primary"
-          >
+          <Link asButton className="max-lg:w-full" size="lg" to={projectConfig.routes.map}>
             {t('cta')}
             <TbArrowRight aria-hidden />
           </Link>
@@ -195,7 +189,7 @@ function ClosingBand() {
         dark={landingMapDark}
         light={landingMap}
       />
-      <Link asButton size="lg" to={projectConfig.routes.map} tone="primary">
+      <Link asButton size="lg" to={projectConfig.routes.map}>
         {t('mapCta')}
         <TbArrowRight aria-hidden />
       </Link>
@@ -282,7 +276,7 @@ export function LandingPage() {
           </Paragraph>
           <Paragraph className="max-w-prose text-lg">{t('sponsorText')}</Paragraph>
           <div>
-            <Link asButton rel="noreferrer" target="_blank" to={SUPPI_URL} tone="primary">
+            <Link asButton rel="noreferrer" target="_blank" to={SUPPI_URL}>
               {t('sponsorCta')}
             </Link>
           </div>
