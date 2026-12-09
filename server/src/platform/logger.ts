@@ -88,17 +88,26 @@ export function createRootLogger(projectId: string = SERVICE_NAME): pino.Logger 
   const level = resolveLoggerLevel();
   const redact = { paths: loggerRedactPaths };
   const mixin = loggerMixin;
+  // Query strings carry address searches; log the path only.
+  const serializers = {
+    req: (request: { method: string; url: string; host?: string; ip?: string }) => ({
+      method: request.method,
+      url: request.url.split('?')[0],
+      host: request.host,
+      remoteAddress: request.ip,
+    }),
+  };
 
   try {
     const targets = resolveLoggerTransportTargets(process.env, projectId);
     if (targets.length === 0) {
-      return pino.pino({ level, redact, mixin });
+      return pino.pino({ level, redact, mixin, serializers });
     }
     const transport = pino.transport({ targets });
-    return pino.pino({ level, redact, mixin }, transport);
+    return pino.pino({ level, redact, mixin, serializers }, transport);
   } catch {
     // Fall back to a plain pino instance if transport construction fails.
-    return pino.pino({ level, redact, mixin });
+    return pino.pino({ level, redact, mixin, serializers });
   }
 }
 
