@@ -1,0 +1,153 @@
+/* roadsign palette: light plus roadsign-dark, which follows the OS when no data-theme is set. */
+
+@plugin "daisyui/theme" {
+  name: 'roadsign';
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-primary: #0055a4;
+  --color-primary-content: #ffffff;
+  --color-secondary: #1a1d21;
+  --color-secondary-content: #ffffff;
+  --color-accent: #ffd500;
+  --color-accent-content: #111418;
+  --color-neutral: #1a1d21;
+  --color-neutral-content: #ffffff;
+  --color-info: #0a6cc4;
+  --color-info-content: #ffffff;
+  --color-success: #00803c;
+  --color-success-content: #ffffff;
+  --color-warning: #f28c00;
+  --color-warning-content: #111418;
+  --color-error: #d5001c;
+  --color-error-content: #ffffff;
+  --color-base-100: #ffffff;
+  --color-base-200: #f1f3f6;
+  --color-base-300: #d3d9e1;
+  --color-base-content: #111418;
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+
+  --paper-dark: #e4e6ea;
+  --paper-border: #c2c8d0;
+  --ink-muted: #5b6470;
+  --navbar-bg: #0055a4;
+  --navbar-content: #ffffff;
+  --control-border: #848c96;
+  --soft-ink-share: 45%;
+  --paper-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 2px 8px -2px rgb(15 23 42 / 0.08);
+  --elevation-1: 0 1px 2px rgb(15 23 42 / 0.06);
+  --elevation-2: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 12px -2px rgb(15 23 42 / 0.1);
+  --elevation-3: 0 4px 8px -2px rgb(15 23 42 / 0.08), 0 16px 32px -8px rgb(15 23 42 / 0.18);
+  --surface-highlight: transparent;
+
+  /* derived:start (scripts/palette-tokens.mts) */
+  --color-primary-ink: #0055a4;
+  --color-secondary-ink: #1a1d21;
+  --color-accent-ink: #836c00;
+  --color-neutral-ink: #1a1d21;
+  --color-info-ink: #0067bf;
+  --color-success-ink: #007838;
+  --color-warning-ink: #a25c00;
+  --color-error-ink: #d0001b;
+  --chart-1: #0067c5;
+  --chart-1-content: #fafcff;
+  --chart-2: #ad9000;
+  --chart-2-content: #19160b;
+  --chart-3: #c63f81;
+  --chart-3-content: #fffafc;
+  --chart-4: #00614f;
+  --chart-4-content: #f5fefb;
+  --chart-5: #c28dff;
+  --chart-5-content: #18141d;
+  --chart-6: #a34000;
+  --chart-6-content: #fffbf9;
+  --role-soft-share: 16%;
+  --highlight-share: 28%;
+  /* derived:end */
+}
+
+@plugin "daisyui/theme" {
+  name: 'roadsign-dark';
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+
+  --color-primary: #5aa6f0;
+  --color-primary-content: #04162b;
+  --color-secondary: #e8eaed;
+  --color-secondary-content: #111418;
+  --color-accent: #ffdd2e;
+  --color-accent-content: #111418;
+  --color-neutral: #c3cad4;
+  --color-neutral-content: #0f1216;
+  --color-info: #62b4ff;
+  --color-info-content: #05192e;
+  --color-success: #35c070;
+  --color-success-content: #04170c;
+  --color-warning: #ffa21f;
+  --color-warning-content: #221300;
+  --color-error: #ff5b52;
+  --color-error-content: #2c0805;
+  --color-base-100: #161b22;
+  --color-base-200: #0e1218;
+  --color-base-300: #27303b;
+  --color-base-content: #e9ecf0;
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+
+  --paper-dark: #353b44;
+  --paper-border: #3d444e;
+  --ink-muted: #9aa3ae;
+  --navbar-bg: #07213f;
+  --navbar-content: #e6e8eb;
+  --control-border: #676f79;
+  --soft-ink-share: 100%;
+  --paper-shadow: 0 1px 2px rgb(0 0 0 / 0.24), 0 2px 8px -2px rgb(0 0 0 / 0.3);
+  --elevation-1: 0 1px 2px rgb(0 0 0 / 0.24);
+  --elevation-2: 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 12px -2px rgb(0 0 0 / 0.32);
+  --elevation-3: 0 4px 8px -2px rgb(0 0 0 / 0.3), 0 16px 32px -8px rgb(0 0 0 / 0.5);
+  --surface-highlight: transparent;
+  /* Read by `--overlay-backdrop` in theme.css. */
+  --overlay-scrim: rgb(0 0 0 / 0.5);
+
+  /* derived:start (scripts/palette-tokens.mts) */
+  --color-primary-ink: #5aa6f0;
+  --color-secondary-ink: #e8eaed;
+  --color-accent-ink: #ffdd2e;
+  --color-neutral-ink: #c3cad4;
+  --color-info-ink: #62b4ff;
+  --color-success-ink: #35c070;
+  --color-warning-ink: #ffa21f;
+  --color-error-ink: #ff6a5f;
+  --chart-1: #4faaff;
+  --chart-1-content: #0f171f;
+  --chart-2: #957f00;
+  --chart-2-content: #19160b;
+  --chart-3: #ff99c5;
+  --chart-3-content: #1d1217;
+  --chart-4: #00ab8b;
+  --chart-4-content: #0c1915;
+  --chart-5: #8854c9;
+  --chart-5-content: #fcfbff;
+  --chart-6: #ff996a;
+  --chart-6-content: #1e130e;
+  --role-soft-share: 22%;
+  --highlight-share: 34%;
+  /* derived:end */
+}
