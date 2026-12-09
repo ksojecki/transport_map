@@ -62,7 +62,7 @@ export function AppLayout() {
             storageKey={projectConfig.themeStorageKey}
             title={t('theme.title')}
           />
-          <Button onClick={() => setSettingsOpen(true)} size="sm" tone="ghost">
+          <Button onClick={() => setSettingsOpen(true)} purpose="dismiss" size="sm">
             {tPrivacy('footerSettings')}
           </Button>
         </NavMenuItem>
