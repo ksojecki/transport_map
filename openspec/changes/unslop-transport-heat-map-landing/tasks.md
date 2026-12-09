@@ -22,13 +22,13 @@
 
 ## 3. Example card
 
-- [ ] 3.1 Change `ExampleCard.tsx` to `Card as="article"`; remove `shadow-md` and the `border-l-4` callout (line 49)
+- [ ] 3.1 Change `ExampleCard.tsx` to `Card as="article"`; remove `shadow-md` (line 44, on the badge) and the `border-t-4` accent (line 49)
 - [ ] 3.2 Set the example heading weight to 500 (line 50)
 
 ## 4. Style cleanup
 
 - [ ] 4.1 Set heading weights to 400 or 500 (`LandingPage.tsx` lines 33 and 104)
-- [ ] 4.2 Remove `shadow-lg` (lines 102 and 144) and `border-t-4` (line 166)
+- [ ] 4.2 Remove `shadow-lg` (`LandingPage.tsx` lines 102 and 144) and the `border-l-4` callout (line 168)
 - [ ] 4.3 Replace `border-[6px]` (line 31), `w-2.5` (line 120) and `top-[58%]` (line 153) with values on the 4px grid
 - [ ] 4.4 Verify no uppercase tracked label remains in the landing components
 
