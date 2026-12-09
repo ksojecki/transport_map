@@ -5,7 +5,7 @@ The landing page is a React component tree in `web/src/landing`. Its copy lives 
 - `font-black` and `font-extrabold` on headings (`LandingPage.tsx` lines 33 and 104, `ExampleCard.tsx` line 50).
 - A decorative gradient bar (`LandingPage.tsx` line 259) and a pulsing `animate-ping` element (line 153).
 - Glow-style shadows (`shadow-lg` at lines 102 and 144, `shadow-md` at `ExampleCard.tsx` line 44).
-- Thick callouts (`border-l-4` and `border-t-4`, `LandingPage.tsx` line 166, `ExampleCard.tsx` line 49).
+- Thick callouts (`border-l-4` at `LandingPage.tsx` line 168, `border-t-4` at `ExampleCard.tsx` line 49).
 - Boxed audience items (`LandingPage.tsx` lines 234-240).
 - Off-grid values: `border-[6px]` (line 31), `w-2.5` (line 120), `top-[58%]` (line 153).
 - Hand-written hero (lines 96-158), example box, and data credits (lines 62-92) where purpose-ui has components.
