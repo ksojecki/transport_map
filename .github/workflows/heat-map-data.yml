@@ -32,6 +32,7 @@ jobs:
   data:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    environment: release
     steps:
       - uses: actions/create-github-app-token@v3.4.0
         id: app-token
