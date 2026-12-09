@@ -23,8 +23,7 @@ export const pagesResources = {
       goodAlt:
         'The 60-minute reach from Klonowa 4 spreads across Gdańsk, which gives a wide reach.',
       weakTitle: 'Nothing runs here: Myśliborska 4C, Gdańsk',
-      weakText:
-        'Within 60 minutes you reach only 8.5 km² and 2 of 59 districts, 83% less area than the average address.',
+      weakText: 'Within 60 minutes you reach only 8.5 km² and 2 of 59 districts.',
       weakAlt: 'You have to either walk much further or get in a car to get anywhere',
       readingTitle: 'How to read the map',
       readingText:
@@ -86,8 +85,7 @@ export const pagesResources = {
       goodAlt:
         'Zasięg 60 minut z ulicy Klonowej 4 rozciąga się na całe miasto, co daje spory zasięg.',
       weakTitle: 'Myśliborska 4C, Gdańsk',
-      weakText:
-        'W 60 minut dotrzesz tylko na 8,5 km² i do 2 z 59 dzielnic, czyli o 83% mniejszy obszar niż ze średniego adresu.',
+      weakText: 'W 60 minut dotrzesz tylko na 8,5 km² i do 2 z 59 dzielnic.',
       weakAlt: 'Musisz albo dłużej iść pieszo albo wsiąść w samochód, aby gdziekolwiek dojechać',
       readingTitle: 'Jak czytać mapę',
       readingText:

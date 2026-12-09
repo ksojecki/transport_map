@@ -5,7 +5,7 @@
 - [x] 0.1 Add the changeset for `@ksojecki/transport-heat-map-web` with a patch bump (`pnpm changeset`) and keep it with the change. Done as `.changeset/unslop-landing-page.md`, patch for the server, web and shared packages
 - [x] 0.2 Verify that the purpose-ui 0.21.0 components this change uses (`Hero`, `Card`, `DescriptionList`, `Legend`) exist in `node_modules/@ksojecki/purpose-ui` before using them; stop and report if one is missing. Checked: `Hero` and `Card` in `dist/layout`, `DescriptionList` and `Legend` in `dist/data`
 - [x] 0.3 Resolve the two open questions in `proposal.md` (the "103% more area" claim and the "Hi, I am Kamil." section) and record the decision here
-  - (a) The "103% more area" claim has no source in the repository. Removed from the English and Polish `goodText`, with no test or translation references to update. The sibling "83% less area" claim in `weakText` has the same missing source and is kept as-is; it needs a decision of its own.
+  - (a) The "103% more area" claim has no source in the repository. Removed from the English and Polish `goodText`, with no test or translation references to update. The sibling "83% less area" claim in `weakText` has the same missing source. The user then decided to remove it too: removed from the English and Polish `weakText`, with no test or translation references to update.
   - (b) The "Hi, I am Kamil." section is kept and reworded without the greeting: English "This project is by Kamil. To learn more about him, click here.", Polish "Projekt jest autorstwa Kamila. Jeśli chcesz dowiedzieć się o nim więcej, kliknij tutaj." No new facts about the person are added.
 
 ## 1. Copy
