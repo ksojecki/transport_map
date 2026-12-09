@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Card } from '@ksojecki/purpose-ui/layout';
 import { TbCheck, TbX } from '@ksojecki/purpose-ui/icons';
 import { Heading, Paragraph } from '@ksojecki/purpose-ui/typography';
 import goodExampleMapDark from '../assets/landing-example-good-dark.webp';
@@ -10,12 +11,10 @@ import { ThemedImage } from './ThemedImage';
 const EXAMPLE_TONES = {
   good: {
     badge: 'bg-success text-success-content',
-    border: 'border-success',
     Icon: TbCheck,
   },
   weak: {
     badge: 'bg-error text-error-content',
-    border: 'border-error',
     Icon: TbX,
   },
 };
@@ -30,7 +29,7 @@ export function ExampleCard({ name }: { name: 'good' | 'weak' }) {
   const tone = EXAMPLE_TONES[name];
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-box border border-base-300 bg-base-100">
+    <Card as="article" className="overflow-hidden p-0">
       <figure className="relative m-0">
         <ThemedImage
           alt={t(`${name}Alt`)}
@@ -41,17 +40,17 @@ export function ExampleCard({ name }: { name: 'good' | 'weak' }) {
         />
         <span
           aria-hidden
-          className={`absolute top-3 left-3 grid size-11 place-items-center rounded-full shadow-md ${tone.badge}`}
+          className={`absolute top-3 left-3 grid size-11 place-items-center rounded-full ${tone.badge}`}
         >
           <tone.Icon aria-hidden className="size-6" />
         </span>
       </figure>
-      <div className={`flex flex-col gap-2 border-t-4 p-5 ${tone.border}`}>
-        <Heading className="text-xl font-extrabold" level={3}>
+      <div className="flex flex-col gap-2 p-5">
+        <Heading className="text-xl font-medium" level={3}>
           {t(`${name}Title`)}
         </Heading>
         <Paragraph tone="muted">{t(`${name}Text`)}</Paragraph>
       </div>
-    </article>
+    </Card>
   );
 }
