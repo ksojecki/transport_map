@@ -1,4 +1,4 @@
 ---
 ---
 
-Rebuild the data image when the address index refresh is requested, even if the image for the key already exists.
+Rebuild the data image when the address index refresh is requested, and queue the release for a data image whose earlier changeset push failed.
