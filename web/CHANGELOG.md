@@ -1,5 +1,20 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.5.0
+
+### Minor Changes
+
+- 24f047c: First release built and deployed from ksojecki/transport_map. Moves to 0.5.0 so the version is above the last web-projects release (0.4.9) and the Cloud Run revision is distinct.
+
+### Patch Changes
+
+- 8461156: Build, release and deploy from ksojecki/transport_map instead of the web-projects monorepo. The server reports `service.version` to Dynatrace and takes the browser agent origins for its Content Security Policy from `DT_RUM_SCRIPT_ORIGIN` and `DT_RUM_BEACON_ORIGIN`. The settings menu uses `ColorSchemeOptions` and `LanguageSwitcher` from `@ksojecki/purpose-ui` 0.17.0.
+- 7f0509c: Use @ksojecki/purpose-ui 0.21.0 actions (`purpose` instead of `tone` and `triggerTone`).
+- Updated dependencies [24f047c]
+- Updated dependencies [8461156]
+- Updated dependencies [7f0509c]
+  - @ksojecki/transport-heat-map-shared@0.5.0
+
 ## 0.4.8
 
 ### Patch Changes
