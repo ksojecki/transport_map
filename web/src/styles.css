@@ -5,7 +5,7 @@
 }
 
 @import '@ksojecki/purpose-ui/theme.css';
-@import '@ksojecki/purpose-ui/themes/roadsign.css';
+@import './roadsign-theme.css';
 
 @source '../node_modules/@ksojecki/purpose-ui/dist';
 
