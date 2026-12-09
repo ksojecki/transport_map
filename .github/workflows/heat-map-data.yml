@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: main
-          # Full history tells whether a release for this data key was already queued.
+          # Full history tells whether a release for the current data image was already queued.
           fetch-depth: 0
           # The app must be on the main ruleset bypass list; its pushes also start CI, which the Release gate needs.
           token: ${{ steps.app-token.outputs.token }}
@@ -57,7 +57,6 @@ jobs:
         id: key
         run: |
           feeds=$(pnpm exec node --experimental-strip-types server/src/routing/import/feeds-fingerprint.ts)
-          code=$(git rev-parse HEAD:server/src/routing HEAD:server/src/basemap HEAD:Dockerfile)
           echo "key=$(sha256sum <<< "$feeds $code" | cut -c1-32)" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v4
@@ -77,8 +76,8 @@ jobs:
             || ! docker buildx imagetools inspect "$IMAGE:$KEY" > /dev/null 2>&1; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             echo "queue=true" >> "$GITHUB_OUTPUT"
-          elif [[ -z "$(git log -1 --format=%H -- ".changeset/heat-map-data-$KEY.md")" ]]; then
-            # An earlier run pushed the image but failed to queue its release.
+          elif [[ -z "$(git log -1 --format=%H --fixed-strings --grep="Data image: $(docker buildx imagetools inspect "$IMAGE:$KEY" --format '{{.Manifest.Digest}}')")" ]]; then
+            # An earlier run pushed this image but failed to queue its release.
             echo "Data image $KEY exists but its release was never queued."
             echo "build=false" >> "$GITHUB_OUTPUT"
             echo "queue=true" >> "$GITHUB_OUTPUT"
@@ -112,7 +111,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .changeset
-          git commit -m "chore: queue heat-map data release"
+          digest=$(docker buildx imagetools inspect "$IMAGE:$KEY" --format '{{.Manifest.Digest}}')
+          git commit -m "chore: queue heat-map data release" -m "Data image: $digest"
           # main may have moved during the build.
           for attempt in 1 2 3; do
             git pull --rebase origin main && git push origin main && exit 0
