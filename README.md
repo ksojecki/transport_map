@@ -2,8 +2,6 @@
 
 A public-transport coverage map for the Tricity (Gdańsk, Gdynia, Sopot): a Leaflet map of how far public transport takes you from an address, computed from GTFS timetables. Live at [autobusyitramwaje.sojecki.pl](https://autobusyitramwaje.sojecki.pl/).
 
-The app moved here from a private monorepo in December 2026 with its full history; the earlier prototype is tagged `prototype-final`.
-
 ## Project structure
 
 - Server: [`server`](./server), Fastify application
