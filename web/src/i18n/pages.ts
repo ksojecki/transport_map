@@ -1,9 +1,9 @@
 export const pagesResources = {
   en: {
     landing: {
-      title: 'Czy mam jakiś autobus?',
+      title: 'Do I have any bus?',
       region: 'Tricity',
-      lead: 'Enter an address and see where you can get by public transport within 30 minutes. Do not become a slave to your car. It covers the Tricity and its surroundings only.',
+      lead: 'Enter an address and see where you can get by public transport within 30 minutes. It covers the Tricity and its surroundings only.',
       cta: 'Check an address',
       imageAlt: 'Map of Tricity showing how far you can travel by public transport',
       whyTitle: 'Where this map comes from',
@@ -13,14 +13,13 @@ export const pagesResources = {
       ],
       audienceTitle: 'Who it is for',
       audience: [
-        'People looking for a new flat.',
-        'People interested in giving up the car for public transport.',
-        'Officials planning public transport in the city.',
+        'People looking for a new flat',
+        'People interested in giving up the car for public transport',
+        'Officials planning public transport in the city',
       ],
       examplesTitle: 'Compare addresses',
       goodTitle: 'Not bad: Klonowa 4, Gdańsk',
-      goodText:
-        'Within 60 minutes you reach 104.4 km² and 26 of 59 districts, 103% more area than the average address.',
+      goodText: 'Within 60 minutes you reach 104.4 km² and 26 of 59 districts.',
       goodAlt:
         'The 60-minute reach from Klonowa 4 spreads across Gdańsk, which gives a wide reach.',
       weakTitle: 'Nothing runs here: Myśliborska 4C, Gdańsk',
@@ -30,6 +29,10 @@ export const pagesResources = {
       readingTitle: 'How to read the map',
       readingText:
         'The coloured area is your reach. The colour shows how long the trip takes: green means a short ride, yellow and red a longer one. Lines show the routes of the vehicles that take you there.',
+      legendLabel: 'Travel time',
+      legendShort: 'Short',
+      legendMedium: 'Longer',
+      legendLong: 'Longest',
       limitsTitle: 'Simplifications',
       dataTitle: 'Data',
       limits: [
@@ -50,7 +53,7 @@ export const pagesResources = {
       basemapBefore: ' vector tiles served from this site, derived from data © ',
       mapCta: 'Open the map',
       authorTitle: 'About the author',
-      aboutBefore: 'Hi, I am Kamil. If you want to learn more about me, click ',
+      aboutBefore: 'This project is by Kamil. To learn more about him, click ',
       aboutLink: 'here',
       aboutAfter: '.',
       sponsorText:
@@ -63,7 +66,7 @@ export const pagesResources = {
     landing: {
       title: 'Czy mam jakiś autobus?',
       region: 'Trójmiasto',
-      lead: 'Wpisz adres i zobacz dokąd dojedziesz komunikacją miejską w ciągu 30 minut. Nie pozwól, abyś był niewolnikiem samochodu. Działa tylko w Trójmieście i okolicach.',
+      lead: 'Wpisz adres i zobacz dokąd dojedziesz komunikacją miejską w ciągu 30 minut. Działa tylko w Trójmieście i okolicach.',
       cta: 'Sprawdź adres',
       imageAlt: 'Mapa Trójmiasta pokazująca, jak daleko dojedziesz komunikacją publiczną',
       whyTitle: 'Skąd ta mapa',
@@ -73,14 +76,13 @@ export const pagesResources = {
       ],
       audienceTitle: 'Dla kogo',
       audience: [
-        'Poszukujący nowego mieszkania.',
-        'Zainteresowani porzuceniem samochodu na rzecz komunikacji publicznej.',
-        'Urzędnicy, którzy planują transport publiczny w mieście.',
+        'Poszukujący nowego mieszkania',
+        'Zainteresowani porzuceniem samochodu na rzecz komunikacji publicznej',
+        'Urzędnicy, którzy planują transport publiczny w mieście',
       ],
       examplesTitle: 'Porównaj adresy',
       goodTitle: 'Klonowa 4, Gdańsk',
-      goodText:
-        'W 60 minut dotrzesz na 104,4 km² i do 26 z 59 dzielnic, czyli o 103% większy obszar niż ze średniego adresu.',
+      goodText: 'W 60 minut dotrzesz na 104,4 km² i do 26 z 59 dzielnic.',
       goodAlt:
         'Zasięg 60 minut z ulicy Klonowej 4 rozciąga się na całe miasto, co daje spory zasięg.',
       weakTitle: 'Myśliborska 4C, Gdańsk',
@@ -90,6 +92,10 @@ export const pagesResources = {
       readingTitle: 'Jak czytać mapę',
       readingText:
         'Kolorowy obszar to twój zasięg. Kolor mówi, ile trwa podróż: zielony oznacza krótką jazdę, żółty i czerwony coraz dłuższą. Linie pokazują trasy pojazdów, którymi tam dojedziesz.',
+      legendLabel: 'Czas podróży',
+      legendShort: 'Krótki',
+      legendMedium: 'Dłuższy',
+      legendLong: 'Najdłuższy',
       limitsTitle: 'Uproszczenia',
       dataTitle: 'Dane',
       limits: [
@@ -110,7 +116,8 @@ export const pagesResources = {
       basemapBefore: ' kafelki wektorowe serwowane z tej strony, powstałe z danych © ',
       mapCta: 'Otwórz mapę',
       authorTitle: 'O autorze',
-      aboutBefore: 'Cześć, mam na imię Kamil. Jeśli chcesz dowiedzieć się o mnie więcej, kliknij ',
+      aboutBefore:
+        'Projekt jest autorstwa Kamila. Jeśli chcesz dowiedzieć się o nim więcej, kliknij ',
       aboutLink: 'tutaj',
       aboutAfter: '.',
       sponsorText:
