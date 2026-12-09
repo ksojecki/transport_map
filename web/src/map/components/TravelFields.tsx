@@ -16,7 +16,6 @@ function HelpButton({ text }: { text: string }) {
       triggerLabel={t('travel.help')}
       triggerSize="xs"
       triggerSquare
-      triggerTone="default"
     >
       {text}
     </Dropdown>

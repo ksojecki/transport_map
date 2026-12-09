@@ -298,8 +298,8 @@ importers:
   web:
     dependencies:
       '@ksojecki/purpose-ui':
-        specifier: 0.17.0
-        version: 0.17.0(daisyui@5.8.3)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 0.21.0
+        version: 0.21.0(daisyui@5.8.3)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@ksojecki/transport-heat-map-shared':
         specifier: workspace:*
         version: link:../shared
@@ -530,8 +530,8 @@ packages:
   '@js-sdsl/ordered-map@4.4.2':
     resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
 
-  '@ksojecki/purpose-ui@0.17.0':
-    resolution: {integrity: sha512-fbB8uEdC68YYQJwg408vhBdZih5oSdUuS8cGiCIB3hkuNwXtxsGB3WingT0gtFWAFNsBxTTwVztc5/ErKWZt9w==}
+  '@ksojecki/purpose-ui@0.21.0':
+    resolution: {integrity: sha512-r+mScHhe7Ael/hrPKJ5lveKCrYa+vvvrNCl+BU8+M5X0lX2vdEy9Ol0aDR590Ma3IDUc5wjVw7/TKT70TyDk8A==}
     hasBin: true
     peerDependencies:
       daisyui: ^5.6.0
@@ -2832,7 +2832,7 @@ snapshots:
 
   '@js-sdsl/ordered-map@4.4.2': {}
 
-  '@ksojecki/purpose-ui@0.17.0(daisyui@5.8.3)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@ksojecki/purpose-ui@0.21.0(daisyui@5.8.3)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       cally: 0.9.2
       culori: 4.0.2
