@@ -28,6 +28,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: release
+    outputs:
+      released: ${{ steps.version.outputs.released }}
+      version: ${{ steps.version.outputs.version }}
     env:
       DRY_RUN: ${{ inputs.dry_run == true }}
     steps:
@@ -69,12 +72,17 @@ jobs:
           if [[ -z "$(find .changeset -name '*.md' ! -name README.md)" ]]; then
             echo "No pending changesets."
             echo "released=false" >> "$GITHUB_OUTPUT"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          before=$(jq -r .version server/package.json)
           pnpm run version-packages
           pnpm install --lockfile-only --ignore-scripts
-          echo "released=true" >> "$GITHUB_OUTPUT"
-          echo "version=$(jq -r .version server/package.json)" >> "$GITHUB_OUTPUT"
+          after=$(jq -r .version server/package.json)
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          # Empty changesets are consumed without a version bump; they must not publish or tag.
+          echo "released=$([[ "$before" != "$after" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "version=$after" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         if: steps.version.outputs.released == 'true' && env.DRY_RUN != 'true'
@@ -106,8 +114,9 @@ jobs:
             --tag "$IMAGE:$VERSION" --push .
 
       - name: Commit, tag and push
-        if: steps.version.outputs.released == 'true'
+        if: steps.version.outputs.changed == 'true'
         env:
+          RELEASED: ${{ steps.version.outputs.released }}
           # The versioned tree was verified above; the pre-push hook would fail on the consumed changesets.
           HUSKY: 0
         run: |
@@ -115,7 +124,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "chore: release"
-          pnpm run release:tag
+          if [[ "$RELEASED" == true ]]; then pnpm run release:tag; fi
           git log --oneline -1
           git tag --points-at HEAD
           if [[ "$DRY_RUN" != true ]]; then git push --atomic origin main --follow-tags; fi
@@ -128,3 +137,16 @@ jobs:
           tag="@ksojecki/transport-heat-map-server@$VERSION"
           notes=$(awk -v v="$VERSION" '$0 ~ "^## " v {f=1; next} /^## /{f=0} f' server/CHANGELOG.md)
           gh release create "$tag" --title "transport-heat-map $VERSION" --notes "$notes" --verify-tag
+
+  # Deploys only a version this run published; roll back with the Deploy to Cloud Run workflow.
+  deploy:
+    needs: release
+    if: needs.release.outputs.released == 'true' && inputs.dry_run != true
+    permissions:
+      contents: read
+      id-token: write
+      packages: read
+    uses: ./.github/workflows/deploy-cloud-run.yml
+    with:
+      version: ${{ needs.release.outputs.version }}
+    secrets: inherit

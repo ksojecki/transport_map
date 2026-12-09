@@ -34,14 +34,26 @@ export function createServer(env: NodeJS.ProcessEnv = process.env): {
 } {
   const { host, port, https, trustProxy } = resolveServerRuntime(env);
   const loggerInstance = createRootLogger();
+  // Request URLs carry address searches; keep them out of exported logs.
+  const disableRequestLogging = true;
   const server = (https === undefined
-    ? Fastify({ loggerInstance, trustProxy })
-    : Fastify({ loggerInstance, https, trustProxy })) as unknown as FastifyInstance;
+    ? Fastify({ loggerInstance, trustProxy, disableRequestLogging })
+    : Fastify({
+        loggerInstance,
+        https,
+        trustProxy,
+        disableRequestLogging,
+      })) as unknown as FastifyInstance;
   setupServerTelemetry(server);
 
   server.addHook('onError', async (request, reply, error) => {
     request.log.error(
-      { err: error, method: request.method, url: request.url, statusCode: reply.statusCode },
+      {
+        err: error,
+        method: request.method,
+        url: request.url.split('?')[0],
+        statusCode: reply.statusCode,
+      },
       'Unhandled route error',
     );
   });
