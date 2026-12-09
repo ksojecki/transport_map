@@ -44,6 +44,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: main
+          # Full history tells whether a release for the current data image was already queued.
+          fetch-depth: 0
           # The app must be on the main ruleset bypass list; its pushes also start CI, which the Release gate needs.
           token: ${{ steps.app-token.outputs.token }}
 
@@ -71,11 +73,19 @@ jobs:
         env:
           KEY: ${{ steps.key.outputs.key }}
         run: |
-          if [[ "${{ inputs.force }}" != true ]] && docker buildx imagetools inspect "$IMAGE:$KEY" > /dev/null 2>&1; then
+          if [[ "${{ inputs.force }}" == true || "${{ inputs.refresh_address_index }}" == true ]] \
+            || ! docker buildx imagetools inspect "$IMAGE:$KEY" > /dev/null 2>&1; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "queue=true" >> "$GITHUB_OUTPUT"
+          elif [[ -z "$(git log -1 --format=%H --fixed-strings --grep="Data image: $(docker buildx imagetools inspect "$IMAGE:$KEY" --format '{{.Manifest.Digest}}')")" ]]; then
+            # An earlier run pushed this image but failed to queue its release.
+            echo "Data image $KEY exists but its release was never queued."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "queue=true" >> "$GITHUB_OUTPUT"
+          else
             echo "Data image $KEY already exists; nothing to do."
             echo "build=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "queue=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build and push data image
@@ -94,7 +104,7 @@ jobs:
       # Release only ships apps with a pending changeset, so new data needs one. The scheduled Release
       # (05:00) picks it up once CI has passed on this commit.
       - name: Queue a release for the new data
-        if: steps.exists.outputs.build == 'true'
+        if: steps.exists.outputs.queue == 'true'
         env:
           KEY: ${{ steps.key.outputs.key }}
         run: |
@@ -102,5 +112,17 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .changeset
-          git commit -m "chore: queue heat-map data release"
-          git push origin main
+          digest=$(docker buildx imagetools inspect "$IMAGE:$KEY" --format '{{.Manifest.Digest}}')
+          git commit -m "chore: queue heat-map data release" -m "Data image: $digest"
+          code=$(git rev-parse HEAD:server/src/routing HEAD:server/src/basemap HEAD:Dockerfile)
+          # main may have moved during the build.
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            if [[ "$(git rev-parse HEAD:server/src/routing HEAD:server/src/basemap HEAD:Dockerfile)" != "$code" ]]; then
+              echo "::warning::The importer changed during the build; the next run builds data for it."
+              exit 0
+            fi
+            git push origin main && exit 0
+            sleep $((attempt * 10))
+          done
+          exit 1
