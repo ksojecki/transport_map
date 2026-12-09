@@ -71,7 +71,7 @@ jobs:
         env:
           KEY: ${{ steps.key.outputs.key }}
         run: |
-          if [[ "${{ inputs.force }}" != true ]] && docker buildx imagetools inspect "$IMAGE:$KEY" > /dev/null 2>&1; then
+          if [[ "${{ inputs.force }}" != true && "${{ inputs.refresh_address_index }}" != true ]] && docker buildx imagetools inspect "$IMAGE:$KEY" > /dev/null 2>&1; then
             echo "Data image $KEY already exists; nothing to do."
             echo "build=false" >> "$GITHUB_OUTPUT"
           else
