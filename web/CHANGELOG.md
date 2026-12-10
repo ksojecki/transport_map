@@ -1,5 +1,17 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.5.1
+
+### Patch Changes
+
+- 84aa8fb: Keep the roadsign palette in the app after @ksojecki/purpose-ui 0.23.0 removes it. The theme now lives in `web/src/roadsign-theme.css`, a copy of the 0.21.0 file, so the colours do not change.
+- 4c4e758: Use `@ksojecki/purpose-ui` 0.23.0. The release drops the budget, traffic and roadsign palettes and the Back, Close, Print, Refresh, Retry and Share buttons; the app uses none of them, and its roadsign theme stays in `web/src/roadsign-theme.css`.
+- a0ed571: Restyle the landing page with plain sections, purpose-ui Hero, Card, DescriptionList and Legend, and an English page title.
+- Updated dependencies [84aa8fb]
+- Updated dependencies [4c4e758]
+- Updated dependencies [a0ed571]
+  - @ksojecki/transport-heat-map-shared@0.5.1
+
 ## 0.5.0
 
 ### Minor Changes
