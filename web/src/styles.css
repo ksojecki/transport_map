@@ -38,14 +38,22 @@
 }
 
 /* Leaflet focuses its container on click; Safari draws a focus ring around the whole map.
-   Keyboard focus keeps an inset ring so arrow-key panning has a visible focus target. */
-.leaflet-container:focus:not(:focus-visible) {
+   Keyboard focus draws an inset ring on ::after above Leaflet panes (z-index up to 800) so an
+   outer ring is not clipped by MapPage's overflow-hidden wrapper and an inset outline is not
+   occluded by Leaflet's own panes. */
+.leaflet-container:focus:not(:focus-visible),
+.leaflet-container[tabindex]:focus-visible {
   outline: none;
 }
 
-.leaflet-container[tabindex]:focus-visible {
-  outline: 3px solid var(--focus-ring-color);
-  outline-offset: -3px;
+.leaflet-container[tabindex]:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+  border: 3px solid var(--focus-ring-color);
+  border-radius: inherit;
 }
 
 @media (prefers-reduced-motion: no-preference) {
