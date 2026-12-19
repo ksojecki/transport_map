@@ -52,7 +52,12 @@ The extract at zoom 14 over the full region was 114 MB (15 s); slimming brought 
 
 ## Serving
 
-`basemapPlugin` (`server/src/basemap/basemap-plugin.ts`) registers `@fastify/static` on the data directory, restricted to `basemap.pmtiles`, at `/api/basemap/basemap.pmtiles` (`BASEMAP_URL`). The file is streamed from disk and Range requests return `206`; it is never loaded into memory. `Cache-Control: public, max-age=86400` plus an ETag let clients revalidate daily. The `/api` prefix keeps the Vite dev proxy and the JSON 404 behaviour working. The same-origin request needs no CSP change beyond dropping the old `*.tile.openstreetmap.org` entry from `img-src`.
+`basemapPlugin` (`server/src/basemap/basemap-plugin.ts`) hashes `data/basemap.pmtiles` at startup (12-char SHA-256 prefix) and serves it via `@fastify/static` with HTTP Range (`206`) support and a strong ETag (`"<hash>"`). The file is streamed from disk and never loaded into memory:
+
+- `/api/basemap/basemap.<hash>.pmtiles` — served with `Cache-Control: public, max-age=31536000, immutable`. `registerWebStatic` (`server/src/web-static-plugin.ts`) injects `<meta name="basemap-url" content="...">` into `index.html` (`Cache-Control: no-cache`) so browsers switch to the new URL immediately after a rebuild instead of mixing cached byte ranges from an older file (notably in Safari).
+- `/api/basemap/basemap.pmtiles` (`BASEMAP_URL`) — kept as the unversioned dev/fallback URL with `Cache-Control: no-cache`. The strong ETag ensures `pmtiles` detects mismatches instead of ignoring weak `W/` tags.
+
+The `/api` prefix keeps the Vite dev proxy and the JSON 404 behaviour working. The same-origin request needs no CSP change beyond dropping the old `*.tile.openstreetmap.org` entry from `img-src`.
 
 ## Client
 

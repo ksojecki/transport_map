@@ -17,6 +17,9 @@ export const MAP_BOUNDS = {
 /** Same-origin URL of the self-hosted vector basemap (PMTiles, read with HTTP Range requests). */
 export const BASEMAP_URL = '/api/basemap/basemap.pmtiles';
 
+/** `<meta>` name the server injects into `index.html` with the content-hashed basemap URL. */
+export const BASEMAP_URL_META_NAME = 'basemap-url';
+
 /** The basemap has no data beyond this zoom; the client overzooms past it. */
 export const BASEMAP_MAX_DATA_ZOOM = 13;
 
