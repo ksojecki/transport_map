@@ -1,5 +1,14 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.5.3
+
+### Patch Changes
+
+- 0be182a: Align the Leaflet map container's inset `:focus-visible` ring with `--focus-ring-color` (`3px` inset) and raise selector specificity to `.leaflet-container[tabindex]:focus-visible` so the map's left focus border is not clipped by the `overflow-hidden` wrapper.
+- b0f76ec: Serve `basemap.pmtiles` at a content-hashed URL with immutable caching and a strong ETag, inject its URL via `<meta name="basemap-url">` in `index.html`, and set explicit `Cache-Control` headers on static web assets so Safari does not mix cached PMTiles byte ranges across updates.
+- Updated dependencies [b0f76ec]
+  - @ksojecki/transport-heat-map-shared@0.5.3
+
 ## 0.5.2
 
 ### Patch Changes
