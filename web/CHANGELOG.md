@@ -1,5 +1,11 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.5.4
+
+### Patch Changes
+
+- @ksojecki/transport-heat-map-shared@0.5.4
+
 ## 0.5.3
 
 ### Patch Changes
