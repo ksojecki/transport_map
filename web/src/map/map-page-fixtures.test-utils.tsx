@@ -1,8 +1,11 @@
-import { fireEvent, render, screen, type RenderResult } from '@testing-library/react';
+import { fireEvent, render, screen, within, type RenderResult } from '@testing-library/react';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
+import { PurposeUIProvider } from '@ksojecki/purpose-ui/provider';
+import { reactRouter } from '@ksojecki/purpose-ui/react-router';
+import { tablerIcons } from '@ksojecki/purpose-ui/tabler-icons';
 import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import { vi } from 'vitest';
 import * as api from './api';
@@ -52,26 +55,45 @@ export function renderPage(language = 'en'): RenderResult {
   });
 
   return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <I18nextProvider i18n={i18n}>
-        <MemoryRouter>
-          <MapPage />
-        </MemoryRouter>
-      </I18nextProvider>
-    </QueryClientProvider>,
+    <PurposeUIProvider icons={tablerIcons} router={reactRouter}>
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nextProvider i18n={i18n}>
+          <MemoryRouter>
+            <MapPage />
+          </MemoryRouter>
+        </I18nextProvider>
+      </QueryClientProvider>
+    </PurposeUIProvider>,
   );
 }
 
 export function setDate(date: string) {
-  if (!document.querySelector('calendar-date')) {
-    fireEvent.click(screen.getByLabelText('Date'));
+  const trigger = screen.getByLabelText('Date');
+  const popoverId = trigger.getAttribute('aria-controls');
+  const panel = popoverId ? document.getElementById(popoverId) : null;
+  if (!panel?.querySelector('[data-date]')) {
+    fireEvent.click(trigger);
   }
-  const calendar = document.querySelector('calendar-date');
-  if (!calendar) {
-    throw new Error('Calendar did not open');
+  const calendarRoot = panel ?? document;
+  const targetMonth = date.slice(0, 7);
+  for (let step = 0; step < 60; step += 1) {
+    const dayButton = calendarRoot.querySelector<HTMLButtonElement>(`[data-date="${date}"]`);
+    if (dayButton) {
+      fireEvent.click(dayButton);
+      return;
+    }
+    const visibleDates = Array.from(
+      calendarRoot.querySelectorAll<HTMLButtonElement>('[data-date]'),
+      (button) => button.getAttribute('data-date') ?? '',
+    );
+    const shownMonth = visibleDates[Math.floor(visibleDates.length / 2)]?.slice(0, 7);
+    if (!shownMonth) {
+      throw new Error('Calendar did not open');
+    }
+    const buttonLabel = shownMonth < targetMonth ? 'Next month' : 'Previous month';
+    fireEvent.click(screen.getByRole('button', { name: buttonLabel }));
   }
-  (calendar as HTMLElement & { value: string }).value = date;
-  fireEvent(calendar, new Event('change', { bubbles: true }));
+  throw new Error(`Date ${date} not found in calendar`);
 }
 
 export async function setDateAndTime(date = '2030-01-02', time = '08:30') {
@@ -79,8 +101,14 @@ export async function setDateAndTime(date = '2030-01-02', time = '08:30') {
   setDate(date);
   const [hour, minute] = time.split(':');
   fireEvent.click(screen.getByLabelText('Time'));
-  fireEvent.click(screen.getByRole('button', { name: hour }));
-  fireEvent.click(screen.getByRole('button', { name: minute }));
+  fireEvent.click(
+    within(screen.getByRole('group', { name: 'Select hour' })).getByRole('button', { name: hour }),
+  );
+  fireEvent.click(
+    within(screen.getByRole('group', { name: 'Select minute' })).getByRole('button', {
+      name: minute,
+    }),
+  );
 }
 
 /** Resets the API mocks and the saved addresses before each MapPage scenario. */

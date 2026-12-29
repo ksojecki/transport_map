@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type * as api from './api';
 import userEvent from '@testing-library/user-event';
 import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
@@ -38,37 +38,47 @@ describe('MapPage date, time and rail', () => {
     await screen.findByLabelText('Time');
     expect(screen.getByLabelText('Time')).toHaveTextContent(/^\d{2}:\d{2}$/);
     fireEvent.click(screen.getByLabelText('Time'));
-    expect(screen.getByRole('button', { name: '23' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '08' }));
-    expect(screen.getByRole('group', { name: 'Select minute' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '30' }));
-    fireEvent.click(screen.getByLabelText('Date'));
-    const calendar = document.querySelector('calendar-date');
-    expect(calendar?.getAttribute('min')).toBe('2029-12-01');
-    expect(calendar?.getAttribute('max')).toBe('2030-03-01');
+    const hourGroup = screen.getByRole('group', { name: 'Select hour' });
+    const minuteGroup = screen.getByRole('group', { name: 'Select minute' });
+    expect(within(hourGroup).getByRole('button', { name: '23' })).toBeEnabled();
+    fireEvent.click(within(hourGroup).getByRole('button', { name: '08' }));
+    fireEvent.click(within(minuteGroup).getByRole('button', { name: '30' }));
+
     setDate('2030-03-01');
+    fireEvent.click(screen.getByLabelText('Date'));
+    expect(document.querySelector('[data-date="2030-03-01"]')).toBeEnabled();
+    expect(document.querySelector('[data-date="2030-03-02"]')).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Date'));
+
     fireEvent.click(screen.getByLabelText('Time'));
-    expect(screen.queryByRole('button', { name: '23' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '22' }));
-    expect(screen.queryByRole('button', { name: '35' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '30' }));
+    expect(within(hourGroup).getByRole('button', { name: '23' })).toBeDisabled();
+    fireEvent.click(within(hourGroup).getByRole('button', { name: '22' }));
+    expect(within(minuteGroup).getByRole('button', { name: '35' })).toBeDisabled();
+    fireEvent.click(within(minuteGroup).getByRole('button', { name: '30' }));
     expect(screen.getByLabelText('Time')).toHaveTextContent('22:30');
   });
 
-  it('waits for a minute choice before recalculating a drafted hour', async () => {
+  it('recalculates coverage when hour and minute change', async () => {
     localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([home]));
     renderPage();
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByLabelText('Time'));
-    fireEvent.click(screen.getByRole('button', { name: '08' }));
-    expect(calculateCoverage).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole('button', { name: '35' }));
-    await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
-    expect(calculateCoverage).toHaveBeenLastCalledWith(
-      expect.objectContaining({ time: '08:35' }),
-      expect.any(AbortSignal),
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Select hour' })).getByRole('button', {
+        name: '08',
+      }),
+    );
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Select minute' })).getByRole('button', {
+        name: '35',
+      }),
+    );
+    await waitFor(() =>
+      expect(calculateCoverage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ time: '08:35' }),
+        expect.any(AbortSignal),
+      ),
     );
   });
 
@@ -151,7 +161,7 @@ describe('MapPage date, time and rail', () => {
     );
 
     fireEvent.click(screen.getByLabelText('Date'));
-    const datePanel = document.querySelector('calendar-date')!.closest<HTMLElement>('[popover]')!;
+    const datePanel = document.querySelector('[data-date]')!.closest<HTMLElement>('[popover]')!;
     const toggle = new Event('toggle');
     Object.defineProperty(toggle, 'newState', { value: 'open' });
     fireEvent(datePanel, toggle);

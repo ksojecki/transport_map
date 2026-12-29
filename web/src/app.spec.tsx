@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type * as MapPageModule from './map/MapPage';
 import { MemoryRouter } from 'react-router';
+import { PurposeUIProvider } from '@ksojecki/purpose-ui/provider';
+import { reactRouter } from '@ksojecki/purpose-ui/react-router';
+import { tablerIcons } from '@ksojecki/purpose-ui/tabler-icons';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveInitialLocale } from './i18n/languagePreference';
 import { storeConsent } from './consent/consentPreference';
@@ -21,11 +24,17 @@ async function renderApp(languages: string[], path = '/map') {
   const { I18nextProvider } = await import('react-i18next');
 
   return render(
-    <I18nextProvider i18n={i18n}>
-      <MemoryRouter initialEntries={[path]}>
-        <AppRoutes />
-      </MemoryRouter>
-    </I18nextProvider>,
+    <PurposeUIProvider
+      colorScheme={{ palette: 'roadsign', storageKey: projectConfig.themeStorageKey }}
+      icons={tablerIcons}
+      router={reactRouter}
+    >
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter initialEntries={[path]}>
+          <AppRoutes />
+        </MemoryRouter>
+      </I18nextProvider>
+    </PurposeUIProvider>,
   );
 }
 

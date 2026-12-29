@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Card } from '@ksojecki/purpose-ui/layout';
-import { TbCheck, TbX } from '@ksojecki/purpose-ui/icons';
+import { TbCheck, TbX } from 'react-icons/tb';
 import { Heading, Paragraph } from '@ksojecki/purpose-ui/typography';
 import goodExampleMapDark from '../assets/landing-example-good-dark.webp';
 import goodExampleMap from '../assets/landing-example-good.webp';
