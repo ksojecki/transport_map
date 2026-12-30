@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { PurposeUIProvider } from '@ksojecki/purpose-ui/provider';
+import { reactRouter } from '@ksojecki/purpose-ui/react-router';
+import { tablerIcons } from '@ksojecki/purpose-ui/tabler-icons';
 import { vi } from 'vitest';
 import i18n from '../i18n/i18n';
 import { projectConfig } from '../projectConfig';
@@ -9,11 +12,16 @@ import { ConsentProvider } from './ConsentContext';
 function renderControls(settingsOpen = false) {
   const onSettingsOpenChange = vi.fn<(open: boolean) => void>();
   render(
-    <MemoryRouter>
-      <ConsentProvider>
-        <ConsentControls onSettingsOpenChange={onSettingsOpenChange} settingsOpen={settingsOpen} />
-      </ConsentProvider>
-    </MemoryRouter>,
+    <PurposeUIProvider icons={tablerIcons} router={reactRouter}>
+      <MemoryRouter>
+        <ConsentProvider>
+          <ConsentControls
+            onSettingsOpenChange={onSettingsOpenChange}
+            settingsOpen={settingsOpen}
+          />
+        </ConsentProvider>
+      </MemoryRouter>
+    </PurposeUIProvider>,
   );
   return { onSettingsOpenChange };
 }

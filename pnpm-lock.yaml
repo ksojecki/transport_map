@@ -298,8 +298,8 @@ importers:
   web:
     dependencies:
       '@ksojecki/purpose-ui':
-        specifier: 0.28.1
-        version: 0.28.1(daisyui@5.8.3)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 0.32.1
+        version: 0.32.1(daisyui@5.8.3)(react-dom@19.3.1(react@19.3.1))(react-icons@5.7.0(react@19.3.1))(react-router@8.5.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@ksojecki/transport-heat-map-shared':
         specifier: workspace:*
         version: link:../shared
@@ -324,6 +324,9 @@ importers:
       react-i18next:
         specifier: ^18.0.3
         version: 18.0.3(@types/react@19.3.3)(i18next@27.2.12(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
+      react-icons:
+        specifier: 5.7.0
+        version: 5.7.0(react@19.3.1)
       react-leaflet:
         specifier: 5.0.0
         version: 5.0.0(leaflet@1.9.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -530,17 +533,23 @@ packages:
   '@js-sdsl/ordered-map@4.4.2':
     resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
 
-  '@ksojecki/purpose-ui@0.28.1':
-    resolution: {integrity: sha512-pdygvq6lnVG+7elVs8VnUFBoDmunetoODrkGTL5CtoK7souJTT/aRFs197psveHdEjjSlKjvcNrMC2HC/9ASVQ==}
+  '@ksojecki/purpose-ui@0.32.1':
+    resolution: {integrity: sha512-tszlq1VLwGLawIujOBRLXT+VxDqH0C2Gj8yNL+zWdfw4GY8wUaMjecUyaxRz8KNo5XHpauQ6kTg46umVybo1MQ==}
     hasBin: true
     peerDependencies:
       daisyui: ^5.6.0
       react: ^19.0.0
       react-dom: ^19.0.0
+      react-icons: ^5.7.0
       react-router: ^8.4.0
+      recharts: ^3.11.3
       tailwindcss: ^4.0.0
     peerDependenciesMeta:
+      react-icons:
+        optional: true
       react-router:
+        optional: true
+      recharts:
         optional: true
 
   '@lukeed/ms@2.0.2':
@@ -1601,9 +1610,6 @@ packages:
     resolution: {integrity: sha512-kNOjDqAh7px0XWNI+4QbzoiR/nTkHAWNud2uvnJquD1/x5a7EQZMJT0AczqK0Qn67oY/TTQ1LbUKajZpp3I9tQ==}
     engines: {node: '>=8.0.0'}
 
-  atomico@1.79.2:
-    resolution: {integrity: sha512-mshhLRMeIltNYbnQnqgnrvJ/uDa8XDfTQcjw3ymOygQqwHIQ4Sp0LcNYMCbACkV3DtV+eDXb9szwU4qMUuGwYQ==}
-
   avvio@9.3.1:
     resolution: {integrity: sha512-QyTKW61/qlba+cUQBm/sT9X8lri4UdomqSDwCnrnj1IvLVDRRiXRkz4CgBRWB+/cmfC7SK5WQc8T1vSdGvaUcQ==}
 
@@ -1631,9 +1637,6 @@ packages:
   cac@7.1.1:
     resolution: {integrity: sha512-8zc+h51HxpodKsA7L4PpBNd+9qlrfuUcyUDE5a793BJfN4NZgwk7v9NmrY3ptZ+Sk0+ToigxSzkb47AsEgyizw==}
     engines: {node: '>=20.19.0'}
-
-  cally@0.10.1:
-    resolution: {integrity: sha512-zBz8ygOnVpkkuaGq0RKa4/j8ZAkrePonivLhuXmm7Qu9bbK2+MXJCGeZX7rlUDWPnd+5GDyoudwjE5uQz/meaA==}
 
   chai@6.3.0:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
@@ -2891,16 +2894,15 @@ snapshots:
 
   '@js-sdsl/ordered-map@4.4.2': {}
 
-  '@ksojecki/purpose-ui@0.28.1(daisyui@5.8.3)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@ksojecki/purpose-ui@0.32.1(daisyui@5.8.3)(react-dom@19.3.1(react@19.3.1))(react-icons@5.7.0(react@19.3.1))(react-router@8.5.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
-      cally: 0.10.1
       culori: 4.0.2
       daisyui: 5.8.3
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      react-icons: 5.7.0(react@19.3.1)
       tailwindcss: 4.3.5
     optionalDependencies:
+      react-icons: 5.7.0(react@19.3.1)
       react-router: 8.5.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
   '@lukeed/ms@2.0.2': {}
@@ -3701,8 +3703,6 @@ snapshots:
 
   atomic-sleep@1.0.0: {}
 
-  atomico@1.79.2: {}
-
   avvio@9.3.1:
     dependencies:
       '@fastify/error': 4.3.0
@@ -3729,10 +3729,6 @@ snapshots:
       balanced-match: 4.0.4
 
   cac@7.1.1: {}
-
-  cally@0.10.1:
-    dependencies:
-      atomico: 1.79.2
 
   chai@6.3.0: {}
 

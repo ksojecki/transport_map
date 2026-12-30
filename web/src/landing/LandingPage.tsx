@@ -8,7 +8,7 @@ import {
   TbCheck,
   TbDatabase,
   TbRuler,
-} from '@ksojecki/purpose-ui/icons';
+} from 'react-icons/tb';
 import { Badge } from '@ksojecki/purpose-ui/feedback';
 import { DescriptionList, Legend } from '@ksojecki/purpose-ui/data';
 import { Hero } from '@ksojecki/purpose-ui/layout';
