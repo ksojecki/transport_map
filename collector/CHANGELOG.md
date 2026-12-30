@@ -1,5 +1,12 @@
 # @ksojecki/transport-heat-map-collector
 
+## 0.6.1
+
+### Patch Changes
+
+- 4d2df86: Fix TRISTAR collector parsing to match the live payloads: read weather readings from `weather_stations_data`, accept empty `messages` bodies, and take station names and coordinates from the real response shape.
+- @ksojecki/transport-heat-map-shared@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes
