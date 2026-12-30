@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,19 +12,53 @@ import { routingPlugin } from './plugin.ts';
 import { buildTimetableStore } from '../timetable-store/store.ts';
 
 const storePath = join(dirname(fileURLToPath(import.meta.url)), `plugin-${process.pid}.bin`);
-const removeStore = () => {
+const delaysPath = join(dirname(fileURLToPath(import.meta.url)), `delays-${process.pid}.bin`);
+const removeFile = (path: string) => {
   try {
-    unlinkSync(storePath);
+    unlinkSync(path);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
       throw error;
     }
   }
 };
+const removeStore = () => {
+  removeFile(storePath);
+  removeFile(delaysPath);
+};
 // Builds the store file from the fixture db and closes it.
 const writeStore = (db: ReturnType<typeof fixture>['db']) => {
   writeFileSync(storePath, buildTimetableStore(db));
   db.close();
+};
+const writeSingleBucketDelays = () => {
+  const strings = ['p', 'route', 'end'];
+  const encoded = strings.map((s) => Buffer.from(s, 'utf8'));
+  const stringTable = Buffer.concat(
+    encoded.flatMap((buf) => {
+      const len = Buffer.alloc(4);
+      len.writeUInt32LE(buf.length, 0);
+      return [len, buf];
+    }),
+  );
+  const bucket = Buffer.alloc(28);
+  bucket.writeUInt32LE(0, 0);
+  bucket.writeUInt32LE(1, 4);
+  bucket.writeUInt32LE(2, 8);
+  bucket.writeUInt16LE(0, 12);
+  bucket.writeUInt16LE(16, 14);
+  bucket.writeInt32LE(180, 16);
+  bucket.writeInt32LE(360, 20);
+  bucket.writeUInt16LE(0, 24);
+  bucket.writeUInt16LE(20, 26);
+  const payload = Buffer.concat([stringTable, bucket]);
+  const header = Buffer.alloc(48);
+  Buffer.from('HMOD', 'ascii').copy(header, 0);
+  header.writeUInt32LE(1, 4);
+  header.writeUInt32LE(stringTable.length, 8);
+  header.writeUInt32LE(1, 12);
+  createHash('sha256').update(payload).digest().copy(header, 16);
+  writeFileSync(delaysPath, Buffer.concat([header, payload]));
 };
 
 afterEach(removeStore);
@@ -175,5 +210,51 @@ describe('routingPlugin', () => {
     const app = Fastify({ logger: false });
     await expect(app.register(routingPlugin, { storePath })).rejects.toThrow('Timetable store');
     await app.close();
+  });
+  it('hides observed timing behind the feature flag until enabled', async () => {
+    const { db, addProvider, addStop, addTrip } = fixture();
+    addProvider('p');
+    addStop('p', 'p:start', 54.35, 18.65);
+    addStop('p', 'p:end', 54.351, 18.651);
+    addTrip('p', 'p:trip', 'p:weekday', [
+      ['p:start', '08:02:00', '08:02:00'],
+      ['p:end', '08:10:00', '08:10:00'],
+    ]);
+    writeStore(db);
+    writeSingleBucketDelays();
+
+    const disabledApp = Fastify({ logger: false });
+    await disabledApp.register(routingPlugin, { storePath, observedDelaysPath: delaysPath });
+    try {
+      const avail = await disabledApp.inject('/api/availability');
+      expect(avail.json().observedTimingAvailable).toBe(false);
+      const cov = await disabledApp.inject({
+        method: 'POST',
+        url: '/api/coverage',
+        payload: { ...baseRequest, timingMode: 'typical' },
+      });
+      expect(cov.json().timing.mode).toBe('scheduled');
+    } finally {
+      await disabledApp.close();
+    }
+
+    const enabledApp = Fastify({ logger: false });
+    await enabledApp.register(routingPlugin, {
+      storePath,
+      observedDelaysPath: delaysPath,
+      observedTimingEnabled: true,
+    });
+    try {
+      const avail = await enabledApp.inject('/api/availability');
+      expect(avail.json().observedTimingAvailable).toBe(true);
+      const cov = await enabledApp.inject({
+        method: 'POST',
+        url: '/api/coverage',
+        payload: { ...baseRequest, timingMode: 'typical' },
+      });
+      expect(cov.json().timing.mode).toBe('typical');
+    } finally {
+      await enabledApp.close();
+    }
   });
 });

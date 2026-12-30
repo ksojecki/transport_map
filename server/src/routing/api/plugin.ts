@@ -38,6 +38,8 @@ export type RoutingPluginOptions = {
   accessBenchmarksPath?: string;
   /** Optional observed delay profiles (`observed-delays.bin` in the data directory). */
   observedDelaysPath?: string;
+  /** Feature flag for observed timing (default: `process.env.OBSERVED_TIMING_ENABLED === 'true'`). */
+  observedTimingEnabled?: boolean;
   /** Coverage requests allowed per client within the window (default 20 per minute). */
   coverageRateLimit?: { max: number; timeWindow: number };
 };
@@ -205,6 +207,22 @@ async function registerCoverageRoute(
   );
 }
 
+function openObservedDelays(
+  options: RoutingPluginOptions,
+  dataDir: string | undefined,
+  log: (message: string) => void,
+): ObservedDelayProfiles | undefined {
+  const enabled = options.observedTimingEnabled ?? process.env.OBSERVED_TIMING_ENABLED === 'true';
+  if (!enabled) {
+    log('Observed timing disabled by feature flag (set OBSERVED_TIMING_ENABLED=true to enable)');
+    return undefined;
+  }
+  return loadObservedDelayProfiles(
+    options.observedDelaysPath ?? resolveObservedDelaysPath(dataDir),
+    log,
+  );
+}
+
 export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (app, options) => {
   const store = openStore(options, (message) => app.log.info(message));
   const dataDir = options.storePath ? dirname(options.storePath) : options.dataDirectory;
@@ -214,10 +232,7 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
   } else {
     app.log.warn('Address index not found; address search returns no results');
   }
-  const observedDelays = loadObservedDelayProfiles(
-    options.observedDelaysPath ?? resolveObservedDelaysPath(dataDir),
-    (message) => app.log.info(message),
-  );
+  const observedDelays = openObservedDelays(options, dataDir, (message) => app.log.info(message));
 
   app.get('/api/health', async () =>
     HealthResponseSchema.parse({ status: 'ok', database: 'ready' }),
