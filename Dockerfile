@@ -6,6 +6,7 @@ WORKDIR /workspace
 RUN apk add --no-cache python3 make g++ \
  && npm install --global pnpm@12.16.1
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches ./patches
 RUN pnpm fetch
 
 FROM deps AS build

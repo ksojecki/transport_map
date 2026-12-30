@@ -48,7 +48,17 @@ describe('MapPage date, time and rail', () => {
     fireEvent.click(screen.getByLabelText('Date'));
     expect(document.querySelector('[data-date="2030-03-01"]')).toBeEnabled();
     expect(document.querySelector('[data-date="2030-03-02"]')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeEnabled();
     fireEvent.click(screen.getByLabelText('Date'));
+
+    setDate('2029-12-01');
+    fireEvent.click(screen.getByLabelText('Date'));
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeEnabled();
+    fireEvent.click(screen.getByLabelText('Date'));
+
+    setDate('2030-03-01');
 
     fireEvent.click(screen.getByLabelText('Time'));
     expect(within(hourGroup).getByRole('button', { name: '23' })).toBeDisabled();
@@ -58,17 +68,22 @@ describe('MapPage date, time and rail', () => {
     expect(screen.getByLabelText('Time')).toHaveTextContent('22:30');
   });
 
-  it('recalculates coverage when hour and minute change', async () => {
+  it('keeps the time picker enabled for minute selection after a search settles', async () => {
     localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([home]));
     renderPage();
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
 
-    fireEvent.click(screen.getByLabelText('Time'));
+    const timeTrigger = screen.getByLabelText('Time');
+    fireEvent.click(timeTrigger);
+
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Select hour' })).getByRole('button', {
         name: '08',
       }),
     );
+    expect(timeTrigger).toBeEnabled();
+    expect(calculateCoverage).toHaveBeenCalledTimes(1);
+
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Select minute' })).getByRole('button', {
         name: '35',

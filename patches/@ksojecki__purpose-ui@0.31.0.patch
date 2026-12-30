@@ -1,0 +1,86 @@
+diff --git a/dist/forms/Calendar.js b/dist/forms/Calendar.js
+index 82c8253c0e28613ab52052e90524068b4e6ad3ae..6deb91503835ef1704803712c42bf0581e512704 100644
+--- a/dist/forms/Calendar.js
++++ b/dist/forms/Calendar.js
+@@ -4,7 +4,7 @@ import { FALLBACK_MONTH as u, buildWeeks as d, clampToRange as f, dayLabelFormat
+ import { Icon as S } from "../internal/Icon.js";
+ import { jsx as C, jsxs as w } from "react/jsx-runtime";
+ // src/forms/Calendar.tsx
+-function T({ headingId: e, locale: t, firstDay: n, previousLabel: r, nextLabel: i, onStep: a }) {
++function T({ headingId: e, locale: t, firstDay: n, previousLabel: r, nextLabel: i, previousDisabled: u, nextDisabled: d, onStep: a }) {
+ 	let o = new Intl.DateTimeFormat(t, {
+ 		calendar: "gregory",
+ 		month: "long",
+@@ -17,6 +17,7 @@ function T({ headingId: e, locale: t, firstDay: n, previousLabel: r, nextLabel:
+ 			/* @__PURE__ */ C("button", {
+ 				"aria-label": r,
+ 				className: "btn btn-ghost btn-sm btn-square",
++				disabled: u,
+ 				onClick: () => a(-1),
+ 				type: "button",
+ 				children: /* @__PURE__ */ C(S, {
+@@ -33,6 +34,7 @@ function T({ headingId: e, locale: t, firstDay: n, previousLabel: r, nextLabel:
+ 			/* @__PURE__ */ C("button", {
+ 				"aria-label": i,
+ 				className: "btn btn-ghost btn-sm btn-square",
++				disabled: d,
+ 				onClick: () => a(1),
+ 				type: "button",
+ 				children: /* @__PURE__ */ C(S, {
+@@ -105,10 +107,10 @@ function A({ value: e, onValueChange: n, month: f, onMonthChange: m, min: _, max
+ 		year: I.year,
+ 		month: I.month,
+ 		day: 1
+-	}, { gridRef: z, handleKeyDown: B } = E({
++	}, K = _ ? c(_) : void 0, Q = x ? c(x) : void 0, X = K !== void 0 && L <= s(K.year, K.month), Y = Q !== void 0 && L >= s(Q.year, Q.month), { gridRef: z, handleKeyDown: B } = E({
+ 		shownMonth: L,
+-		minDate: _ ? c(_) : void 0,
+-		maxDate: x ? c(x) : void 0,
++		minDate: K,
++		maxDate: Q,
+ 		weekStartsOn: F,
+ 		onMonthChange: m
+ 	}), V = a(I.year, I.month), { tabStop: H, setFocusedDay: U } = k({
+@@ -125,11 +127,14 @@ function A({ value: e, onValueChange: n, month: f, onMonthChange: m, min: _, max
+ 			firstDay: R,
+ 			headingId: N,
+ 			locale: S,
++			nextDisabled: Y,
+ 			nextLabel: M,
+ 			onStep: (e) => {
++				if (e < 0 && X || e > 0 && Y) return;
+ 				let t = i(R, e);
+ 				m(s(t.year, t.month));
+ 			},
++			previousDisabled: X,
+ 			previousLabel: j
+ 		}), /* @__PURE__ */ w("table", {
+ 			"aria-labelledby": N,
+diff --git a/dist/forms/TimePicker.js b/dist/forms/TimePicker.js
+index 21c43d8351795f260b0785d5c4b92087315c0d1d..00236c04ea17e2e2ac4c9a2a6e8a4bcd705e4174 100644
+--- a/dist/forms/TimePicker.js
++++ b/dist/forms/TimePicker.js
+@@ -78,7 +78,13 @@ function m({ id: e, value: t, min: u = "00:00", max: d = "23:59", minuteStep: f
+ 	return /* @__PURE__ */ c(i, {
+ 		disabled: m,
+ 		onOpenChange: (e) => {
+-			b(e), e || S(null);
++			if (b(e), !e) {
++				if (x !== null) {
++					let t = a(x, C.parsedValue?.minute ?? 0, C.minuteOptions, C.minTotal, C.maxTotal);
++					v(s(x, t));
++				}
++				S(null);
++			}
+ 		},
+ 		open: !m && y,
+ 		trigger: /* @__PURE__ */ l("span", {
+@@ -102,8 +108,6 @@ function m({ id: e, value: t, min: u = "00:00", max: d = "23:59", minuteStep: f
+ 					label: g,
+ 					onSelect: (e) => {
+ 						S(e);
+-						let t = a(e, C.parsedValue?.minute ?? 0, C.minuteOptions, C.minTotal, C.maxTotal);
+-						v(s(e, t));
+ 					},
+ 					open: y,
+ 					options: C.hourChoices,
