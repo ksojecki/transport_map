@@ -14,7 +14,7 @@ ARG VITE_DYNATRACE_JSAGENT_URL
 COPY . .
 RUN pnpm install --frozen-lockfile --offline --no-runtime
 RUN pnpm exec turbo run build --concurrency=1
-RUN pnpm --filter=@ksojecki/transport-heat-map-server deploy --prod --legacy /deploy/server
+RUN pnpm --config.allow-unused-patches=true --filter=@ksojecki/transport-heat-map-server deploy --prod --legacy /deploy/server
 
 FROM ${NODE_IMAGE} AS runtime-base
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
