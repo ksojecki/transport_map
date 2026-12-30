@@ -69,8 +69,16 @@ FROM UNNEST(
 ON CONFLICT (provider, service_date, trip_id, stop_id, stop_sequence)
 DO UPDATE SET
   route_id = COALESCE(EXCLUDED.route_id, gtfs_rt_trip_updates.route_id),
-  arrival_delay_sec = COALESCE(EXCLUDED.arrival_delay_sec, gtfs_rt_trip_updates.arrival_delay_sec),
-  departure_delay_sec = COALESCE(EXCLUDED.departure_delay_sec, gtfs_rt_trip_updates.departure_delay_sec),
+  arrival_delay_sec = CASE
+    WHEN EXCLUDED.arrival_delay_sec IS NOT NULL OR EXCLUDED.departure_delay_sec IS NOT NULL
+      THEN EXCLUDED.arrival_delay_sec
+    ELSE gtfs_rt_trip_updates.arrival_delay_sec
+  END,
+  departure_delay_sec = CASE
+    WHEN EXCLUDED.arrival_delay_sec IS NOT NULL OR EXCLUDED.departure_delay_sec IS NOT NULL
+      THEN EXCLUDED.departure_delay_sec
+    ELSE gtfs_rt_trip_updates.departure_delay_sec
+  END,
   schedule_relationship = EXCLUDED.schedule_relationship,
   last_seen_at = EXCLUDED.last_seen_at,
   observation_count = gtfs_rt_trip_updates.observation_count + 1;
