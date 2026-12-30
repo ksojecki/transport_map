@@ -1,17 +1,17 @@
-/** Roughly 100 km around Gdańsk, the reach of the train network the planner covers. */
+/** The Pomeranian voivodeship with a margin: the area the timetable, POLREGIO stops and address extract cover. */
 export const TARGET_REGION_BOUNDS = {
   south: 53.45,
-  west: 17.1,
+  west: 16.65,
   north: 55.25,
   east: 20.2,
 } as const;
 
-/** The area users can pan over and start from: Pelplin on the south edge, Lębork west, Elbląg east. */
+/** The area users can pan over and start from: the Pomeranian voivodeship, with a small margin. */
 export const MAP_BOUNDS = {
-  south: 53.92,
-  west: 17.72,
-  north: 54.85,
-  east: 19.43,
+  south: 53.45,
+  west: 16.65,
+  north: 54.9,
+  east: 19.7,
 } as const;
 
 /** Same-origin URL of the self-hosted vector basemap (PMTiles, read with HTTP Range requests). */

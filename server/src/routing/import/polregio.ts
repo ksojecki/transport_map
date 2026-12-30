@@ -1,18 +1,6 @@
 import { createReadStream } from 'node:fs';
+import { TARGET_REGION_BOUNDS } from '@ksojecki/transport-heat-map-shared';
 import { createGtfsParser } from './gtfs-csv.ts';
-
-const gdanskCenter = { lat: 54.352, lon: 18.646 };
-const polregioRadiusKm = 100;
-const radians = (degrees: number) => (degrees * Math.PI) / 180;
-
-function distanceKm(lat: number, lon: number): number {
-  const dLat = radians(lat - gdanskCenter.lat);
-  const dLon = radians(lon - gdanskCenter.lon);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(radians(gdanskCenter.lat)) * Math.cos(radians(lat)) * Math.sin(dLon / 2) ** 2;
-  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 
 export type PolregioSections = {
   localStops: Set<string>;
@@ -22,20 +10,23 @@ export type PolregioSections = {
   sections: Map<string, string[]>;
 };
 
+/** False for NaN, so a row without coordinates never matches. */
+function inTargetRegion(lat: number, lon: number): boolean {
+  return (
+    lat >= TARGET_REGION_BOUNDS.south &&
+    lat <= TARGET_REGION_BOUNDS.north &&
+    lon >= TARGET_REGION_BOUNDS.west &&
+    lon <= TARGET_REGION_BOUNDS.east
+  );
+}
+
 async function readLocalStops(stopsPath: string): Promise<Set<string>> {
   const localStops = new Set<string>();
   const stopParser = createReadStream(stopsPath).pipe(createGtfsParser(() => {}));
   for await (const row of stopParser as AsyncIterable<Record<string, string>>) {
     const lat = Number(row.stop_lat);
     const lon = Number(row.stop_lon);
-    if (
-      row.stop_id &&
-      Number.isFinite(lat) &&
-      Number.isFinite(lon) &&
-      Math.abs(lat) <= 90 &&
-      Math.abs(lon) <= 180 &&
-      distanceKm(lat, lon) <= polregioRadiusKm
-    ) {
+    if (row.stop_id && inTargetRegion(lat, lon)) {
       localStops.add(row.stop_id);
     }
   }

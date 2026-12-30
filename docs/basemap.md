@@ -9,7 +9,7 @@ The map draws a self-hosted vector basemap instead of OpenStreetMap raster tiles
 ```sh
 pnpm --filter=@ksojecki/transport-heat-map-server setup:basemap
 # pmtiles extract https://build.protomaps.com/<YYYYMMDD>.pmtiles basemap.pmtiles \
-#   --bbox=17.72,53.92,19.43,54.85 --maxzoom=13
+#   --bbox=16.65,53.45,19.7,54.9 --maxzoom=13
 ```
 
 - The bbox is `MAP_BOUNDS` (`west,south,east,north`). The script probes today and the previous seven days for the newest build (the bucket keeps a week) and logs the build date. Set `BASEMAP_BUILD_DATE=YYYYMMDD` to pin one; `PMTILES_BIN` overrides the binary.
@@ -48,7 +48,7 @@ Measured on build `20261102` in headless Chrome with a cold cache (same requests
 | +3 zoom-ins (city) | 1.23 MB   | 885 KB       | 506 KB | -59%                |
 | Max zoom (15)      | 1.61 MB   | 1.23 MB      | 506 KB | -69%                |
 
-The extract at zoom 14 over the full region was 114 MB (15 s); slimming brought it to 51 MB, and cutting the extract to `MAP_BOUNDS` brings the file to 21 MB. Stopping at data zoom 13, skipping data zoom 0-8, dropping `pois` and lighter overview landuse bring it to 10 MB; the build takes about 12 s. The map stays legible: roads, rail, water, labels and large land-use blocks remain; building outlines and the thin footpath network are gone, so zoom 13 and 15 look cleaner and emptier. Only the Gdańsk-Gdynia centre was inspected.
+The extract at zoom 14 over the full region was 114 MB (15 s); slimming brought it to 51 MB. The shipped file covers the current `MAP_BOUNDS` (the Pomeranian voivodeship with a margin) at data zoom 9-13: 25.9 MB, built 2026-12-30 (build `20261230`) in about 18 s on the development machine, with `pmtiles verify` passing and the header bounds equal to `MAP_BOUNDS`. The earlier 10 MB and 21 MB figures were for the former, smaller bounds. The map stays legible: roads, rail, water, labels and large land-use blocks remain; building outlines and the thin footpath network are gone, so zoom 13 and 15 look cleaner and emptier. Only the Gdańsk-Gdynia centre was inspected.
 
 ## Serving
 
@@ -61,7 +61,7 @@ The `/api` prefix keeps the Vite dev proxy and the JSON 404 behaviour working. T
 
 ## Client
 
-`web/src/map/draw/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so zoom and the coverage drawing are unchanged. `maxBounds` and the address search use `MAP_BOUNDS` (shared `region.ts`): Pelplin on the south edge, Lębork west, Elbląg east, the stop extent to the north. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
+`web/src/map/draw/basemapLayer.ts` creates a `protomaps-leaflet` layer with the `grayscale` flavor, which matches the former grayscale raster look. `CoverageMap` adds it inside the existing Leaflet map, so zoom and the coverage drawing are unchanged. `maxBounds` and the address search use `MAP_BOUNDS` (shared `region.ts`): the Pomeranian voivodeship with a small margin. protomaps-leaflet renders to canvas and is in maintenance mode upstream; MapLibre GL is the upstream recommendation if Leaflet is ever replaced.
 
 ## Refresh
 

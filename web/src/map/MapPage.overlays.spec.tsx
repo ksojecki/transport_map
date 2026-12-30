@@ -59,15 +59,14 @@ describe('MapPage map overlays', () => {
         screen.queryByRole('heading', { name: 'What can you reach without a car?' }),
       ).toBeNull(),
     );
-    await screen.findByText('Area', {}, { timeout: 5000 });
+    await screen.findByText('Gdańsk', {}, { timeout: 5000 });
 
     const toggle = screen.getByRole('button', { name: 'Show details' });
-    expect(screen.queryByText('Reachable area')).toBeNull();
+    expect(screen.queryByRole('term')).toBeNull();
     await user.click(toggle);
-    expect(screen.getByText('Reachable area')).toBeTruthy();
-    expect(screen.getByText('Districts reached')).toBeTruthy();
+    expect(screen.getByRole('term').textContent).toBe('Gdańsk');
     await user.click(screen.getByRole('button', { name: 'Hide details' }));
-    expect(screen.queryByText('Reachable area')).toBeNull();
+    expect(screen.queryByRole('term')).toBeNull();
   }, 10_000);
 
   it('shows zero reachable stops as a result, not only a message', async () => {
@@ -78,6 +77,6 @@ describe('MapPage map overlays', () => {
 
     const summary = await screen.findByText('0 km²', {}, { timeout: 5000 });
     expect(summary).toBeTruthy();
-    expect(screen.getByText(/^0\/\d+$/)).toBeTruthy();
+    expect(screen.getByText('0% of the town’s area')).toBeTruthy();
   });
 });

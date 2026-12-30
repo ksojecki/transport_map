@@ -4,7 +4,7 @@ The heat-map server answers every request from one prebuilt binary file, `data/t
 
 ## Why
 
-The production container has a 256 MB memory limit. The first design read GTFS data from SQLite (`gtfs.sqlite`, about 514 MB) and rebuilt JS objects from a SQL join on cache misses. The follow-up plan is in [`docs/architecture/heatmap-typed-timetable-store-plan.md`](heatmap-typed-timetable-store-plan.md).
+The production container has a 512 MiB memory limit (256 MB when the store was designed). The first design read GTFS data from SQLite (`gtfs.sqlite`, about 514 MB) and rebuilt JS objects from a SQL join on cache misses. The follow-up plan is in [`docs/architecture/heatmap-typed-timetable-store-plan.md`](heatmap-typed-timetable-store-plan.md).
 
 Problems the store removes:
 
@@ -24,13 +24,15 @@ Measured in this work:
 
 The cgroup rows compare the image that still shipped `gtfs.sqlite` with the image that ships only `timetable.bin`. The heap limit is set in the [`Dockerfile`](../Dockerfile) (`ENV NODE_OPTIONS=--max-old-space-size=96`) for both heat-map targets. The `timetable.bin` in a local `data/` directory was 9.05 MB when this page was written; the exact size depends on the feed snapshot.
 
+Measured on 2026-12-31 with eight feeds (`timetable.bin` 10.5 MB) at a 512 MiB limit without swap, using the release image on podman (arm64) with telemetry off. Load: 90-minute requests from Gdańsk and Słupsk, 180 s one at a time and then 180 s with five clients; one run added address search and basemap range requests, one was coverage only. The cgroup peak was 306 MiB in the mixed run and 297 MiB in the coverage-only run, with no OOM and no failed requests. Anonymous memory peaked at 165 MiB; page cache, which the kernel can reclaim, was about 119 MiB at the highest sample. At the former 256 MB limit the container filled the limit without being killed (peak 256.0 MiB, anonymous peak 165 MiB; an earlier data build with a different Tczew feed).
+
 ## End-to-end flow
 
 ### Build and deploy
 
 ```mermaid
 flowchart TD
-  feeds["GTFS feeds (gdansk, gdynia, skm, polregio)"] --> setup["import/setup.ts: download, parse, stage"]
+  feeds["GTFS feeds (import/feeds.ts)"] --> setup["import/setup.ts: download, parse, stage"]
   setup --> sqlite["stage/gtfs.sqlite"]
   sqlite --> build["buildTimetableStore (timetable-store-build.ts)"]
   build --> tmp["timetable.bin.tmp-pid"]
@@ -320,4 +322,4 @@ The server never rebuilds the store at runtime and the image has no SQLite, so a
 - Width limits: services, routes, stops, patterns and providers up to 65536; trips and rows up to 2^32; file under 4 GiB.
 - Rows with unparsable times or non-finite coordinates are skipped (but they still mark their service as having rows).
 - `departuresAt` sorts with packed (departure, row) keys when the span allows it, and falls back to a comparator sort otherwise.
-- Memory budget: the 96 MB heap is tight. The store is read into one `Buffer`; the per-request allocation (about 90 MB for 90 minutes) is the main pressure. Changes that add per-request allocation or per-row object caches need a cgroup measurement in a 256 MB container before merging.
+- Memory budget: the 96 MB heap is tight. The store is read into one `Buffer`; the per-request allocation (about 90 MB for 90 minutes) is the main pressure. Changes that add per-request allocation or per-row object caches need a cgroup measurement in a 512 MiB container before merging.

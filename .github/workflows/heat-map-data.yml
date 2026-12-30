@@ -1,10 +1,11 @@
 name: Heat Map data
 
 # Builds the Transport Heat Map data image (timetable, benchmarks, address index, basemap) only when a
-# GTFS feed or the importer changes. The Release workflow copies it into the app image.
+# GTFS feed or the importer changes. The Release workflow copies it into the app image. Runs on Sunday
+# and Wednesday, because the Bytów feed covers only about two weeks.
 on:
   schedule:
-    - cron: '0 3 * * 0'
+    - cron: '0 3 * * 0,3'
   workflow_dispatch:
     inputs:
       force:

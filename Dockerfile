@@ -18,7 +18,7 @@ RUN pnpm --filter=@ksojecki/transport-heat-map-collector deploy --prod --legacy 
 
 FROM ${NODE_IMAGE} AS runtime-base
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
-# 256 MB container limit: 96 MB was the lowest heap that survived worst-case load; 80 MB crashed.
+# 512 MiB container limit. Under the former 256 MB limit, 96 MB was the lowest heap that survived worst-case load; 80 MB crashed.
 ENV NODE_OPTIONS=--max-old-space-size=96
 WORKDIR /app
 RUN apk add --no-cache libstdc++ \

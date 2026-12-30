@@ -4,12 +4,16 @@ import type { TFunction } from 'i18next';
 import { Toast, ToastRegion, type StatusPurpose } from '@ksojecki/purpose-ui/feedback';
 import { formatDate, type AppLocale } from '../../i18n/locale';
 import { useAppLocale } from '../../i18n/useAppLocale';
+import type { AddressPoint } from '../api';
 import type { AddressStatus } from '../hooks/useAddressPicker';
 import type { CoverageState } from '../hooks/useCoverage';
 import { MAP_NS } from '../i18n';
+import { dataSourceLinks } from '../../projectConfig';
 import { describeError } from './describeError';
 
 const TOAST_VISIBLE_MS = 8000;
+/** A local source's missing-data warning matters only to starts near its town. */
+const LOCAL_WARNING_RADIUS_METERS = 15_000;
 
 interface ToastMessage {
   id: string;
@@ -33,6 +37,24 @@ function addressMessages(status: AddressStatus, t: TFunction): ToastMessage[] {
   }
 }
 
+/** Display name of a timetable feed id, as in the source credits; the raw id for an unknown feed. */
+function providerName(provider: string): string {
+  return dataSourceLinks.find((link) => link.id === provider)?.label ?? provider;
+}
+
+/** Equirectangular distance; accurate far beyond the 15 km it is compared with. */
+function distanceMeters(from: AddressPoint, to: { latitude: number; longitude: number }): number {
+  const north = (to.latitude - from.latitude) * 110540;
+  const east = (to.longitude - from.longitude) * 111320 * Math.cos((from.latitude * Math.PI) / 180);
+  return Math.hypot(north, east);
+}
+
+/** Local sources (with a `center`) warn only near their town; all others always warn. */
+function isWarningRelevant(provider: string, origin: AddressPoint): boolean {
+  const center = dataSourceLinks.find((link) => link.id === provider)?.center;
+  return !center || distanceMeters(origin, center) <= LOCAL_WARNING_RADIUS_METERS;
+}
+
 function coverageMessages(state: CoverageState, t: TFunction, locale: AppLocale): ToastMessage[] {
   switch (state.phase) {
     case 'needAddress':
@@ -48,22 +70,25 @@ function coverageMessages(state: CoverageState, t: TFunction, locale: AppLocale)
         },
       ];
     case 'ready': {
-      // Non-ok statuses are valid results, shown inline by ResultNotice.
-      if (state.data.status !== 'ok') {
+      // Other non-ok statuses are valid results, shown inline by ResultNotice.
+      if (state.data.status !== 'ok' && state.data.status !== 'no_origin_stops') {
         return [];
       }
       return state.data.coverage.providers
-        .filter((item) => item.status === 'outside_coverage')
+        .filter(
+          (item) =>
+            item.status === 'outside_coverage' && isWarningRelevant(item.provider, state.origin),
+        )
         .map((item) => ({
           id: `provider-${item.provider}`,
           text:
             item.start && item.end
               ? t('results.providerOutside', {
-                  provider: item.provider,
+                  provider: providerName(item.provider),
                   start: formatDate(item.start, locale),
                   end: formatDate(item.end, locale),
                 })
-              : t('results.providerOutsideUnknown', { provider: item.provider }),
+              : t('results.providerOutsideUnknown', { provider: providerName(item.provider) }),
           tone: 'warning',
         }));
     }

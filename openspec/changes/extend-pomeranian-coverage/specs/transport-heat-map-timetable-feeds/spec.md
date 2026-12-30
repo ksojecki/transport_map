@@ -18,7 +18,7 @@ The planner SHALL use the timetables of ZTM Gdańsk, ZKM Gdynia, SKM, POLREGIO, 
 #### Scenario: Unofficial source
 
 - **WHEN** a user reads the source credits
-- **THEN** the credits show that the Tczew and Bytów data is unofficial
+- **THEN** the credits show that the Bytów data is unofficial
 
 ### Requirement: Required sources protect the published data
 
@@ -54,5 +54,24 @@ The available date range SHALL end at the earliest end date of the required sour
 
 #### Scenario: Short optional feed
 
-- **WHEN** the required feeds end on 13 January and the Tczew feed ends on 9 January
+- **WHEN** the required feeds end on 13 January and the Bytów feed ends on 9 January
 - **THEN** users can pick dates up to 13 January
+
+### Requirement: Missing-data warnings are relevant to the start
+
+When a source has no timetable data for the chosen day, the map SHALL name it in a warning. For MZK Wejherowo, ZIM Słupsk, Tczew and Bytów it SHALL do so only when the start is within 15 km of that source's town.
+
+#### Scenario: Start near the local source
+
+- **WHEN** MZK Wejherowo has no data for the chosen day and the start is in Wejherowo
+- **THEN** a warning names MZK Wejherowo
+
+#### Scenario: Start far from the local source
+
+- **WHEN** MZK Wejherowo has no data for the chosen day and the start is in Gdańsk
+- **THEN** no warning names MZK Wejherowo
+
+#### Scenario: Required source
+
+- **WHEN** ZKM Gdynia has no data for the chosen day and the start is in Słupsk
+- **THEN** a warning names ZKM Gdynia

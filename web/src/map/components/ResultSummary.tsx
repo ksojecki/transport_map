@@ -1,19 +1,18 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@ksojecki/purpose-ui/actions';
+import { Button, ExpandToggle } from '@ksojecki/purpose-ui/actions';
 import { TbChevronDown } from 'react-icons/tb';
-import { Badge, Progress } from '@ksojecki/purpose-ui/feedback';
-import { Metric, MetricGroup } from '@ksojecki/purpose-ui/data';
 import { Card } from '@ksojecki/purpose-ui/layout';
 import { Paragraph } from '@ksojecki/purpose-ui/typography';
 import type { AccessBenchmarkResponse } from '@ksojecki/transport-heat-map-shared';
-import { useAppLocale } from '../../i18n/useAppLocale';
-import { summarizeAccess, type AccessComparison, type AccessSummary } from '../accessSummary';
+import { compareWithTricity } from '../accessSummary';
 import { MAP_NS } from '../i18n';
-import { formatCount } from '../journey';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import type { CoverageState } from '../hooks/useCoverage';
+import type { PlaceAccess } from '../hooks/useResultSummary';
 import type { TravelOptions } from '../hooks/useTravelOptions';
+import { CompactPlaces, PlaceList } from './PlaceReachSummary';
+import { TricityComparisonDetails } from './TricityComparison';
 
 export type ReadyCoverage = Extract<CoverageState, { phase: 'ready' }>;
 
@@ -22,214 +21,44 @@ export function hasStopCount(ready: ReadyCoverage | null): ready is ReadyCoverag
   return ready?.data.status === 'ok' || ready?.data.status === 'no_origin_stops';
 }
 
-const ONE_DECIMAL: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
-const PERCENT: Intl.NumberFormatOptions = { style: 'percent', signDisplay: 'exceptZero' };
-
 interface ResultSummaryProps {
   options: TravelOptions;
   ready: ReadyCoverage | null;
+  /** `undefined` while the place boundaries load, `null` when they cannot be loaded. */
+  places: PlaceAccess | null | undefined;
 }
 
-interface OverlayProps extends ResultSummaryProps {
+interface DetailedSummaryProps extends ResultSummaryProps {
   /** `undefined` while the benchmark is loading, `null` when none exists for these settings. */
   benchmark: AccessBenchmarkResponse | null | undefined;
 }
 
-/** Above the Tricity average reads as success, below as warning; within 5% or without an average stays neutral. */
-function comparisonPurpose(ratio: number | null): 'success' | 'warning' | 'neutral' {
-  if (ratio === null || Math.abs(ratio - 1) <= 0.05) {
-    return 'neutral';
-  }
-  return ratio > 1 ? 'success' : 'warning';
-}
+/** Expanded body: every place, then the Tricity comparison for a start in the Tricity. */
+function ResultDetails({
+  options,
+  ready,
+  places,
+  benchmark,
+}: DetailedSummaryProps & { ready: ReadyCoverage; places: PlaceAccess }) {
+  const comparison = compareWithTricity(ready, options, benchmark ?? null, places.own);
 
-interface FigureComparison {
-  own: number;
-  vsAverage: number | null;
-  shareOfBest: number | null;
-  average: number;
-  best: number;
-}
-
-function areaComparison(access: AccessSummary, comparison: AccessComparison): FigureComparison {
-  return {
-    own: access.areaKm2,
-    vsAverage: comparison.areaVsAverage,
-    shareOfBest: comparison.areaShareOfBest,
-    average: comparison.average.areaKm2,
-    best: comparison.best.areaKm2,
-  };
-}
-
-function districtsComparison(
-  access: AccessSummary,
-  comparison: AccessComparison,
-): FigureComparison {
-  return {
-    own: access.districtsReached,
-    vsAverage: comparison.districtsVsAverage,
-    shareOfBest: comparison.districtsShareOfBest,
-    average: comparison.average.districtsReached,
-    best: comparison.best.districtsReached,
-  };
-}
-
-/** Fill is this figure's share of the best district, the tick marks the average. Renders nothing without a best. */
-function ComparisonBar({ comparison }: { comparison: FigureComparison }) {
-  const { t } = useTranslation(MAP_NS);
-  if (comparison.shareOfBest === null) {
-    return null;
-  }
   return (
-    <div className="min-w-0 flex-1">
-      <Progress
-        label={t('overlay.shareOfBest')}
-        marker={(comparison.average / comparison.best) * 100}
-        purpose={comparisonPurpose(comparison.vsAverage)}
-        value={comparison.shareOfBest * 100}
-      />
+    <div className="grid gap-3">
+      <PlaceList places={places} />
+      {comparison ? <TricityComparisonDetails comparison={comparison} /> : null}
     </div>
   );
 }
 
-/** One collapsed figure: a muted label above its bar and value. */
-function CompactFigure({
-  comparison,
-  label,
-  value,
-}: {
-  comparison: FigureComparison | null;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="grid min-w-0 gap-1">
-      <Paragraph className="text-xs" tone="muted">
-        {label}
-      </Paragraph>
-      <div className="flex min-w-0 items-center gap-2">
-        {comparison ? <ComparisonBar comparison={comparison} /> : null}
-        <span className="font-semibold whitespace-nowrap">{value}</span>
-      </div>
-    </div>
-  );
-}
-
-interface AccessFigureProps {
-  label: string;
-  value: string;
-  unit: 'km2' | 'count';
-  comparison: FigureComparison | null;
-}
-
-/** One expanded figure; with a comparison it adds the difference to average, the bar and a legend. */
-function AccessFigure({ label, value, unit, comparison }: AccessFigureProps) {
-  const { t } = useTranslation(MAP_NS);
-  const locale = useAppLocale();
-  if (!comparison) {
-    return <Metric className="p-0" label={label} value={value} />;
-  }
-  const amount = (n: number) => {
-    const text = formatCount(n, locale, ONE_DECIMAL);
-    return unit === 'km2' ? t('overlay.areaValue', { value: text }) : text;
-  };
-  return (
-    <Metric
-      className="p-0"
-      description={
-        <div className="grid gap-2">
-          {comparison.vsAverage === null ? null : (
-            <Badge
-              className="justify-self-start"
-              purpose={comparisonPurpose(comparison.vsAverage)}
-              size="sm"
-              variant="soft"
-            >
-              {t('overlay.vsAverage', {
-                percent: formatCount(comparison.vsAverage - 1, locale, PERCENT),
-              })}
-            </Badge>
-          )}
-          <ComparisonBar comparison={comparison} />
-          <Paragraph className="text-xs" tone="muted">
-            {t('overlay.legend', {
-              you: amount(comparison.own),
-              average: amount(comparison.average),
-              best: amount(comparison.best),
-            })}
-          </Paragraph>
-        </div>
-      }
-      label={label}
-      value={value}
-    />
-  );
-}
-
-/** Collapsed card body: the two figures side by side. */
-function CompactSummary({ access }: { access: AccessSummary }) {
-  const { t } = useTranslation(MAP_NS);
-  const locale = useAppLocale();
-  const { comparison } = access;
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      <CompactFigure
-        comparison={comparison ? areaComparison(access, comparison) : null}
-        label={t('overlay.areaLabel')}
-        value={t('overlay.areaValue', {
-          value: formatCount(access.areaKm2, locale, ONE_DECIMAL),
-        })}
-      />
-      <CompactFigure
-        comparison={comparison ? districtsComparison(access, comparison) : null}
-        label={t('overlay.districtsReached')}
-        value={t('overlay.districtsCompact', {
-          reached: access.districtsReached,
-          total: access.districtCount,
-        })}
-      />
-    </div>
-  );
-}
-
-/** Expanded card body: one metric block per figure. */
-function AccessDetails({ access }: { access: AccessSummary }) {
-  const { t } = useTranslation(MAP_NS);
-  const locale = useAppLocale();
-  const { comparison } = access;
-  return (
-    <MetricGroup vertical>
-      <AccessFigure
-        comparison={comparison ? areaComparison(access, comparison) : null}
-        label={t('overlay.reachableArea')}
-        unit="km2"
-        value={t('overlay.areaValue', {
-          value: formatCount(access.areaKm2, locale, ONE_DECIMAL),
-        })}
-      />
-      <AccessFigure
-        comparison={comparison ? districtsComparison(access, comparison) : null}
-        label={t('overlay.districtsReached')}
-        unit="count"
-        value={t('overlay.districtsValue', {
-          reached: access.districtsReached,
-          total: access.districtCount,
-        })}
-      />
-    </MetricGroup>
-  );
-}
-
-/** Desktop result card in the top right corner of the map; expands to show the access details. */
-export function ResultSummaryOverlay({ options, ready, benchmark }: OverlayProps) {
+/** Desktop result card in the top right corner of the map; expands to show every place. */
+export function ResultSummaryOverlay(props: DetailedSummaryProps) {
+  const { ready, places } = props;
   const { t } = useTranslation(MAP_NS);
   const [expanded, setExpanded] = useState(false);
   const isDesktop = useIsDesktop();
   if (!isDesktop || !hasStopCount(ready)) {
     return null;
   }
-  const access = summarizeAccess(ready, options, benchmark ?? null);
-
   return (
     <div className="absolute top-6 right-6 z-[1000] w-96 max-w-[calc(100%-3rem)]">
       <Card size="sm">
@@ -240,11 +69,22 @@ export function ResultSummaryOverlay({ options, ready, benchmark }: OverlayProps
                 {t('results.status.no_origin_stops')}
               </Paragraph>
             ) : null}
-            {expanded ? <AccessDetails access={access} /> : <CompactSummary access={access} />}
+            {expanded && places ? (
+              <section
+                aria-label={t('places.listLabel')}
+                className="max-h-[60dvh] overflow-y-auto"
+                tabIndex={0}
+              >
+                <ResultDetails {...props} places={places} ready={ready} />
+              </section>
+            ) : (
+              <CompactPlaces places={places} />
+            )}
           </div>
           <Button
             aria-expanded={expanded}
             aria-label={t(expanded ? 'overlay.collapse' : 'overlay.expand')}
+            disabled={!places}
             onClick={() => setExpanded((value) => !value)}
             size="sm"
             purpose="neutral"
@@ -261,18 +101,44 @@ export function ResultSummaryOverlay({ options, ready, benchmark }: OverlayProps
   );
 }
 
-/** The sheet header: the comparison bars plus the journey limit, or null so the sheet renders no empty description. */
-export function sheetSummary(
-  options: TravelOptions,
-  ready: ReadyCoverage | null,
-  benchmark: AccessBenchmarkResponse | null | undefined,
-) {
+/** The expandable list at the top of the phone sheet body; the sheet header cannot hold a button. */
+export function SheetResultDetails(props: DetailedSummaryProps) {
+  const { ready, places } = props;
+  const { t } = useTranslation(MAP_NS);
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+
+  if (!hasStopCount(ready) || !places) {
+    return null;
+  }
+
+  return (
+    <div className="grid gap-2">
+      <ExpandToggle
+        controls={id}
+        expanded={expanded}
+        fullWidth
+        label={t(expanded ? 'overlay.collapse' : 'overlay.expand')}
+        onExpandedChange={setExpanded}
+        purpose="neutral"
+        showLabel
+        size="sm"
+      />
+      <div hidden={!expanded} id={id}>
+        {expanded ? <ResultDetails {...props} places={places} ready={ready} /> : null}
+      </div>
+    </div>
+  );
+}
+
+/** The sheet header: the own place plus the journey limit, or null so the sheet renders no empty description. */
+export function sheetSummary({ options, ready, places }: ResultSummaryProps) {
   if (!hasStopCount(ready)) {
     return null;
   }
   return (
     <span className="grid w-full gap-1 px-3 text-left text-sm font-normal">
-      <CompactSummary access={summarizeAccess(ready, options, benchmark ?? null)} />
+      <CompactPlaces places={places} />
       <MinutesNote minutes={options.journeyLimit} />
     </span>
   );

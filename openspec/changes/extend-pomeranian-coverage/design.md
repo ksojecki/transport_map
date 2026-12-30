@@ -4,9 +4,9 @@
 
 - `importTables` and the calendar functions loop over the constant `feeds` list, and any feed error aborts the import.
 - `coverageCap` cuts the whole timetable to the feed that ends first.
-- Feeds checked on 2026-12-30: Wejherowo ends 2027-12-31, Słupsk 2027-02-28, Tczew and Bytów 2027-01-09 (a 14-day window generated on 2026-12-27). ZTM Gdańsk ends 2027-01-13. All four new feeds have the columns the importer requires.
+- Feeds checked on 2026-12-30: Wejherowo ends 2027-12-31, Słupsk 2027-02-28, Tczew 2027-02-10, Bytów 2027-01-09 (a 14-day window generated on 2026-12-27). ZTM Gdańsk ends 2027-01-13. All four new feeds have the columns the importer requires.
 - `accessFor` counts reach only inside a fixed Tricity box, so an address in Słupsk would get 0 km² and 0 districts. The web app calls it on every change of the journey limit.
-- Memory: 256 MB container, 96 MB heap. `docs/timetable-store.md` requires a cgroup measurement when allocation grows.
+- Memory: 512 MiB container (the limit in `deploy-cloud-run.yml`), 96 MB heap. The docs said 256 MB until this change; the app already filled that limit before it, without crashing. Corrected by the owner's decision on 2026-12-31. `docs/timetable-store.md` requires a cgroup measurement when allocation grows.
 
 ## Goals / Non-Goals
 
@@ -22,14 +22,16 @@
 | ----------- | ---------------------------------------------- |
 | `wejherowo` | `https://mkuran.pl/gtfs/wejherowo.zip`         |
 | `slupsk`    | `https://data.odt.org.pl/gtfs/slupsk-gtfs.zip` |
-| `tczew`     | `https://files.girlc.at/gtfs/tczew.zip`        |
+| `tczew`     | the operator's file, see below                 |
 | `bytow`     | `https://files.girlc.at/gtfs/bytow.zip`        |
 
 Słupsk uses the ODT mirror because the official link contains the publication date and changes with each release. Both files were byte-identical on 2026-12-30.
 
+Tczew uses the GTFS file of its operator, Relobus, on `time4busplatform.com`. The city links it on its [open data page](https://komunikacja.tczew.pl/17-2/), with the access key in the address, so the key is public and stays in `feeds.ts`. If the city changes the key, the feed is skipped with a warning until the address is updated. Alternatives rejected: the city's own file covers three months, but its address changes with each release and it lacks line 50 to Gdańsk; the unofficial `files.girlc.at` file covers 14 days. Decided by the owner on 2026-12-30.
+
 **2. A skipped feed is removed from the import's sources.** Later steps loop over the feeds that still have source files. Table and header checks for an optional feed run before any of its rows are written; an expired one has its calendar rows deleted. A row-level parse error in an optional feed also removes all of that feed's rows. Alternative rejected: importing each feed into its own database, which is more code for the same result.
 
-**3. Only required feeds set the date cap.** Otherwise the Tczew and Bytów window would shorten the range for everyone. The cost: on the last days of the range those two towns can lack buses.
+**3. Only required feeds set the date cap.** Otherwise the Bytów window would shorten the range for everyone. The cost: on the last days of the range Bytów can lack buses.
 
 **4. The data build runs on Sunday and Wednesday.** This limits the gap from decision 3. The fingerprint uses `<id>:unavailable` for an optional feed that cannot be downloaded, so the workflow continues and rebuilds when it returns.
 
@@ -47,15 +49,19 @@ Słupsk uses the ODT mirror because the official link contains the publication d
 
 **11. Boundaries are one generated file in the repository.** A script builds it from OpenStreetMap: `admin_level` 7 for gminas and 8 for towns inside urban-rural gminas. On 2026-12-30 OpenStreetMap held 123 level-7 units for the voivodeship, and all 12 sampled towns had a level-8 boundary. Outlines are simplified to about 50 m and loaded only on the map page. Boundaries rarely change, so the file is not part of the weekly build. Alternative rejected: circles around town centres, which make the share of area meaningless.
 
+**12. Places end at the coastline.** Administrative boundaries include internal sea waters: Gdańsk covers 681 km² inside its boundary, most of it the Gulf, so its share would look far too low. The generator therefore stores the OpenStreetMap coastline next to the boundaries, and both km² and share count only cells inside the place and on land. The start and the stops are still matched to the administrative boundary, so piers and quays belong to their town. Lakes, rivers and forests still count. The Tricity comparison keeps its existing method, because changing it would invalidate the benchmark files, so its km² can differ slightly from the list. Decided by the owner on 2026-12-30.
+
+**13. A local source's "no timetable data" warning appears only for starts within 15 km of its town.** MZK Wejherowo has no trips in January 2027, so without a limit every search in the region would repeat that warning all month. `projectConfig.ts` holds one centre point for each of the four local sources; 15 km takes in the neighbouring places their buses serve, such as Rumia; only line 50 from Tczew to Gdańsk goes further. ZIM Słupsk does not serve Ustka, 17 km away, so starts there get no warning about it. Gdańsk, Gdynia, SKM and POLREGIO always warn. The cost: someone travelling from Gdańsk to Wejherowo is not told that local buses are missing there. Decided by the owner on 2026-12-31.
+
 ## Risks / Trade-offs
 
-- [Memory exceeds 256 MB] → measure the built image before merging; stop and ask the owner if the peak is above 220 MiB.
+- [Memory exceeds 512 MiB] → measure the built image before merging; stop and ask the owner if the peak is above 440 MiB.
 - [Community feeds stop updating] → they are optional; the warning in the build log is the only signal.
 - [One failed download removes a town until the next build] → accepted; the next run is at most four days later, or it can be started by hand.
 - [The base map grows, by area about 2.8 times from 10 MB] → it is streamed from disk; record the measured size.
 - [Areas served only by PKS look unreachable] → stated on the landing page.
 - [Per-place calculation slows the journey-limit slider] → places whose bounding box no circle touches are skipped; the target is under 100 ms for a 90-minute Gdańsk result.
-- [The share includes forests and water inside a town, so 100% is not realistic] → the label says "of the town's area".
+- [The share includes forests and inland water inside a town, so 100% is not realistic] → the label says "of the town's area".
 
 ## Migration Plan
 

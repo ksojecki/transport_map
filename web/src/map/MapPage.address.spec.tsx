@@ -116,7 +116,9 @@ describe('MapPage address entry', () => {
     await user.type(screen.getByLabelText('Address'), 'Nowhere');
     await user.keyboard('{Enter}');
 
-    await waitFor(() => expect(screen.getByText(/was not found in Tricity/)).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText(/was not found in the Pomeranian Voivodeship/)).toBeTruthy(),
+    );
     expect(calculateCoverage).not.toHaveBeenCalled();
   });
 

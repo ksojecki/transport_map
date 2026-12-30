@@ -8,6 +8,7 @@
     "dev": "turbo run dev --filter=@ksojecki/transport-heat-map-server --filter=@ksojecki/transport-heat-map-web",
     "start": "pnpm --filter=@ksojecki/transport-heat-map-server setup:ensure && pnpm --filter=@ksojecki/transport-heat-map-server start",
     "setup": "pnpm --filter=@ksojecki/transport-heat-map-server setup",
+    "setup:place-boundaries": "node scripts/generate-place-boundaries.mjs",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "lint": "oxlint server web shared collector scripts --config .oxlintrc.json --deny-warnings",

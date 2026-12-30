@@ -5,8 +5,9 @@
     "outDir": "dist",
     "emitDeclarationOnly": false,
     "forceConsistentCasingInFileNames": true,
-    "types": []
+    "types": [],
+    "resolveJsonModule": true
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "src/placeBoundaries.json"],
   "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"]
 }

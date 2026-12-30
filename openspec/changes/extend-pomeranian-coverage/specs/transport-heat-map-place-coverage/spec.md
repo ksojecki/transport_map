@@ -51,7 +51,12 @@ The summary SHALL list every other town in the voivodeship that contains at leas
 
 ### Requirement: Area is counted inside each place
 
-The reachable area of a place SHALL count each point once and only within that place's boundary.
+The reachable area of a place SHALL count each point once and only within that place's boundary. The sea SHALL NOT count, neither in the reachable area nor in the place's total area.
+
+#### Scenario: Walking circle over the sea
+
+- **WHEN** a walking circle at a stop near the beach in Gdynia covers part of the Gulf
+- **THEN** only the land part counts, and the share is a share of the town's land area
 
 #### Scenario: Reach crosses a boundary
 

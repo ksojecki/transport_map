@@ -46,6 +46,17 @@ describe('MapLegend', () => {
     );
     expect(screen.getByRole('link', { name: 'ZKM Gdynia' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'SKM' })).toBeTruthy();
+
+    for (const [name, href] of [
+      ['MZK Wejherowo', 'https://mzkwejherowo.pl/'],
+      ['ZIM Słupsk', 'https://zimslupsk.pl/'],
+      ['Komunikacja Miejska Tczew', 'https://komunikacja.tczew.pl/'],
+      ['Komunikacja Miejska Bytów', 'https://www.bytow.pl/'],
+    ]) {
+      expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href);
+    }
+
+    expect(screen.getAllByText(/\(unofficial\)/)).toHaveLength(1);
     expect(screen.getByText(/\(not liable for use of its data\)/)).toBeTruthy();
   });
 

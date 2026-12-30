@@ -2,12 +2,12 @@ import { createReadStream } from 'node:fs';
 import type Database from 'better-sqlite3';
 import { namespaceId } from './namespace-id.ts';
 import { createGtfsParser } from './gtfs-csv.ts';
-import { feeds, type SourceFiles } from './feeds.ts';
-import { columns, quote, required, requiredColumns, type TableName } from './schema.ts';
+import { feeds, type Feed, type SourceFiles } from './feeds.ts';
+import { skipFeed } from './skip-feed.ts';
+import { columns, quote, required, type TableName } from './schema.ts';
 import type { PolregioSections } from './polregio.ts';
 import { eachInOrder } from './sequence.ts';
 
-type Feed = (typeof feeds)[number];
 type Row = Record<string, string>;
 
 export type ImportContext = {
@@ -133,7 +133,7 @@ function noteFeedVersion(table: TableName, row: Row, state: { feedVersion: strin
   }
 }
 
-/** Parses one source file into the staging table; returns its header and row count. */
+/** Parses one source file into the staging table; returns its row count. */
 async function readTable(
   ctx: ImportContext,
   feed: Feed,
@@ -143,8 +143,7 @@ async function readTable(
   filtered: boolean,
   state: { feedVersion: string | null },
 ) {
-  let headers: string[] = [];
-  const parser = createReadStream(entry).pipe(createGtfsParser((header) => (headers = header)));
+  const parser = createReadStream(entry).pipe(createGtfsParser(() => {}));
   const insert = ctx.db.prepare(
     `INSERT INTO ${quote(table)} (provider, ${columns[table].map(quote).join(', ')}) VALUES (${['?', ...columns[table].map(() => '?')].join(', ')})`,
   );
@@ -162,14 +161,10 @@ async function readTable(
       cause: error,
     });
   }
-  return { headers, count };
+  return count;
 }
 
-function checkTable(feed: Feed, table: TableName, headers: string[], count: number) {
-  const missing = (requiredColumns[table] ?? []).filter((field) => !headers.includes(field));
-  if (missing.length > 0) {
-    throw new Error(`${feed.id} ${table}.txt is missing columns: ${missing.join(', ')}`);
-  }
+function checkTable(feed: Feed, table: TableName, count: number) {
   if (count === 0 && (required as readonly string[]).includes(table)) {
     throw new Error(`${feed.id} has empty ${table}.txt`);
   }
@@ -187,23 +182,32 @@ async function importTable(
   if (!entry) {
     return;
   }
-  const { headers, count } = await readTable(ctx, feed, table, entry, selectors, filtered, state);
-  checkTable(feed, table, headers, count);
+  const count = await readTable(ctx, feed, table, entry, selectors, filtered, state);
+  checkTable(feed, table, count);
+}
+
+async function importFeed(ctx: ImportContext, feed: Feed, tables: TableName[], filtered: boolean) {
+  const state = { feedVersion: null as string | null };
+  const selectors = selectorsFor(ctx.db);
+  await eachInOrder(tables, (table) => importTable(ctx, feed, table, selectors, filtered, state));
+  if (!filtered) {
+    ctx.db
+      .prepare('INSERT INTO feeds (provider, imported_at, feed_version) VALUES (?, ?, ?)')
+      .run(feed.id, ctx.importedAt, state.feedVersion);
+  }
 }
 
 /**
- * Copies the given tables of every feed into the staging database. Filtered imports keep only
- * the rows of active services; unfiltered ones also record each feed's version.
+ * Copies the given tables of every remaining feed into the staging database. Filtered imports keep
+ * only the rows of active services; unfiltered ones also record each feed's version.
  */
 export async function importTables(ctx: ImportContext, tables: TableName[], filtered: boolean) {
-  await eachInOrder(feeds, async (feed) => {
-    const state = { feedVersion: null as string | null };
-    const selectors = selectorsFor(ctx.db);
-    await eachInOrder(tables, (table) => importTable(ctx, feed, table, selectors, filtered, state));
-    if (!filtered) {
-      ctx.db
-        .prepare('INSERT INTO feeds (provider, imported_at, feed_version) VALUES (?, ?, ?)')
-        .run(feed.id, ctx.importedAt, state.feedVersion);
+  const remaining = feeds.filter(({ id }) => ctx.sources.has(id));
+  await eachInOrder(remaining, async (feed) => {
+    try {
+      await importFeed(ctx, feed, tables, filtered);
+    } catch (error) {
+      skipFeed(feed, error, ctx.sources, ctx.db);
     }
   });
 }

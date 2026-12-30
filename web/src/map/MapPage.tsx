@@ -8,13 +8,18 @@ import { CoverageMap } from './components/CoverageMap';
 import { EmptyStateOverlay } from './components/MapOverlays';
 import { MapCredits, MapCreditsBox, MapLegend } from './components/MapLegend';
 import { ResultNotice } from './components/ResultNotice';
-import { hasStopCount, ResultSummaryOverlay, sheetSummary } from './components/ResultSummary';
+import {
+  hasStopCount,
+  ResultSummaryOverlay,
+  SheetResultDetails,
+  sheetSummary,
+} from './components/ResultSummary';
 import { StatusToasts } from './components/StatusToasts';
 import { TravelOptionsPanel } from './components/TravelOptionsPanel';
-import { useAccessBenchmark } from './hooks/useAccessBenchmark';
 import { useAddressPicker } from './hooks/useAddressPicker';
 import { useCoverage, type CoverageState } from './hooks/useCoverage';
 import { useIsDesktop } from './hooks/useIsDesktop';
+import { useResultSummary } from './hooks/useResultSummary';
 import { useRouteLines } from './hooks/useRouteLines';
 import { useTravelOptions } from './hooks/useTravelOptions';
 import { useTravelAvailability } from './hooks/useTravelAvailability';
@@ -152,8 +157,8 @@ export function MapPage() {
     availability?.start && availability.end ? picker.point : null,
     options,
   );
-  const ready = state.phase === 'ready' ? state : null;
-  const benchmark = useAccessBenchmark(options);
+  const summary = useResultSummary(state, options);
+  const { ready } = summary;
   const isDesktop = useIsDesktop();
   const [sheetOpen, setSheetOpen] = useSheetOpen(hasStopCount(ready));
   const searchPanel = (
@@ -187,10 +192,13 @@ export function MapPage() {
           className="order-last max-h-[60dvh]"
           onOpenChange={setSheetOpen}
           open={sheetOpen}
-          summary={sheetSummary(options, ready, benchmark)}
+          summary={sheetSummary(summary)}
           title={t('address.sheetTitle')}
         >
-          <div className="flex flex-col gap-3 p-3">{searchPanel}</div>
+          <div className="flex flex-col gap-3 p-3">
+            <SheetResultDetails {...summary} />
+            {searchPanel}
+          </div>
         </BottomSheet>
       )}
 
@@ -204,7 +212,7 @@ export function MapPage() {
           <MapLegend includeRail={options.includeRail} />
         </div>
         <MapCreditsBox hidden={sheetOpen} />
-        <ResultSummaryOverlay benchmark={benchmark} options={options} ready={ready} />
+        <ResultSummaryOverlay {...summary} />
         <EmptyStateOverlay visible={!picker.point && state.phase !== 'loading'} />
         {state.phase === 'loading' ? (
           <output

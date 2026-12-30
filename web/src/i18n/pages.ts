@@ -2,8 +2,8 @@ export const pagesResources = {
   en: {
     landing: {
       title: 'Do I have any bus?',
-      region: 'Tricity',
-      lead: 'Enter an address and see where you can get by public transport within 30 minutes. It covers the Tricity and its surroundings only.',
+      region: 'Pomeranian Voivodeship',
+      lead: 'Enter an address and see where you can get by public transport within 30 minutes. It covers the Pomeranian Voivodeship only.',
       cta: 'Check an address',
       imageAlt: 'Map of Tricity showing how far you can travel by public transport',
       whyTitle: 'Where this map comes from',
@@ -28,6 +28,8 @@ export const pagesResources = {
       readingTitle: 'How to read the map',
       readingText:
         'The coloured area is your reach. The colour shows how long the trip takes: green means a short ride, yellow and red a longer one. Lines show the routes of the vehicles that take you there.',
+      resultText:
+        'The result card shows how much you can reach in each place. Your own town comes first, or your gmina if you start outside a town, then the other towns you can reach, largest area first. Each row gives the area of land in km² and its share of that place. For starts in Gdańsk, Gdynia and Sopot, the expanded card also compares the result with Tricity districts.',
       legendLabel: 'Travel time',
       legendShort: 'Short',
       legendMedium: 'Longer',
@@ -35,7 +37,7 @@ export const pagesResources = {
       limitsTitle: 'Simplifications',
       dataTitle: 'Data',
       limits: [
-        'Only the Tricity and the surrounding municipalities are covered. An address elsewhere will not be found.',
+        'The map covers the Pomeranian Voivodeship only. An address elsewhere will not be found. Most PKS and county (powiat) buses are missing, so a place served only by missing carriers can look unreachable.',
         'Walking to a stop is measured in a straight line, which is an approximation. In reality it may be longer, or even impossible because of terrain obstacles.',
         'Only the GTFS timetables listed below are used, for trams, buses, trolleybuses and, when selected, rail. Calculations respect the calendar, boarding and alighting rules and the chosen transfer time.',
         'We do not see delays, traffic jams or diversions. This is an illustrative map.',
@@ -44,6 +46,7 @@ export const pagesResources = {
       polregioBefore: 'POLREGIO data comes from POLREGIO S.A. (',
       polregioLink: 'timetable information',
       polregioAfter: '). POLREGIO S.A. is not responsible for how it is used.',
+      unofficial: 'unofficial',
       addressesTitle: 'Address search',
       addressesBefore: 'A local index built from address data © ',
       osmContributors: 'OpenStreetMap contributors',
@@ -64,8 +67,8 @@ export const pagesResources = {
   pl: {
     landing: {
       title: 'Czy mam jakiś autobus?',
-      region: 'Trójmiasto',
-      lead: 'Wpisz adres i zobacz dokąd dojedziesz komunikacją miejską w ciągu 30 minut. Działa tylko w Trójmieście i okolicach.',
+      region: 'Województwo pomorskie',
+      lead: 'Wpisz adres i zobacz dokąd dojedziesz komunikacją miejską w ciągu 30 minut. Działa tylko w województwie pomorskim.',
       cta: 'Sprawdź adres',
       imageAlt: 'Mapa Trójmiasta pokazująca, jak daleko dojedziesz komunikacją publiczną',
       whyTitle: 'Skąd ta mapa',
@@ -90,6 +93,8 @@ export const pagesResources = {
       readingTitle: 'Jak czytać mapę',
       readingText:
         'Kolorowy obszar to twój zasięg. Kolor mówi, ile trwa podróż: zielony oznacza krótką jazdę, żółty i czerwony coraz dłuższą. Linie pokazują trasy pojazdów, którymi tam dojedziesz.',
+      resultText:
+        'Karta z wynikiem pokazuje, jaką część każdego miejsca masz w zasięgu. Najpierw jest twoje miasto, a jeśli startujesz poza miastem, twoja gmina. Dalej są pozostałe miasta, do których dojedziesz, od największego obszaru. Przy każdym widać powierzchnię lądu w km² i jaka to część całego miejsca. Jeśli startujesz w Gdańsku, Gdyni lub Sopocie, po rozwinięciu karty zobaczysz też porównanie z dzielnicami Trójmiasta.',
       legendLabel: 'Czas podróży',
       legendShort: 'Krótki',
       legendMedium: 'Dłuższy',
@@ -97,7 +102,7 @@ export const pagesResources = {
       limitsTitle: 'Uproszczenia',
       dataTitle: 'Dane',
       limits: [
-        'Mapa obejmuje tylko Trójmiasto i okoliczne gminy.',
+        'Mapa obejmuje tylko województwo pomorskie. Adresów spoza niego nie znajdziesz. Brakuje większości autobusów PKS i powiatowych, więc miejsce, do którego dojeżdżają tylko brakujący przewoźnicy, może wyglądać na nieosiągalne.',
         'Mapa liczy dojście na przystanek w linii prostej, co jest przybliżeniem. W rzeczywistości dojście może być dłuższe lub nawet niemożliwe z powodu przeszkód terenowych.',
         'Mapa używa tylko rozkładów wymienionych poniżej. Uwzględnia kalendarz, maksymalny czas dojścia z i do przystanku oraz zadany czas przesiadki.',
         'Mapa nie uwzględnia opóźnień, korków ani objazdów i ma charakter poglądowy.',
@@ -106,6 +111,7 @@ export const pagesResources = {
       polregioBefore: 'Dane POLREGIO pochodzą od POLREGIO S.A. (',
       polregioLink: 'informacja o rozkładzie jazdy',
       polregioAfter: '). POLREGIO S.A. nie ponosi odpowiedzialności za ich wykorzystanie.',
+      unofficial: 'nieoficjalne dane',
       addressesTitle: 'Wyszukiwanie adresów',
       addressesBefore: 'Lokalny indeks zbudowany z danych adresowych © ',
       osmContributors: 'współtwórcy OpenStreetMap',
