@@ -1,5 +1,19 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.6.0
+
+### Minor Changes
+
+- 3ab5b29: Add standalone GTFS-RT `tripUpdates` and TRISTAR road data collector, `observed-delays.bin` batch exporter, and optional observed timing mode support across shared contracts, coverage engine, and map UI.
+
+### Patch Changes
+
+- 9fe45d4: Upgrade `@ksojecki/purpose-ui` to 0.32.1, wrap the client root in `PurposeUIProvider`, and switch icon imports to `react-icons/tb`.
+- 571b67a: Fix walking reach on the map: walk after a ride now extends the full walk time, and the origin walking area is shown even when no transit stop is reachable.
+- Updated dependencies [3ab5b29]
+- Updated dependencies [571b67a]
+  - @ksojecki/transport-heat-map-shared@0.6.0
+
 ## 0.5.4
 
 ### Patch Changes
