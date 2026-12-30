@@ -11,7 +11,7 @@
 
 2. **TRISTAR road data (independent source)**
    - Reference geometry (`road_segments`, `weather_stations`): synced on startup and daily.
-   - Measurements (`traffic_intensities`, `messages`, `weather_stations` readings): appended every 5 minutes.
+   - Measurements (`traffic_intensities`, `messages`, `weather_stations_data` readings): appended every 5 minutes.
    - Stored in isolated `tristar_*` tables with no foreign-key dependency on `gtfs_rt_*`. Can be disabled with `TRISTAR_ENABLED=false`.
 
 ## PostgreSQL Tables

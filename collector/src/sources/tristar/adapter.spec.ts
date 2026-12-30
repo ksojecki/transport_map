@@ -21,27 +21,75 @@ function createRecordingExecutor(): {
   return { executor, queries };
 }
 
+const TRISTAR_CONFIG = { baseUrl: 'https://tristar.test/ri/rest', timeoutMs: 5_000 };
+
 const referenceFetch: FetchLike = async (url) => {
   if (url.endsWith('/road_segments')) {
-    return Response.json([{ id: 'seg-1', name: 'Al. Grunwaldzka' }]);
+    return Response.json({
+      road_segments: [
+        {
+          id: 6617,
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [18.6243112, 54.3725575],
+              [18.6244, 54.3726],
+            ],
+          },
+          lastUpdate: '2018-09-02 01:20:33',
+        },
+      ],
+    });
   }
   if (url.endsWith('/weather_stations')) {
-    return Response.json([{ id: 'st-1', name: 'Gdynia Port', lat: 54.53, lon: 18.55 }]);
+    return Response.json({
+      weatherStations: [
+        {
+          id: 5,
+          code: 'DSM241',
+          street: 'Wielkopolska - Sopocka - Nowodworcowa',
+          location: { type: 'Point', coordinates: [18.5080212611111, 54.4689278888889] },
+          lastUpdate: '2018-09-28 01:35:05',
+        },
+      ],
+    });
   }
   return new Response('not found', { status: 404 });
 };
 
 const measurementFetch: FetchLike = async (url) => {
   if (url.endsWith('/traffic_intensities')) {
-    return Response.json([{ segmentId: 'seg-1', speed: 42 }]);
+    return Response.json([
+      {
+        eventId: 287119246,
+        roadSegmentId: 32672,
+        intensity: 12.0,
+        measureTime: '2026-12-29 02:02:11',
+      },
+    ]);
   }
   if (url.endsWith('/messages')) {
-    return Response.json([{ id: 'msg-1', text: 'Roadworks' }]);
+    return new Response('', { status: 200 });
   }
-  if (url.endsWith('/weather_stations')) {
-    return Response.json([{ id: 'st-1', temperature: 3.5 }]);
+  if (url.endsWith('/weather_stations_data')) {
+    return Response.json([
+      {
+        id: 7809690,
+        weatherStationId: 5,
+        airTemperature: 5.98,
+        windSpeed: 1.0,
+        measureTime: '2026-12-31 00:33:20',
+      },
+    ]);
   }
   return new Response('not found', { status: 404 });
+};
+
+const emptyTrafficFetch: FetchLike = async (url) => {
+  if (url.endsWith('/traffic_intensities')) {
+    return new Response('', { status: 200 });
+  }
+  return measurementFetch(url);
 };
 
 const failingFetch: FetchLike = async () => new Response('down', { status: 502 });
@@ -60,7 +108,14 @@ describe('TRISTAR road source adapter', () => {
     expect(result).toMatchObject({ ok: true, segmentsCount: 1, stationsCount: 1 });
     expect(queries).toHaveLength(2);
     expect(queries[0]?.sql).toContain('INSERT INTO tristar_road_segments');
+    expect(queries[0]?.params[0]).toBe('6617');
     expect(queries[1]?.sql).toContain('INSERT INTO tristar_weather_stations');
+    expect(queries[1]?.params.slice(0, 4)).toEqual([
+      '5',
+      'Wielkopolska - Sopocka - Nowodworcowa',
+      54.4689278888889,
+      18.5080212611111,
+    ]);
     for (const q of queries) {
       expect(q.sql).not.toContain('gtfs_rt');
     }
@@ -70,28 +125,48 @@ describe('TRISTAR road source adapter', () => {
     const { executor, queries } = createRecordingExecutor();
 
     const result = await pollTristarMeasurements(
-      { baseUrl: 'https://tristar.test/ri/rest', timeoutMs: 5_000 },
+      TRISTAR_CONFIG,
       executor,
       measurementFetch,
       () => new Date('2026-12-30T10:05:00Z'),
     );
 
-    expect(result).toMatchObject({ ok: true, trafficCount: 1, messagesCount: 1, weatherCount: 1 });
+    expect(result).toMatchObject({ ok: true, trafficCount: 1, messagesCount: 0, weatherCount: 1 });
     expect(queries.map((q) => q.sql)).toEqual([
       expect.stringContaining('tristar_traffic_intensities'),
-      expect.stringContaining('tristar_road_messages'),
       expect.stringContaining('tristar_weather_readings'),
     ]);
+    expect(queries[0]?.params[1]).toBe('32672');
+    expect(queries[1]?.params[1]).toBe('5');
+  });
+
+  it('treats an empty messages body as an empty list', async () => {
+    const { executor } = createRecordingExecutor();
+
+    const result = await pollTristarMeasurements(
+      TRISTAR_CONFIG,
+      executor,
+      measurementFetch,
+      () => new Date('2026-12-30T10:05:00Z'),
+    );
+
+    expect(result).toMatchObject({ ok: true, messagesCount: 0, errorMessage: null });
+  });
+
+  it('fails the poll when a non-messages endpoint answers with an empty body', async () => {
+    const { executor, queries } = createRecordingExecutor();
+
+    const result = await pollTristarMeasurements(TRISTAR_CONFIG, executor, emptyTrafficFetch);
+
+    expect(result.ok).toBe(false);
+    expect(result.errorMessage).toContain('traffic_intensities');
+    expect(queries).toHaveLength(0);
   });
 
   it('returns an isolated error result when TRISTAR is unreachable', async () => {
     const { executor } = createRecordingExecutor();
 
-    const result = await pollTristarMeasurements(
-      { baseUrl: 'https://tristar.test/ri/rest', timeoutMs: 5_000 },
-      executor,
-      failingFetch,
-    );
+    const result = await pollTristarMeasurements(TRISTAR_CONFIG, executor, failingFetch);
 
     expect(result.ok).toBe(false);
     expect(result.errorMessage).toContain('HTTP 502');
