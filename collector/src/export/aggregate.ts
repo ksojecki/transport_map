@@ -34,7 +34,16 @@ SELECT
     WHEN EXTRACT(ISODOW FROM service_date) = 7 THEN 'sunday'
     ELSE 'workday'
   END AS day_type,
-  FLOOR(EXTRACT(EPOCH FROM (last_seen_at AT TIME ZONE 'Europe/Warsaw')::time) / 1800)::integer AS time_bucket,
+  FLOOR(
+    EXTRACT(
+      EPOCH FROM (
+        (
+          last_seen_at
+          - make_interval(secs => COALESCE(departure_delay_sec, arrival_delay_sec, 0))
+        ) AT TIME ZONE 'Europe/Warsaw'
+      )::time
+    ) / 1800
+  )::integer AS time_bucket,
   COALESCE(
     PERCENTILE_CONT(0.5) WITHIN GROUP (
       ORDER BY COALESCE(departure_delay_sec, arrival_delay_sec)
