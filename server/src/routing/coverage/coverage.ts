@@ -189,6 +189,7 @@ export function calculateCoverage(
     deadline,
     timingMode: timing.mode,
     dayType: dayTypeForDate(input.date),
+    previousDayType: dayTypeForDate(previousDate(input.date)),
     observedDelays,
   });
   const origin: Point = { latitude: input.latitude, longitude: input.longitude };

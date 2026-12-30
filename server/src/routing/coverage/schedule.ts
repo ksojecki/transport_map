@@ -180,6 +180,7 @@ function createTimingLookup(
   observed?: {
     profiles: ObservedDelayProfiles;
     dayType: ObservedDayType;
+    previousDayType: ObservedDayType;
     mode: 'typical' | 'pessimistic';
   },
 ): {
@@ -203,7 +204,7 @@ function createTimingLookup(
         ? buildObservedTripTimes(
             store,
             observed.profiles,
-            observed.dayType,
+            offset < 0 ? observed.previousDayType : observed.dayType,
             observed.mode,
             trip,
             offset,
@@ -241,13 +242,19 @@ export function createSchedule(
     deadline: number;
     timingMode?: TimingMode;
     dayType?: ObservedDayType;
+    previousDayType?: ObservedDayType;
     observedDelays?: ObservedDelayProfiles;
   },
 ): Schedule {
   const { serviceFlags, includeRail } = input;
   const observed =
     input.observedDelays && input.dayType && input.timingMode && input.timingMode !== 'scheduled'
-      ? { profiles: input.observedDelays, dayType: input.dayType, mode: input.timingMode }
+      ? {
+          profiles: input.observedDelays,
+          dayType: input.dayType,
+          previousDayType: input.previousDayType ?? input.dayType,
+          mode: input.timingMode,
+        }
       : undefined;
   const timing = createTimingLookup(store, observed);
   const ctx: ScheduleContext = {
