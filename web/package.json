@@ -10,7 +10,7 @@
     "dev": "vite"
   },
   "dependencies": {
-    "@ksojecki/purpose-ui": "0.31.0",
+    "@ksojecki/purpose-ui": "0.32.1",
     "@ksojecki/transport-heat-map-shared": "workspace:*",
     "@tanstack/react-query": "5.108.7",
     "i18next": "27.2.12",

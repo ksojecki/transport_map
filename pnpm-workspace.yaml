@@ -9,5 +9,3 @@ minimumReleaseAgeExclude:
 allowBuilds:
   better-sqlite3: true
   protobufjs: false
-patchedDependencies:
-  '@ksojecki/purpose-ui@0.31.0': patches/@ksojecki__purpose-ui@0.31.0.patch
