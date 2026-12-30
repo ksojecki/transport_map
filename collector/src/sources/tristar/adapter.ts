@@ -31,7 +31,11 @@ const PayloadListSchema = z.union([
   z.object({ features: z.array(RecordSchema) }).transform((obj) => obj.features),
   z.object({ data: z.array(RecordSchema) }).transform((obj) => obj.data),
   z.object({ items: z.array(RecordSchema) }).transform((obj) => obj.items),
+  z.object({ road_segments: z.array(RecordSchema) }).transform((obj) => obj.road_segments),
+  z.object({ weatherStations: z.array(RecordSchema) }).transform((obj) => obj.weatherStations),
 ]);
+
+const PointLocationSchema = z.object({ coordinates: z.tuple([z.number(), z.number()]) });
 
 const UPSERT_SEGMENT_SQL = `
 INSERT INTO tristar_road_segments (segment_id, name, payload, updated_at)
@@ -101,6 +105,7 @@ async function fetchTristarEndpoint(
   config: TristarConfig,
   endpoint: string,
   fetchFn: FetchLike,
+  allowEmptyBody = false,
 ): Promise<Record<string, unknown>[]> {
   const response = await fetchFn(`${config.baseUrl}/${endpoint}`, {
     signal: AbortSignal.timeout(config.timeoutMs),
@@ -108,8 +113,15 @@ async function fetchTristarEndpoint(
   if (!response.ok) {
     throw new Error(`TRISTAR ${endpoint} returned HTTP ${response.status}`);
   }
-  const raw: unknown = await response.json();
-  return PayloadListSchema.parse(raw);
+  const body = await response.text();
+  if (body.trim().length === 0) {
+    // `messages` answers 200 with an empty body when there is nothing to report.
+    if (allowEmptyBody) {
+      return [];
+    }
+    throw new Error(`TRISTAR ${endpoint} returned an empty body`);
+  }
+  return PayloadListSchema.parse(JSON.parse(body));
 }
 
 function errorToMessage(error: unknown): string {
@@ -139,9 +151,14 @@ export async function syncTristarReference(
 
     await runSequentially(stations, async (item, index) => {
       const id = extractStringField(item, ['id', 'stationId', 'station_id']) ?? `station-${index}`;
-      const name = extractStringField(item, ['name', 'label']);
-      const lat = extractNumberField(item, ['latitude', 'lat']);
-      const lon = extractNumberField(item, ['longitude', 'lon', 'lng']);
+      const name = extractStringField(item, ['name', 'street', 'label']);
+      const point = PointLocationSchema.safeParse(item.location);
+      const lat =
+        extractNumberField(item, ['latitude', 'lat']) ??
+        (point.success ? point.data.coordinates[1] : null);
+      const lon =
+        extractNumberField(item, ['longitude', 'lon', 'lng']) ??
+        (point.success ? point.data.coordinates[0] : null);
       await executor.query(UPSERT_STATION_SQL, [
         id,
         name,
@@ -182,12 +199,14 @@ export async function pollTristarMeasurements(
   try {
     const [traffic, messages, weather] = await Promise.all([
       fetchTristarEndpoint(config, 'traffic_intensities', fetchFn),
-      fetchTristarEndpoint(config, 'messages', fetchFn),
-      fetchTristarEndpoint(config, 'weather_stations', fetchFn),
+      fetchTristarEndpoint(config, 'messages', fetchFn, true),
+      fetchTristarEndpoint(config, 'weather_stations_data', fetchFn),
     ]);
 
     await runSequentially(traffic, async (item, index) => {
-      const id = extractStringField(item, ['segmentId', 'segment_id', 'id']) ?? `segment-${index}`;
+      const id =
+        extractStringField(item, ['roadSegmentId', 'segmentId', 'segment_id', 'id']) ??
+        `segment-${index}`;
       await executor.query(INSERT_TRAFFIC_SQL, [observedAt, id, JSON.stringify(item)]);
     });
 
@@ -197,7 +216,9 @@ export async function pollTristarMeasurements(
     });
 
     await runSequentially(weather, async (item, index) => {
-      const id = extractStringField(item, ['id', 'stationId', 'station_id']) ?? `station-${index}`;
+      const id =
+        extractStringField(item, ['weatherStationId', 'id', 'stationId', 'station_id']) ??
+        `station-${index}`;
       await executor.query(INSERT_WEATHER_READING_SQL, [observedAt, id, JSON.stringify(item)]);
     });
 
