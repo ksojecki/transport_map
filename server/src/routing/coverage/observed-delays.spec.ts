@@ -85,7 +85,11 @@ describe('observed delay profiles in coverage calculation', () => {
       const corruptPath = join(dir, 'corrupt.bin');
       writeFileSync(corruptPath, Buffer.from('not-a-valid-hmod-file'));
       expect(loadObservedDelayProfiles(corruptPath, (m) => logs.push(m))).toBeUndefined();
-      expect(logs.length).toBe(2);
+
+      const emptyPath = join(dir, 'empty.bin');
+      writeFileSync(emptyPath, encodeTestObservedDelays([]));
+      expect(loadObservedDelayProfiles(emptyPath, (m) => logs.push(m))).toBeUndefined();
+      expect(logs.length).toBe(3);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -111,13 +115,13 @@ describe('observed delay profiles in coverage calculation', () => {
     ]);
     const store = storeOf(f.db);
 
-    // 08:00..08:30 is timeBucket 16. Give G2 a large delay (+300s p50, +600s p85)
-    // and G3 a smaller delay (+60s p50, +60s p85) to exercise monotonic clamping.
+    // 08:00..08:30 is timeBucket 16. Use raw (unprefixed) collector route/stop IDs
+    // while the timetable store holds provider-namespaced IDs (`gdansk:route`, `G1`...).
     const profiles = parseObservedDelayProfiles(
       encodeTestObservedDelays([
         {
           provider: 'gdansk',
-          routeId: 'gdansk:route',
+          routeId: 'route',
           stopId: 'G1',
           dayType: 'workday',
           timeBucket: 16,
@@ -128,7 +132,7 @@ describe('observed delay profiles in coverage calculation', () => {
         },
         {
           provider: 'gdansk',
-          routeId: 'gdansk:route',
+          routeId: 'route',
           stopId: 'G2',
           dayType: 'workday',
           timeBucket: 16,
@@ -139,7 +143,7 @@ describe('observed delay profiles in coverage calculation', () => {
         },
         {
           provider: 'gdansk',
-          routeId: 'gdansk:route',
+          routeId: 'route',
           stopId: 'G3',
           dayType: 'workday',
           timeBucket: 16,

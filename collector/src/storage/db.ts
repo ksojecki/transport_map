@@ -16,13 +16,19 @@ export interface DatabasePool extends QueryExecutor {
   end(): Promise<void>;
 }
 
-export function createPool(databaseUrl: string): DatabasePool {
+export function createPool(
+  databaseUrl: string,
+  onPoolError: (error: Error) => void = (error) => {
+    process.stderr.write(`PostgreSQL pool error: ${error.message}\n`);
+  },
+): DatabasePool {
   const pool = new Pool({
     connectionString: databaseUrl,
     max: 10,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
   });
+  pool.on('error', onPoolError);
 
   return {
     async query<T extends QueryResultRow = QueryResultRow>(

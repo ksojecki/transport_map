@@ -95,6 +95,11 @@ function verifyHeader(buffer: Buffer): {
   return { stringTableBytes, bucketCount, payload };
 }
 
+function stripProviderPrefix(provider: string, id: string): string {
+  const prefix = `${provider}:`;
+  return id.startsWith(prefix) ? id.slice(prefix.length) : id;
+}
+
 function indexBuckets(
   payload: Buffer,
   startOffset: number,
@@ -113,10 +118,19 @@ function indexBuckets(
       throw new Error('Corrupt observed-delays bucket');
     }
     providers.add(provider);
-    delays.set(bucketKey(provider, routeId, stopId, dayType, payload.readUInt16LE(offset + 14)), {
-      p50: payload.readInt32LE(offset + 16),
-      p85: payload.readInt32LE(offset + 20),
-    });
+    delays.set(
+      bucketKey(
+        provider,
+        stripProviderPrefix(provider, routeId),
+        stripProviderPrefix(provider, stopId),
+        dayType,
+        payload.readUInt16LE(offset + 14),
+      ),
+      {
+        p50: payload.readInt32LE(offset + 16),
+        p85: payload.readInt32LE(offset + 20),
+      },
+    );
     offset += BUCKET_STRIDE;
   }
   return { providers, delays };
@@ -131,7 +145,15 @@ export function parseObservedDelayProfiles(buffer: Buffer): ObservedDelayProfile
     bucketCount,
     hasProvider: (provider) => providers.has(provider),
     delaySeconds(provider, routeId, stopId, dayType, timeBucket, mode) {
-      const entry = delays.get(bucketKey(provider, routeId, stopId, dayType, timeBucket));
+      const entry = delays.get(
+        bucketKey(
+          provider,
+          stripProviderPrefix(provider, routeId),
+          stripProviderPrefix(provider, stopId),
+          dayType,
+          timeBucket,
+        ),
+      );
       if (!entry) {
         return 0;
       }
@@ -150,6 +172,10 @@ export function loadObservedDelayProfiles(
   }
   try {
     const profiles = parseObservedDelayProfiles(readFileSync(path));
+    if (profiles.bucketCount === 0) {
+      log(`Observed delay profiles at ${path} contain 0 buckets; observed timing disabled`);
+      return undefined;
+    }
     log(`Loaded observed delay profiles ${path} (${profiles.bucketCount} buckets)`);
     return profiles;
   } catch {
