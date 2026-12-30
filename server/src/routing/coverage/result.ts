@@ -52,7 +52,7 @@ export function toDestination(
   const { startSeconds, journeyLimit, maxWalk } = timing;
   const durationSeconds = journey.arrival - startSeconds,
     remaining = Math.max(0, journeyLimit * 60 - durationSeconds);
-  const radiusMeters = Math.min(maxWalk, remaining * WALKING_SPEED);
+  const radiusMeters = Math.min(maxWalk, remaining) * WALKING_SPEED;
   return {
     stop: stopObject(store, key),
     journey: {
@@ -108,29 +108,28 @@ export function visibleDestinations(
   );
 }
 
+/** Origin walk radius in metres; walk seconds capped by the journey limit. */
+export function homeWalkRadiusMeters(maxWalkSeconds: number, journeyLimit: number): number {
+  return Math.min(maxWalkSeconds, journeyLimit * 60) * WALKING_SPEED;
+}
+
 export function buildIsochrones(
   origin: Point,
   maxWalk: number,
   journeyLimit: number,
   selected: Destination[],
 ) {
-  const homeWalk =
-    selected.length > 0
-      ? [{ point: origin, minutes: 0, radiusMeters: maxWalk * WALKING_SPEED }]
-      : [];
   const contourSources = selected.map((item) => ({
     point: { latitude: item.stop.latitude, longitude: item.stop.longitude },
     minutes: item.journey.durationSeconds / 60,
   }));
   const contours = buildContours(
     [
-      ...homeWalk,
+      { point: origin, minutes: 0, radiusMeters: homeWalkRadiusMeters(maxWalk, journeyLimit) },
       ...contourSources.map((source) => ({
         ...source,
-        radiusMeters: Math.min(
-          maxWalk,
-          Math.max(0, journeyLimit * 60 - source.minutes * 60) * WALKING_SPEED,
-        ),
+        radiusMeters:
+          Math.min(maxWalk, Math.max(0, journeyLimit * 60 - source.minutes * 60)) * WALKING_SPEED,
       })),
     ],
     journeyLimit,

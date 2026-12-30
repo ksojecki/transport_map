@@ -2,7 +2,7 @@ import type { District } from './tricityDistricts.js';
 
 type Circle = { latitude: number; longitude: number; radiusMeters: number };
 type CoverageLike = {
-  originWalk: { center: { latitude: number; longitude: number } };
+  originWalk: { center: { latitude: number; longitude: number }; radiusMeters: number };
   destinations: Array<{
     stop: { latitude: number; longitude: number };
     circle: { radiusMeters: number };
@@ -47,12 +47,10 @@ const inside = (circle: Circle, { latitude, longitude }: District) =>
 /** Reachable km² inside the Tricity box and districts whose centre lies in a walking circle. */
 export function accessFor(
   response: CoverageLike,
-  walkMinutes: number,
   districts: readonly District[],
 ): { areaKm2: number; districtsReached: number } {
-  // Same origin radius the map contours use (walk seconds at 1.2 m/s).
   const circles: Circle[] = [
-    { ...response.originWalk.center, radiusMeters: walkMinutes * 60 * 1.2 },
+    { ...response.originWalk.center, radiusMeters: response.originWalk.radiusMeters },
     ...response.destinations.map(({ stop, circle }) => ({
       ...stop,
       radiusMeters: circle.radiusMeters,

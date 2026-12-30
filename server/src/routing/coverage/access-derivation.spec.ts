@@ -40,10 +40,10 @@ test('derived journey limits match runs at that limit', () => {
     for (const journeyLimit of [30, 60]) {
       const derived = deriveCoverageAtJourneyLimit(widest, journeyLimit, walkMinutes);
       const direct = calculateCoverage(store, { ...baseRequest, journeyLimit, walkMinutes });
-      assert.isAbove(accessFor(direct, walkMinutes, districts).areaKm2, 0);
+      assert.isAbove(accessFor(direct, districts).areaKm2, 0);
       assert.deepEqual(
-        accessFor(derived, walkMinutes, districts),
-        accessFor(direct, walkMinutes, districts),
+        accessFor(derived, districts),
+        accessFor(direct, districts),
         `limit ${journeyLimit}`,
       );
     }

@@ -97,15 +97,18 @@ export function deriveCoverageAtJourneyLimit(
   walkMinutes: number,
 ): CoverageResponse {
   const maximumSeconds = journeyLimit * 60;
+  const maxWalkSeconds = walkMinutes * 60;
+  const homeRadiusMeters = Math.min(maxWalkSeconds, maximumSeconds) * 1.2;
   const destinations = response.destinations
     .filter(({ journey }) => journey.durationSeconds <= maximumSeconds)
     .map((destination) => ({
       ...destination,
       circle: {
-        radiusMeters: Math.min(
-          walkMinutes * 60,
-          Math.max(0, maximumSeconds - destination.journey.durationSeconds) * 1.2,
-        ),
+        radiusMeters:
+          Math.min(
+            maxWalkSeconds,
+            Math.max(0, maximumSeconds - destination.journey.durationSeconds),
+          ) * 1.2,
       },
     }));
   const originStops = response.originStops.filter(
@@ -114,10 +117,6 @@ export function deriveCoverageAtJourneyLimit(
   const contourSources = response.contourSources.filter(
     ({ minutes }) => minutes * 60 <= maximumSeconds,
   );
-  const selected = contourSources.length > 0;
-  const origins = selected
-    ? [{ point: response.originWalk.center, minutes: 0 }, ...contourSources]
-    : [];
   const visibleDirect = destinations.filter(({ journey }) => journey.kind === 'direct').length;
   const visibleTransfers = destinations.length - visibleDirect;
   return {
@@ -131,20 +130,20 @@ export function deriveCoverageAtJourneyLimit(
     counts: { direct: visibleDirect, transfers: visibleTransfers, origins: originStops.length },
     originWalk: {
       ...response.originWalk,
-      radiusMeters: walkMinutes * 60,
+      radiusMeters: homeRadiusMeters,
     },
     originStops,
     destinations,
     contourSources,
     contours: buildContours(
-      origins.map(({ point, minutes }) => ({
-        point,
-        minutes,
-        radiusMeters:
-          minutes === 0 && point === response.originWalk.center
-            ? walkMinutes * 60 * 1.2
-            : Math.min(walkMinutes * 60, Math.max(0, maximumSeconds - minutes * 60) * 1.2),
-      })),
+      [
+        { point: response.originWalk.center, minutes: 0, radiusMeters: homeRadiusMeters },
+        ...contourSources.map(({ point, minutes }) => ({
+          point,
+          minutes,
+          radiusMeters: Math.min(maxWalkSeconds, Math.max(0, maximumSeconds - minutes * 60)) * 1.2,
+        })),
+      ],
       journeyLimit,
     ),
   };

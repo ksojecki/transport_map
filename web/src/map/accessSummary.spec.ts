@@ -45,7 +45,7 @@ const benchmark: AccessBenchmarkResponse = {
 
 describe('summarizeAccess', () => {
   it('measures the origin walk and reached districts for an ok search', () => {
-    const expected = accessFor(coverageResponse(), 5, TRICITY_DISTRICTS);
+    const expected = accessFor(coverageResponse(), TRICITY_DISTRICTS);
     const summary = summarizeAccess(ready(), workday, null);
 
     expect(summary).toEqual({
