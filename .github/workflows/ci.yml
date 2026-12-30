@@ -74,6 +74,17 @@ jobs:
           cache-from: type=gha,scope=container-transport-heat-map
           cache-to: type=gha,scope=container-transport-heat-map,mode=max
 
+      - name: Build collector image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          target: transport-data-collector
+          tags: transport-data-collector:ci
+          load: false
+          cache-from: type=gha,scope=container-transport-data-collector
+          cache-to: type=gha,scope=container-transport-data-collector,mode=max
+
       - name: Start image and check HTTP routes
         run: |
           trap 'docker rm --force app-under-test >/dev/null 2>&1 || true' EXIT

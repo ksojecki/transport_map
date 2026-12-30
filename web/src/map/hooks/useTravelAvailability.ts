@@ -27,7 +27,10 @@ export function useTravelAvailability(
     if (options.date === availability.end && options.time > '22:30') {
       setOption('time', '22:30');
     }
-  }, [availability, options.date, options.time, setOption]);
+    if (!availability.observedTimingAvailable && options.timingMode !== 'scheduled') {
+      setOption('timingMode', 'scheduled');
+    }
+  }, [availability, options.date, options.time, options.timingMode, setOption]);
 
   return { availability, failed };
 }

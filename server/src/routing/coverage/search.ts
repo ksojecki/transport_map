@@ -1,14 +1,6 @@
 import type { TimetableStore } from '../timetable-store/load.ts';
 import { nearbyStops, stopObject, WALKING_SPEED, type NearbyStop, type Stop } from './stops.ts';
-import {
-  arrivalAt,
-  departureAt,
-  entryOffset,
-  entryRow,
-  noDepartures,
-  restricted,
-  type Schedule,
-} from './schedule.ts';
+import { entryOffset, entryRow, noDepartures, restricted, type Schedule } from './schedule.ts';
 import type { Journey, Leg } from './types.ts';
 
 const TRANSFER_WALK_SECONDS = 120;
@@ -69,8 +61,8 @@ function recordDirect(state: SearchState, ride: Ride) {
 }
 
 function recordTransfer(state: SearchState, ride: Ride, transfer: Transfer, finalRow: number) {
-  const { store } = state;
-  const finalArrival = arrivalAt(store, finalRow, transfer.nextOffset);
+  const { store, schedule } = state;
+  const finalArrival = schedule.arrivalAt(finalRow, transfer.nextOffset);
   const finalKey = store.rowStop(finalRow);
   if (!improves(state.transfers, finalKey, finalArrival)) {
     return;
@@ -94,12 +86,12 @@ function recordTransfer(state: SearchState, ride: Ride, transfer: Transfer, fina
 }
 
 function rideSecondTrip(state: SearchState, ride: Ride, transfer: Transfer) {
-  const { store } = state;
+  const { store, schedule } = state;
   const secondFirst = store.tripStart(transfer.nextTrip),
     secondLength = store.tripLength(transfer.nextTrip);
   for (let j = transfer.nextRow - secondFirst + 1; j < secondLength; j++) {
     const finalRow = secondFirst + j;
-    if (arrivalAt(store, finalRow, transfer.nextOffset) > state.deadline) {
+    if (schedule.arrivalAt(finalRow, transfer.nextOffset) > state.deadline) {
       break;
     }
     if (restricted(store.rowDropOff(finalRow))) {
@@ -110,14 +102,14 @@ function rideSecondTrip(state: SearchState, ride: Ride, transfer: Transfer) {
 }
 
 function canBoardTransfer(state: SearchState, ride: Ride, row: number, offset: number) {
-  const { store } = state;
+  const { store, schedule } = state;
   const nextTrip = store.rowTrip(row);
-  const departure = departureAt(store, row, offset);
+  const departure = schedule.departureAt(row, offset);
   return !(
     (store.tripId(nextTrip) === store.tripId(ride.tripIndex) &&
       store.tripProvider(nextTrip) === store.tripProvider(ride.tripIndex)) ||
     restricted(store.rowPickup(row)) ||
-    (departure < state.startSeconds && !state.schedule.retained(nextTrip, offset))
+    (departure < state.startSeconds && !schedule.retained(nextTrip, offset))
   );
 }
 
@@ -135,7 +127,7 @@ function boardTransferTrips(state: SearchState, ride: Ride, candidate: NearbySto
     const entry = nextDepartures[nextIndex];
     const nextRow = entryRow(entry),
       nextOffset = entryOffset(entry),
-      nextDeparture = departureAt(store, nextRow, nextOffset);
+      nextDeparture = schedule.departureAt(nextRow, nextOffset);
     if (nextDeparture > state.deadline) {
       break;
     }
@@ -175,13 +167,13 @@ function alight(state: SearchState, ride: Ride) {
 }
 
 function rideFromBoard(state: SearchState, ride: Omit<Ride, 'endRow' | 'endArrival'>) {
-  const { store, deadline } = state;
+  const { store, schedule, deadline } = state;
   const first = store.tripStart(ride.tripIndex),
     length = store.tripLength(ride.tripIndex),
     index = ride.firstLeg.board - first;
   for (let i = index + 1; i < length; i++) {
     const endRow = first + i;
-    const endArrival = arrivalAt(store, endRow, ride.firstLeg.trip.offset);
+    const endArrival = schedule.arrivalAt(endRow, ride.firstLeg.trip.offset);
     if (endArrival > deadline) {
       break;
     }
@@ -216,7 +208,7 @@ function searchOrigin(state: SearchState, origin: NearbyStop) {
   for (let k = low; k < departures.length; k++) {
     const boardRow = entryRow(departures[k]),
       offset = entryOffset(departures[k]),
-      boardDeparture = departureAt(store, boardRow, offset);
+      boardDeparture = schedule.departureAt(boardRow, offset);
     if (boardDeparture > state.deadline) {
       break;
     }

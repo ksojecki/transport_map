@@ -1,0 +1,24 @@
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vitest/config';
+
+const sharedSourcePath = fileURLToPath(new URL('../shared/src/index.ts', import.meta.url));
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      '@ksojecki/transport-heat-map-shared': sharedSourcePath,
+    },
+  },
+  test: {
+    globals: true,
+    fsModuleCachePath: fileURLToPath(new URL('./node_modules/.vitest-cache', import.meta.url)),
+    environment: 'node',
+    reporters: [
+      'default',
+      ...(process.env.CI ? ['github-actions'] : []),
+      ['junit', { outputFile: './test-output/vitest/junit.xml' }],
+    ],
+    include: ['src/**/*.{spec,test}.ts'],
+    passWithNoTests: true,
+  },
+});

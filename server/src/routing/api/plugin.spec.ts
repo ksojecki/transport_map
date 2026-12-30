@@ -64,9 +64,17 @@ describe('routingPlugin', () => {
 
       const availability = await app.inject('/api/availability');
       expect(availability.statusCode).toBe(200);
-      expect(availability.json()).toEqual({ start: '2026-10-01', end: '2026-12-01' });
+      expect(availability.json()).toEqual({
+        start: '2026-10-01',
+        end: '2026-12-01',
+        observedTimingAvailable: false,
+      });
       const cityAvailability = await app.inject('/api/availability?includeRail=false');
-      expect(cityAvailability.json()).toEqual({ start: '2026-10-01', end: '2026-10-30' });
+      expect(cityAvailability.json()).toEqual({
+        start: '2026-10-01',
+        end: '2026-10-30',
+        observedTimingAvailable: false,
+      });
 
       const invalid = await app.inject({
         method: 'POST',

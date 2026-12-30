@@ -2,7 +2,8 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DatePicker, SegmentedControl, Switch, TimePicker } from '@ksojecki/purpose-ui/forms';
 import { Disclosure } from '@ksojecki/purpose-ui/layout';
-import { Heading } from '@ksojecki/purpose-ui/typography';
+import { Heading, Paragraph } from '@ksojecki/purpose-ui/typography';
+import type { CoverageTiming, TimingMode } from '@ksojecki/transport-heat-map-shared';
 import { ROUTE_LINES_MODES, type RouteLinesMode } from '../draw/routeLinesMode';
 import type { TravelOptions } from '../hooks/useTravelOptions';
 import { MAP_NS } from '../i18n';
@@ -12,6 +13,18 @@ import { useAppLocale } from '../../i18n/useAppLocale';
 import { RangeField } from './TravelFields';
 
 const JOURNEY_LIMIT_PRESETS = [20, 30, 60, 90];
+const TIMING_MODES: readonly TimingMode[] = ['scheduled', 'typical', 'pessimistic'];
+
+const PROVIDER_LABELS: Record<string, string> = {
+  gdansk: 'ZTM Gdańsk',
+  gdynia: 'ZKM Gdynia',
+  skm: 'SKM',
+  polregio: 'POLREGIO',
+};
+
+function formatProviderName(provider: string): string {
+  return PROVIDER_LABELS[provider] ?? provider.toUpperCase();
+}
 
 export interface RouteLinesControl {
   mode: RouteLinesMode;
@@ -21,9 +34,10 @@ export interface RouteLinesControl {
 export interface TravelOptionsPanelProps {
   onChange: <K extends keyof TravelOptions>(key: K, value: TravelOptions[K]) => void;
   options: TravelOptions;
-  availability: { start: string | null; end: string | null };
+  availability: { start: string | null; end: string | null; observedTimingAvailable?: boolean };
   disabled?: boolean;
   routeLines: RouteLinesControl;
+  timing?: CoverageTiming;
 }
 
 type SectionProps = Omit<TravelOptionsPanelProps, 'routeLines'>;
@@ -158,12 +172,51 @@ function LayerSettings({
   );
 }
 
+function TimingModeSettings({
+  onChange,
+  options,
+  timing,
+}: Pick<TravelOptionsPanelProps, 'onChange' | 'options' | 'timing'>) {
+  const { t } = useTranslation(MAP_NS);
+  const fallbackProviders =
+    options.timingMode !== 'scheduled' && timing
+      ? timing.providers
+          .filter((item) => item.mode === 'scheduled')
+          .map((item) => formatProviderName(item.provider))
+      : [];
+
+  return (
+    <div className="grid gap-1.5">
+      <Heading level={2} size="label">
+        {t('travel.timingMode')}
+      </Heading>
+      <SegmentedControl
+        fullWidth
+        label={t('travel.timingMode')}
+        onChange={(value) => onChange('timingMode', value as TimingMode)}
+        options={TIMING_MODES.map((mode) => ({
+          value: mode,
+          label: t(`travel.timingModes.${mode}`),
+        }))}
+        size="sm"
+        value={options.timingMode}
+      />
+      {fallbackProviders.length > 0 ? (
+        <Paragraph className="text-xs" tone="muted">
+          {t('travel.timingFallback', { providers: fallbackProviders.join(', ') })}
+        </Paragraph>
+      ) : null}
+    </div>
+  );
+}
+
 export function TravelOptionsPanel({
   onChange,
   options,
   availability,
   disabled,
   routeLines,
+  timing,
 }: TravelOptionsPanelProps) {
   const { t } = useTranslation(MAP_NS);
   const locale = useAppLocale();
@@ -199,6 +252,10 @@ export function TravelOptionsPanel({
           value={String(options.journeyLimit)}
         />
       </div>
+
+      {availability.observedTimingAvailable ? (
+        <TimingModeSettings onChange={onChange} options={options} timing={timing} />
+      ) : null}
 
       <div className="grid gap-2">
         <WalkSettings availability={availability} onChange={onChange} options={options} />

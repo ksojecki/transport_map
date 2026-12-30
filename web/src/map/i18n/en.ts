@@ -37,6 +37,13 @@ export const en: MapResource = {
     walk: 'Walking time',
     walkDistance: 'up to {{meters}} m',
     minimumTransfer: 'Transfer time',
+    timingMode: 'Travel times',
+    timingModes: {
+      scheduled: 'Scheduled',
+      typical: 'Typical',
+      pessimistic: 'Pessimistic',
+    },
+    timingFallback: '{{providers}}: scheduled timetable (no delay data).',
     hint: 'Maximum travel time includes walking from the address, waiting, rides and transfers. Walking is measured in a straight line at 1.2 m/s; a transfer may need up to 2 min of walking (max. 144 m), added to the minimum transfer time.',
     walkHint:
       'The same walking time sets the walk from the address and the maximum walk from stops to the destination. The circle radius may be smaller so the walk to the destination fits within the maximum travel time.',

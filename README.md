@@ -7,6 +7,7 @@ A public-transport coverage map for the Tricity (Gdańsk, Gdynia, Sopot): a Leaf
 - Server: [`server`](./server), Fastify application
 - Web: [`web`](./web), client-only React and Vite SPA
 - Shared contracts: [`shared`](./shared)
+- Collector: [`collector`](./collector), standalone GTFS-RT and TRISTAR PostgreSQL collector ([`docs/data-collector.md`](./docs/data-collector.md))
 - Routing feature: [`server/src/routing`](./server/src/routing) and [`web/src/map`](./web/src/map)
 - Timetable store (binary format, builder, runtime flow): [`docs/timetable-store.md`](./docs/timetable-store.md)
 - Address index (local OSM-derived search): [`docs/address-index.md`](./docs/address-index.md)

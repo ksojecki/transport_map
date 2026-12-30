@@ -26,6 +26,13 @@ describe('CoverageRequestSchema', () => {
       }),
     ).not.toHaveProperty('ignored');
     expect(CoverageRequestSchema.parse(request).includeRail).toBe(true);
+    expect(CoverageRequestSchema.parse(request).timingMode).toBe('scheduled');
+    expect(CoverageRequestSchema.parse({ ...request, timingMode: 'typical' }).timingMode).toBe(
+      'typical',
+    );
+    expect(CoverageRequestSchema.parse({ ...request, timingMode: 'pessimistic' }).timingMode).toBe(
+      'pessimistic',
+    );
   });
 
   it.each([
@@ -38,6 +45,7 @@ describe('CoverageRequestSchema', () => {
     { walkMinutes: -0.1 },
     { minimumTransfer: 5.1 },
     { includeTransfers: 1 },
+    { timingMode: 'invalid' },
     { latitude: Number.POSITIVE_INFINITY },
   ])('rejects invalid input %o', (override) => {
     expect(CoverageRequestSchema.safeParse({ ...request, ...override }).success).toBe(false);

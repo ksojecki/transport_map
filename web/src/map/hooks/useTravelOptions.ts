@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
+import type { TimingMode } from '@ksojecki/transport-heat-map-shared';
 import { defaultTravelDate, defaultTravelTime } from '../journey';
+
 export interface TravelOptions {
   date: string;
   time: string;
@@ -8,6 +10,7 @@ export interface TravelOptions {
   minimumTransfer: number;
   includeTransfers: boolean;
   includeRail: boolean;
+  timingMode: TimingMode;
 }
 
 export function defaultTravelOptions(now = new Date()): TravelOptions {
@@ -20,6 +23,7 @@ export function defaultTravelOptions(now = new Date()): TravelOptions {
     minimumTransfer: 2,
     includeTransfers: true,
     includeRail: true,
+    timingMode: 'scheduled',
   };
 }
 

@@ -55,6 +55,7 @@ describe('MapPage address entry', () => {
         minimumTransfer: 2,
         includeTransfers: true,
         includeRail: true,
+        timingMode: 'scheduled',
       },
       expect.any(AbortSignal),
     );

@@ -1,4 +1,8 @@
-import { buildContours, type Point } from '@ksojecki/transport-heat-map-shared';
+import {
+  buildContours,
+  type CoverageResponse,
+  type Point,
+} from '@ksojecki/transport-heat-map-shared';
 import type { TimetableStore } from '../timetable-store/load.ts';
 import { distance, stopAtRow, stopObject, WALKING_SPEED, type Stop } from './stops.ts';
 import { arrivalAt } from './schedule.ts';
@@ -17,7 +21,7 @@ export type Destination = {
     transferWaitSeconds: number;
   };
   circle: { radiusMeters: number };
-  path: Array<Record<string, unknown>>;
+  path: CoverageResponse['destinations'][number]['path'];
   transferStops: Stop[];
 };
 
@@ -71,7 +75,12 @@ export function toDestination(
 }
 
 /** True when the first leg already passes a stop within 50 m that the transfer could walk to sooner. */
-function hasEarlierWalk(store: TimetableStore, destination: Destination, journey: Journey) {
+function hasEarlierWalk(
+  store: TimetableStore,
+  destination: Destination,
+  journey: Journey,
+  arrivalFor: (row: number, offset: number) => number,
+) {
   const firstLeg = journey.legs[0],
     { offset } = firstLeg.trip,
     first = store.tripStart(firstLeg.trip.trip),
@@ -84,7 +93,7 @@ function hasEarlierWalk(store: TimetableStore, destination: Destination, journey
     }
     const walkDistance = distance(stopAtRow(store, row), destination.stop),
       walkSeconds = walkDistance / WALKING_SPEED;
-    if (walkDistance <= 50 && arrivalAt(store, row, offset) + walkSeconds <= journey.arrival) {
+    if (walkDistance <= 50 && arrivalFor(row, offset) + walkSeconds <= journey.arrival) {
       return true;
     }
   }
@@ -96,6 +105,8 @@ export function visibleDestinations(
   store: TimetableStore,
   selected: Destination[],
   journeys: Map<number, Journey>,
+  arrivalFor: (row: number, offset: number) => number = (row, offset) =>
+    arrivalAt(store, row, offset),
 ): Destination[] {
   return selected.filter(
     (destination) =>
@@ -104,6 +115,7 @@ export function visibleDestinations(
         store,
         destination,
         journeys.get(store.stopIndex(destination.stop.provider, destination.stop.id))!,
+        arrivalFor,
       ),
   );
 }

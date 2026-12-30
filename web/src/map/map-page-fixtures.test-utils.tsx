@@ -117,6 +117,7 @@ export function resetApiMocks() {
   getAvailability.mockReset().mockResolvedValue({
     start: '2029-12-01',
     end: '2030-03-01',
+    observedTimingAvailable: false,
   });
   calculateCoverage.mockReset().mockResolvedValue(coverageResponse());
   searchAddresses.mockReset().mockResolvedValue([home]);

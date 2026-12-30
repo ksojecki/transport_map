@@ -22,6 +22,7 @@ permissions:
 env:
   NODE_VERSION: 26
   IMAGE: ghcr.io/ksojecki/transport_map/transport-heat-map
+  COLLECTOR_IMAGE: ghcr.io/ksojecki/transport_map/transport-data-collector
 
 jobs:
   release:
@@ -112,6 +113,9 @@ jobs:
             --build-arg VITE_DYNATRACE_JSAGENT_URL="$DT_JSAGENT_URL" \
             --cache-from type=gha,scope=container-transport-heat-map --cache-to type=gha,scope=container-transport-heat-map,mode=max \
             --tag "$IMAGE:$VERSION" --push .
+          docker buildx build --platform linux/amd64 --target transport-data-collector \
+            --cache-from type=gha,scope=container-transport-data-collector --cache-to type=gha,scope=container-transport-data-collector,mode=max \
+            --tag "$COLLECTOR_IMAGE:$VERSION" --push .
 
       - name: Commit, tag and push
         if: steps.version.outputs.changed == 'true'

@@ -1,0 +1,128 @@
+import { runSequentially } from '../sequential.ts';
+import type { QueryExecutor } from './db.ts';
+
+export interface Migration {
+  readonly id: string;
+  readonly sql: string;
+}
+
+const CREATE_SCHEMA_MIGRATIONS_SQL = `
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  id TEXT PRIMARY KEY,
+  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+`;
+
+const GTFS_RT_TABLES_SQL = `
+CREATE TABLE IF NOT EXISTS gtfs_rt_trip_updates (
+  provider TEXT NOT NULL,
+  service_date DATE NOT NULL,
+  trip_id TEXT NOT NULL,
+  stop_id TEXT NOT NULL,
+  stop_sequence INTEGER NOT NULL,
+  route_id TEXT,
+  arrival_delay_sec INTEGER,
+  departure_delay_sec INTEGER,
+  schedule_relationship TEXT NOT NULL DEFAULT 'SCHEDULED',
+  first_seen_at TIMESTAMPTZ NOT NULL,
+  last_seen_at TIMESTAMPTZ NOT NULL,
+  observation_count INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (provider, service_date, trip_id, stop_id, stop_sequence)
+);
+
+CREATE INDEX IF NOT EXISTS idx_gtfs_rt_trip_updates_last_seen
+  ON gtfs_rt_trip_updates (last_seen_at);
+
+CREATE INDEX IF NOT EXISTS idx_gtfs_rt_trip_updates_bucket_lookup
+  ON gtfs_rt_trip_updates (provider, route_id, stop_id, service_date);
+
+CREATE TABLE IF NOT EXISTS gtfs_rt_poll_runs (
+  id BIGSERIAL PRIMARY KEY,
+  provider TEXT NOT NULL,
+  polled_at TIMESTAMPTZ NOT NULL,
+  http_status INTEGER,
+  entity_count INTEGER NOT NULL DEFAULT 0,
+  observation_count INTEGER NOT NULL DEFAULT 0,
+  duration_ms INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  error_message TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_gtfs_rt_poll_runs_provider_time
+  ON gtfs_rt_poll_runs (provider, polled_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_gtfs_rt_poll_runs_polled_at
+  ON gtfs_rt_poll_runs (polled_at);
+`;
+
+const TRISTAR_TABLES_SQL = `
+CREATE TABLE IF NOT EXISTS tristar_road_segments (
+  segment_id TEXT PRIMARY KEY,
+  name TEXT,
+  payload JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tristar_weather_stations (
+  station_id TEXT PRIMARY KEY,
+  name TEXT,
+  latitude DOUBLE PRECISION,
+  longitude DOUBLE PRECISION,
+  payload JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tristar_traffic_intensities (
+  id BIGSERIAL PRIMARY KEY,
+  observed_at TIMESTAMPTZ NOT NULL,
+  segment_id TEXT NOT NULL,
+  payload JSONB NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_tristar_traffic_intensities_observed
+  ON tristar_traffic_intensities (observed_at);
+
+CREATE INDEX IF NOT EXISTS idx_tristar_traffic_intensities_segment_time
+  ON tristar_traffic_intensities (segment_id, observed_at DESC);
+
+CREATE TABLE IF NOT EXISTS tristar_road_messages (
+  id BIGSERIAL PRIMARY KEY,
+  observed_at TIMESTAMPTZ NOT NULL,
+  message_id TEXT NOT NULL,
+  payload JSONB NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_tristar_road_messages_observed
+  ON tristar_road_messages (observed_at);
+
+CREATE TABLE IF NOT EXISTS tristar_weather_readings (
+  id BIGSERIAL PRIMARY KEY,
+  observed_at TIMESTAMPTZ NOT NULL,
+  station_id TEXT NOT NULL,
+  payload JSONB NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_tristar_weather_readings_observed
+  ON tristar_weather_readings (observed_at);
+`;
+
+export const MIGRATIONS: readonly Migration[] = [
+  { id: '001_gtfs_rt_tables', sql: GTFS_RT_TABLES_SQL },
+  { id: '002_tristar_tables', sql: TRISTAR_TABLES_SQL },
+];
+
+export async function runMigrations(executor: QueryExecutor): Promise<string[]> {
+  await executor.query(CREATE_SCHEMA_MIGRATIONS_SQL);
+  const existing = await executor.query<{ id: string }>('SELECT id FROM schema_migrations');
+  const appliedIds = new Set(existing.rows.map((row) => row.id));
+  const pending = MIGRATIONS.filter((migration) => !appliedIds.has(migration.id));
+
+  await runSequentially(pending, async (migration) => {
+    await executor.query(migration.sql);
+    await executor.query('INSERT INTO schema_migrations (id) VALUES ($1) ON CONFLICT DO NOTHING', [
+      migration.id,
+    ]);
+  });
+
+  return pending.map((migration) => migration.id);
+}

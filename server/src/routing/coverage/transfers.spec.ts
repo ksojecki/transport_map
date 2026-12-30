@@ -28,10 +28,10 @@ test('keeps provider stop namespaces separate and permits cross-provider transfe
     const end = result.destinations.find((item) => item.stop.id === 'beta:end');
     assert.ok(end);
     assert.equal(end.journey.kind, 'transfer');
-    assert.deepEqual(end.path.map((segment) => segment.provider).filter(Boolean), [
-      'alpha',
-      'beta',
-    ]);
+    assert.deepEqual(
+      end.path.filter((segment) => segment.kind === 'ride').map((segment) => segment.provider),
+      ['alpha', 'beta'],
+    );
     assert.ok(end.path.every((segment) => segment.kind !== 'ride' || segment.routeType === 3));
     assert.equal(
       result.destinations.some(
