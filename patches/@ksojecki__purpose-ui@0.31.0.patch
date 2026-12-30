@@ -57,25 +57,10 @@ index 82c8253c0e28613ab52052e90524068b4e6ad3ae..6deb91503835ef1704803712c42bf058
  		}), /* @__PURE__ */ w("table", {
  			"aria-labelledby": N,
 diff --git a/dist/forms/TimePicker.js b/dist/forms/TimePicker.js
-index 21c43d8351795f260b0785d5c4b92087315c0d1d..00236c04ea17e2e2ac4c9a2a6e8a4bcd705e4174 100644
+index 21c43d8351795f260b0785d5c4b92087315c0d1d..6a64eab389b2974cf234833de850106791227296 100644
 --- a/dist/forms/TimePicker.js
 +++ b/dist/forms/TimePicker.js
-@@ -78,7 +78,13 @@ function m({ id: e, value: t, min: u = "00:00", max: d = "23:59", minuteStep: f
- 	return /* @__PURE__ */ c(i, {
- 		disabled: m,
- 		onOpenChange: (e) => {
--			b(e), e || S(null);
-+			if (b(e), !e) {
-+				if (x !== null) {
-+					let t = a(x, C.parsedValue?.minute ?? 0, C.minuteOptions, C.minTotal, C.maxTotal);
-+					v(s(x, t));
-+				}
-+				S(null);
-+			}
- 		},
- 		open: !m && y,
- 		trigger: /* @__PURE__ */ l("span", {
-@@ -102,8 +108,6 @@ function m({ id: e, value: t, min: u = "00:00", max: d = "23:59", minuteStep: f
+@@ -102,8 +102,6 @@ function m({ id: e, value: t, min: u = "00:00", max: d = "23:59", minuteStep: f
  					label: g,
  					onSelect: (e) => {
  						S(e);

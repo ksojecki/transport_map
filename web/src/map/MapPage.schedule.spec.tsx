@@ -68,14 +68,26 @@ describe('MapPage date, time and rail', () => {
     expect(screen.getByLabelText('Time')).toHaveTextContent('22:30');
   });
 
-  it('keeps the time picker enabled for minute selection after a search settles', async () => {
+  it('keeps the time picker enabled for minute selection and discards an unfinished hour on Escape', async () => {
+    const user = userEvent.setup();
     localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([home]));
     renderPage();
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(1));
 
     const timeTrigger = screen.getByLabelText('Time');
+    const initialTime = timeTrigger.textContent;
     fireEvent.click(timeTrigger);
 
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Select hour' })).getByRole('button', {
+        name: '09',
+      }),
+    );
+    await user.keyboard('{Escape}');
+    expect(timeTrigger).toHaveTextContent(initialTime);
+    expect(calculateCoverage).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(timeTrigger);
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Select hour' })).getByRole('button', {
         name: '08',
