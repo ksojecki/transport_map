@@ -33,14 +33,17 @@ const writeStore = (db: ReturnType<typeof fixture>['db']) => {
 };
 const writeSingleBucketDelays = () => {
   const strings = ['p', 'route', 'end'];
+  const countBuf = Buffer.alloc(4);
+  countBuf.writeUInt32LE(strings.length, 0);
   const encoded = strings.map((s) => Buffer.from(s, 'utf8'));
-  const stringTable = Buffer.concat(
-    encoded.flatMap((buf) => {
-      const len = Buffer.alloc(4);
-      len.writeUInt32LE(buf.length, 0);
+  const stringTable = Buffer.concat([
+    countBuf,
+    ...encoded.flatMap((buf) => {
+      const len = Buffer.alloc(2);
+      len.writeUInt16LE(buf.length, 0);
       return [len, buf];
     }),
-  );
+  ]);
   const bucket = Buffer.alloc(28);
   bucket.writeUInt32LE(0, 0);
   bucket.writeUInt32LE(1, 4);
