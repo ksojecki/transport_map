@@ -40,7 +40,7 @@ export function summarizeAccess(
   // Without origin stops nothing is reachable; the origin circle alone does not count.
   const own =
     ready.data.status === 'ok'
-      ? accessFor(ready.data, options.walkMinutes, TRICITY_DISTRICTS)
+      ? accessFor(ready.data, TRICITY_DISTRICTS)
       : { areaKm2: 0, districtsReached: 0 };
   const areaKm2 = Math.round(own.areaKm2 * 10) / 10;
   const dayType = dayTypeOf(options.date);

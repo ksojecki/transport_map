@@ -80,11 +80,7 @@ export function dayBenchmarks(
     journeyLimits.forEach((limit, index) => {
       const measured = runs.map(({ time, response }) => ({
         time,
-        ...accessFor(
-          deriveCoverageAtJourneyLimit(response, limit, walkMinutes),
-          walkMinutes,
-          TRICITY_DISTRICTS,
-        ),
+        ...accessFor(deriveCoverageAtJourneyLimit(response, limit, walkMinutes), TRICITY_DISTRICTS),
       }));
       // Best departure per district: largest area, then most districts reached.
       const best = measured.reduce((a, b) =>

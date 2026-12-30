@@ -5,6 +5,7 @@ import { createSchedule, type Schedule } from './schedule.ts';
 import { searchJourneys } from './search.ts';
 import {
   buildIsochrones,
+  homeWalkRadiusMeters,
   selectJourneys,
   toDestination,
   visibleDestinations,
@@ -168,7 +169,10 @@ export function calculateCoverage(store: TimetableStore, input: CoverageInput) {
       transfers: visible.filter((item) => item.journey.kind === 'transfer').length,
       origins: origins.length,
     },
-    originWalk: { center: origin, radiusMeters: maxWalk },
+    originWalk: {
+      center: origin,
+      radiusMeters: homeWalkRadiusMeters(maxWalk, input.journeyLimit),
+    },
     originStops: origins.map(({ stop, walkSeconds }) => ({ ...stop, walkSeconds })),
     destinations: visible,
     contourSources,
