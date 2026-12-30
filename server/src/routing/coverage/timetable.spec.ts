@@ -69,10 +69,10 @@ test('rebuilds windowed timetables for overnight rides and cross-provider paths'
     );
     assert.ok(transfer);
     assert.equal(transfer.journey.kind, 'transfer');
-    assert.deepEqual(transfer.path.map((segment) => segment.provider).filter(Boolean), [
-      'alpha',
-      'beta',
-    ]);
+    assert.deepEqual(
+      transfer.path.filter((segment) => segment.kind === 'ride').map((segment) => segment.provider),
+      ['alpha', 'beta'],
+    );
 
     const overnight = calculateCoverage(storeOf(db), { ...baseRequest, time: '00:00' });
     const nightEnd = overnight.destinations.find((item) => item.stop.id === 'night:end');

@@ -12,6 +12,8 @@
 !/web/**
 !/shared/
 !/shared/**
+!/collector/
+!/collector/**
 
 **/.env*
 **/node_modules

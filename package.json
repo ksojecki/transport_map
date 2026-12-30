@@ -10,7 +10,7 @@
     "setup": "pnpm --filter=@ksojecki/transport-heat-map-server setup",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
-    "lint": "oxlint server web shared scripts --config .oxlintrc.json --deny-warnings",
+    "lint": "oxlint server web shared collector scripts --config .oxlintrc.json --deny-warnings",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "verify": "pnpm run format:check && pnpm run lint && turbo run build test typecheck",

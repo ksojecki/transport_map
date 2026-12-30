@@ -14,6 +14,7 @@ COPY . .
 RUN pnpm install --frozen-lockfile --offline --no-runtime
 RUN pnpm exec turbo run build --concurrency=1
 RUN pnpm --filter=@ksojecki/transport-heat-map-server deploy --prod --legacy /deploy/server
+RUN pnpm --filter=@ksojecki/transport-heat-map-collector deploy --prod --legacy /deploy/collector
 
 FROM ${NODE_IMAGE} AS runtime-base
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
@@ -35,8 +36,21 @@ CMD ["node", "--import", "./dist/platform/registerTelemetry.js", "dist/main.js"]
 # Local and CI image: data from the named `gtfs-data` build context.
 FROM runtime-base AS transport-heat-map
 # The server reads only timetable.bin; gtfs.sqlite stays out of the image.
-# basemap.pmtiles and access-benchmarks.json are optional (the wildcards may match nothing); without the basemap the map has no base layer.
-COPY --from=gtfs-data --chown=app:app timetable.bin basemap.pmtiles* access-benchmarks.json* /app/data/
+# basemap.pmtiles, access-benchmarks.json and observed-delays.bin are optional (the wildcards may match nothing); without the basemap the map has no base layer.
+COPY --from=gtfs-data --chown=app:app timetable.bin basemap.pmtiles* access-benchmarks.json* observed-delays.bin* /app/data/
+
+# Standalone GTFS-RT and TRISTAR PostgreSQL collector (no static web files or GTFS data).
+FROM ${NODE_IMAGE} AS transport-data-collector
+ENV NODE_ENV=production COLLECTOR_HOST=0.0.0.0 COLLECTOR_PORT=3400
+WORKDIR /app
+RUN addgroup -S app && adduser -S -G app app
+COPY --from=build --chown=app:app /deploy/collector/package.json /app/collector/package.json
+COPY --from=build --chown=app:app /deploy/collector/node_modules /app/collector/node_modules
+COPY --from=build --chown=app:app /workspace/collector/dist /app/collector/dist
+USER app
+EXPOSE 3400
+WORKDIR /app/collector
+CMD ["node", "dist/main.js"]
 
 # Data stages run only in the Heat Map data workflow. FEEDS_KEY changes when a feed or the importer changes and busts the layer.
 # Downloads the public GTFS feeds and builds gtfs.sqlite, timetable.bin and access-benchmarks.json.

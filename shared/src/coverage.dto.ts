@@ -9,6 +9,22 @@ const isRealDate = (value: string) => {
   return !Number.isNaN(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
 };
 
+export const TimingModeSchema = z.enum(['scheduled', 'typical', 'pessimistic']);
+export type TimingMode = z.infer<typeof TimingModeSchema>;
+
+export const ProviderTimingStatusSchema = z.object({
+  provider: z.string(),
+  mode: z.enum(['observed', 'scheduled']),
+});
+export type ProviderTimingStatus = z.infer<typeof ProviderTimingStatusSchema>;
+
+export const CoverageTimingSchema = z.object({
+  mode: TimingModeSchema,
+  available: z.boolean(),
+  providers: z.array(ProviderTimingStatusSchema),
+});
+export type CoverageTiming = z.infer<typeof CoverageTimingSchema>;
+
 export const CoverageRequestSchema = z.object({
   latitude: z.number().finite().min(-90).max(90),
   longitude: z.number().finite().min(-180).max(180),
@@ -19,6 +35,7 @@ export const CoverageRequestSchema = z.object({
   minimumTransfer: z.number().finite().min(0).max(5),
   includeTransfers: z.boolean(),
   includeRail: z.boolean().default(true),
+  timingMode: TimingModeSchema.default('scheduled'),
 });
 
 export type CoverageRequest = z.infer<typeof CoverageRequestSchema>;
@@ -87,6 +104,7 @@ export const CoverageResponseSchema = z.object({
   ),
   contourSources: z.array(z.object({ point: CoordinateSchema, minutes: z.number() })),
   contours: z.array(z.object({ minutes: z.number(), lines: z.array(z.array(CoordinateSchema)) })),
+  timing: CoverageTimingSchema.optional(),
 });
 
 export type CoverageResponse = z.infer<typeof CoverageResponseSchema>;
@@ -152,5 +170,6 @@ export function deriveCoverageAtJourneyLimit(
 export const AvailabilityResponseSchema = z.object({
   start: z.string().nullable(),
   end: z.string().nullable(),
+  observedTimingAvailable: z.boolean().default(false),
 });
 export type AvailabilityResponse = z.infer<typeof AvailabilityResponseSchema>;

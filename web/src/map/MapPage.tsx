@@ -18,6 +18,7 @@ import { useIsDesktop } from './hooks/useIsDesktop';
 import { useRouteLines } from './hooks/useRouteLines';
 import { useTravelOptions } from './hooks/useTravelOptions';
 import { useTravelAvailability } from './hooks/useTravelAvailability';
+import type { CoverageTiming } from '@ksojecki/transport-heat-map-shared';
 import type { TravelOptions } from './hooks/useTravelOptions';
 import type { TravelAvailability } from './api';
 import type { RouteLinesControl } from './components/TravelOptionsPanel';
@@ -30,6 +31,7 @@ interface AvailabilityControlsProps {
   onChange: <K extends keyof TravelOptions>(key: K, value: TravelOptions[K]) => void;
   disabled: boolean;
   routeLines: RouteLinesControl;
+  timing?: CoverageTiming;
 }
 
 function AvailabilityControls({
@@ -39,6 +41,7 @@ function AvailabilityControls({
   onChange,
   disabled,
   routeLines,
+  timing,
 }: AvailabilityControlsProps) {
   const { t } = useTranslation(MAP_NS);
   if (availability?.start && availability.end) {
@@ -49,6 +52,7 @@ function AvailabilityControls({
         onChange={onChange}
         options={options}
         routeLines={routeLines}
+        timing={timing}
       />
     );
   }
@@ -116,6 +120,7 @@ function SearchPanel({
             onChange={setOption}
             options={options}
             routeLines={routeLines}
+            timing={coverage.phase === 'ready' ? coverage.data.timing : undefined}
           />
         </div>
       </Card>

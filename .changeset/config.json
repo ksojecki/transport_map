@@ -9,7 +9,8 @@
     [
       "@ksojecki/transport-heat-map-server",
       "@ksojecki/transport-heat-map-web",
-      "@ksojecki/transport-heat-map-shared"
+      "@ksojecki/transport-heat-map-shared",
+      "@ksojecki/transport-heat-map-collector"
     ]
   ],
   "ignore": [],

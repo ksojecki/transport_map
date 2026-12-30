@@ -1,6 +1,12 @@
-import type { Point } from '@ksojecki/transport-heat-map-shared';
+import type {
+  CoverageResponse,
+  CoverageTiming,
+  Point,
+  TimingMode,
+} from '@ksojecki/transport-heat-map-shared';
 import type { TimetableStore } from '../timetable-store/load.ts';
 import { nearbyStops, WALKING_SPEED } from './stops.ts';
+import { dayTypeForDate, type ObservedDelayProfiles } from './observed-delays.ts';
 import { createSchedule, type Schedule } from './schedule.ts';
 import { searchJourneys } from './search.ts';
 import {
@@ -24,6 +30,15 @@ function previousDate(value: string): string {
 
 const dashed = (value: string | null) => value?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3');
 
+function providerStatus(
+  start: string | null,
+  end: string | null,
+  date: string,
+): 'covered' | 'outside_coverage' {
+  const compact = date.replaceAll('-', '');
+  return start && end && compact >= start && compact <= end ? 'covered' : 'outside_coverage';
+}
+
 function providerCoverage(store: TimetableStore, date: string, includeRail: boolean) {
   return store
     .coverageBounds(includeRail)
@@ -31,10 +46,7 @@ function providerCoverage(store: TimetableStore, date: string, includeRail: bool
       provider,
       start: dashed(start) ?? null,
       end: dashed(end) ?? null,
-      status:
-        start && end && date.replaceAll('-', '') >= start && date.replaceAll('-', '') <= end
-          ? 'covered'
-          : 'outside_coverage',
+      status: providerStatus(start, end, date),
     }))
     .filter((item) => item.start && item.end);
 }
@@ -80,7 +92,11 @@ function coverageSummary(coverage: Array<{ start: string | null; end: string | n
   };
 }
 
-function coverageStatus(covered: boolean, hasActive: boolean, originCount: number) {
+function coverageStatus(
+  covered: boolean,
+  hasActive: boolean,
+  originCount: number,
+): 'ok' | 'outside_coverage' | 'no_active_service' | 'no_origin_stops' {
   if (!covered) {
     return 'outside_coverage';
   }
@@ -100,7 +116,26 @@ type CoverageInput = {
   minimumTransfer: number;
   includeTransfers: boolean;
   includeRail?: boolean;
+  timingMode?: TimingMode;
 };
+
+function buildTimingMetadata(
+  coverage: Array<{ provider: string }>,
+  requestedMode: TimingMode,
+  observedDelays: ObservedDelayProfiles | undefined,
+): CoverageTiming {
+  const available = Boolean(observedDelays);
+  const mode: TimingMode = available ? requestedMode : 'scheduled';
+  return {
+    mode,
+    available,
+    providers: coverage.map(({ provider }) => ({
+      provider,
+      mode:
+        mode !== 'scheduled' && observedDelays?.hasProvider(provider) ? 'observed' : 'scheduled',
+    })),
+  };
+}
 
 /** Reachable origins and the visible destinations for one request. */
 function journeysFor(
@@ -131,18 +166,32 @@ function journeysFor(
   const selected = [...journeys]
     .map(([key, journey]) => toDestination(store, key, journey, timing))
     .toSorted((a, b) => a.journey.arrival - b.journey.arrival);
-  const visible: Destination[] = visibleDestinations(store, selected, journeys);
+  const visible: Destination[] = visibleDestinations(store, selected, journeys, schedule.arrivalAt);
   return { origins, selected, visible };
 }
 
-export function calculateCoverage(store: TimetableStore, input: CoverageInput) {
+export function calculateCoverage(
+  store: TimetableStore,
+  input: CoverageInput,
+  observedDelays?: ObservedDelayProfiles,
+): CoverageResponse {
   const includeRail = input.includeRail ?? true;
   const coverage = providerCoverage(store, input.date, includeRail);
   const covered = coverage.some((item) => item.status === 'covered');
   const startSeconds = Number(input.time.slice(0, 2)) * 3600 + Number(input.time.slice(3, 5)) * 60;
   const deadline = startSeconds + input.journeyLimit * 60;
   const { serviceFlags, hasActive } = serviceFlagsFor(store, input.date, covered, includeRail);
-  const schedule = createSchedule(store, { serviceFlags, includeRail, startSeconds, deadline });
+  const timing = buildTimingMetadata(coverage, input.timingMode ?? 'scheduled', observedDelays);
+  const schedule = createSchedule(store, {
+    serviceFlags,
+    includeRail,
+    startSeconds,
+    deadline,
+    timingMode: timing.mode,
+    dayType: dayTypeForDate(input.date),
+    previousDayType: dayTypeForDate(previousDate(input.date)),
+    observedDelays,
+  });
   const origin: Point = { latitude: input.latitude, longitude: input.longitude };
   const maxWalk = input.walkMinutes * 60;
   const { origins, selected, visible } = journeysFor(
@@ -177,5 +226,6 @@ export function calculateCoverage(store: TimetableStore, input: CoverageInput) {
     destinations: visible,
     contourSources,
     contours,
+    timing,
   };
 }

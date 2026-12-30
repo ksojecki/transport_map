@@ -123,9 +123,15 @@ describe('MapPage date, time and rail', () => {
 
   it('does not use rail availability while non-rail availability is still loading', async () => {
     const user = userEvent.setup();
-    let resolveAvailability: ((value: { start: string; end: string }) => void) | undefined;
+    let resolveAvailability:
+      | ((value: { start: string; end: string; observedTimingAvailable: boolean }) => void)
+      | undefined;
     getAvailability
-      .mockResolvedValueOnce({ start: '2029-12-01', end: '2030-03-01' })
+      .mockResolvedValueOnce({
+        start: '2029-12-01',
+        end: '2030-03-01',
+        observedTimingAvailable: false,
+      })
       .mockImplementationOnce(() => new Promise((resolve) => (resolveAvailability = resolve)));
     renderPage();
     const rail = await screen.findByRole('checkbox', { name: 'Include rail' });
@@ -135,17 +141,27 @@ describe('MapPage date, time and rail', () => {
     expect(screen.queryByLabelText('Date')).toBeNull();
     expect(calculateCoverage).not.toHaveBeenCalled();
 
-    resolveAvailability?.({ start: '2030-01-01', end: '2030-02-01' });
+    resolveAvailability?.({
+      start: '2030-01-01',
+      end: '2030-02-01',
+      observedTimingAvailable: false,
+    });
     await screen.findByLabelText('Date');
   });
 
   it('clears a pending search when rail availability temporarily removes the mode', async () => {
     localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([home]));
     let resolveFirst: ((value: CoverageResponse) => void) | undefined;
-    let resolveAvailability: ((value: { start: string; end: string }) => void) | undefined;
+    let resolveAvailability:
+      | ((value: { start: string; end: string; observedTimingAvailable: boolean }) => void)
+      | undefined;
     getAvailability.mockImplementation((includeRail) =>
       includeRail
-        ? Promise.resolve({ start: '2029-12-01', end: '2030-03-01' })
+        ? Promise.resolve({
+            start: '2029-12-01',
+            end: '2030-03-01',
+            observedTimingAvailable: false,
+          })
         : new Promise((resolve) => (resolveAvailability = resolve)),
     );
     calculateCoverage.mockImplementationOnce(
@@ -163,7 +179,11 @@ describe('MapPage date, time and rail', () => {
     );
     expect(screen.queryByText('Set an address to find the starting stops.')).toBeNull();
     expect(screen.getByRole('combobox')).toBeEnabled();
-    resolveAvailability?.({ start: '2029-12-15', end: '2030-02-15' });
+    resolveAvailability?.({
+      start: '2029-12-15',
+      end: '2030-02-15',
+      observedTimingAvailable: false,
+    });
     await screen.findByLabelText('Date');
     await waitFor(() => expect(calculateCoverage).toHaveBeenCalledTimes(2));
     await waitFor(() =>

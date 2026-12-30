@@ -1,8 +1,11 @@
+import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import type { TimetableStore } from '../timetable-store/load.ts';
 import { stopObject, type Stop } from './stops.ts';
 import type { Leg } from './types.ts';
 
-function transferWalk(walkFrom: Stop, board: number, store: TimetableStore) {
+type PathSegment = CoverageResponse['destinations'][number]['path'][number];
+
+function transferWalk(walkFrom: Stop, board: number, store: TimetableStore): PathSegment {
   const boardStop = stopObject(store, store.rowStop(board));
   return {
     kind: 'transfer_walk',
@@ -13,8 +16,8 @@ function transferWalk(walkFrom: Stop, board: number, store: TimetableStore) {
   };
 }
 
-function rides(leg: Leg, store: TimetableStore) {
-  const path: Array<Record<string, unknown>> = [];
+function rides(leg: Leg, store: TimetableStore): PathSegment[] {
+  const path: PathSegment[] = [];
   const trip = leg.trip.trip,
     start = store.rowPosition(leg.board),
     end = store.rowPosition(leg.end),
@@ -38,8 +41,8 @@ function rides(leg: Leg, store: TimetableStore) {
   return path;
 }
 
-export function routePath(legs: Leg[], store: TimetableStore) {
-  const path: Array<Record<string, unknown>> = [];
+export function routePath(legs: Leg[], store: TimetableStore): PathSegment[] {
+  const path: PathSegment[] = [];
   for (const leg of legs) {
     if (leg.walkFrom) {
       path.push(transferWalk(leg.walkFrom, leg.board, store));

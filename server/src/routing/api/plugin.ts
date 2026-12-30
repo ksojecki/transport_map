@@ -16,6 +16,11 @@ import {
   type AccessBenchmarks,
 } from '@ksojecki/transport-heat-map-shared';
 import { calculateCoverage, getTravelAvailability } from '../coverage/coverage.ts';
+import {
+  loadObservedDelayProfiles,
+  resolveObservedDelaysPath,
+  type ObservedDelayProfiles,
+} from '../coverage/observed-delays.ts';
 import { resolveDataDirectory } from '../data-directory.ts';
 import { normalizeQuery } from '../address-index/address-query.ts';
 import { readTimetableStore } from '../timetable-store/read.ts';
@@ -31,6 +36,10 @@ export type RoutingPluginOptions = {
   addressIndexPath?: string;
   /** Benchmarks written by the generator (default `access-benchmarks.json` in the data directory). */
   accessBenchmarksPath?: string;
+  /** Optional observed delay profiles (`observed-delays.bin` in the data directory). */
+  observedDelaysPath?: string;
+  /** Feature flag for observed timing (default: `process.env.OBSERVED_TIMING_ENABLED === 'true'`). */
+  observedTimingEnabled?: boolean;
   /** Coverage requests allowed per client within the window (default 20 per minute). */
   coverageRateLimit?: { max: number; timeWindow: number };
 };
@@ -75,7 +84,11 @@ function openAccessBenchmarks(
   }
 }
 
-function registerAvailabilityRoute(app: FastifyInstance, store: TimetableStore) {
+function registerAvailabilityRoute(
+  app: FastifyInstance,
+  store: TimetableStore,
+  observedTimingAvailable: boolean,
+) {
   app.get<{ Querystring: { includeRail?: string } }>(
     '/api/availability',
     async (request, reply) => {
@@ -88,7 +101,10 @@ function registerAvailabilityRoute(app: FastifyInstance, store: TimetableStore) 
           .code(400)
           .send(ErrorResponseSchema.parse({ error: 'Invalid availability request' }));
       }
-      return AvailabilityResponseSchema.parse(getTravelAvailability(store, includeRail));
+      return AvailabilityResponseSchema.parse({
+        ...getTravelAvailability(store, includeRail),
+        observedTimingAvailable,
+      });
     },
   );
 }
@@ -146,6 +162,7 @@ async function registerCoverageRoute(
   app: FastifyInstance,
   store: TimetableStore,
   limit: { max: number; timeWindow: number },
+  observedDelays: ObservedDelayProfiles | undefined,
 ) {
   // One coverage request per process: the work is synchronous, so concurrency only multiplies
   // the response, JSON and compression buffers held in memory (256 MB limit).
@@ -185,39 +202,54 @@ async function registerCoverageRoute(
         ticket.release();
         return reply.code(499).send();
       }
-      return calculateCoverage(store, input.data);
+      return calculateCoverage(store, input.data, observedDelays);
     },
+  );
+}
+
+function openObservedDelays(
+  options: RoutingPluginOptions,
+  dataDir: string | undefined,
+  log: (message: string) => void,
+): ObservedDelayProfiles | undefined {
+  const enabled = options.observedTimingEnabled ?? process.env.OBSERVED_TIMING_ENABLED === 'true';
+  if (!enabled) {
+    log('Observed timing disabled by feature flag (set OBSERVED_TIMING_ENABLED=true to enable)');
+    return undefined;
+  }
+  return loadObservedDelayProfiles(
+    options.observedDelaysPath ?? resolveObservedDelaysPath(dataDir),
+    log,
   );
 }
 
 export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (app, options) => {
   const store = openStore(options, (message) => app.log.info(message));
-  const index = openAddressIndex(
-    options.addressIndexPath ??
-      resolveAddressIndexPath(
-        options.storePath ? dirname(options.storePath) : options.dataDirectory,
-      ),
-  );
+  const dataDir = options.storePath ? dirname(options.storePath) : options.dataDirectory;
+  const index = openAddressIndex(options.addressIndexPath ?? resolveAddressIndexPath(dataDir));
   if (index) {
     app.addHook('onClose', async () => index.close());
   } else {
     app.log.warn('Address index not found; address search returns no results');
   }
+  const observedDelays = openObservedDelays(options, dataDir, (message) => app.log.info(message));
 
   app.get('/api/health', async () =>
     HealthResponseSchema.parse({ status: 'ok', database: 'ready' }),
   );
-  registerAvailabilityRoute(app, store);
+  registerAvailabilityRoute(app, store, Boolean(observedDelays));
   registerAddressRoutes(app, index);
   registerAccessBenchmarkRoute(
     app,
     openAccessBenchmarks(
-      options.accessBenchmarksPath ??
-        resolveAccessBenchmarksPath(
-          options.storePath ? dirname(options.storePath) : options.dataDirectory,
-        ),
+      options.accessBenchmarksPath ?? resolveAccessBenchmarksPath(dataDir),
       (message) => app.log.warn(message),
     ),
   );
-  await registerCoverageRoute(app, store, options.coverageRateLimit ?? DEFAULT_COVERAGE_RATE_LIMIT);
+  await registerCoverageRoute(
+    app,
+    store,
+    options.coverageRateLimit ?? DEFAULT_COVERAGE_RATE_LIMIT,
+    observedDelays,
+  );
 };
