@@ -1,6 +1,6 @@
 # Czy mam jakiś autobus? (transport-heat-map)
 
-A public-transport coverage map for the Tricity (Gdańsk, Gdynia, Sopot): a Leaflet map of how far public transport takes you from an address, computed from GTFS timetables. Live at [autobusyitramwaje.sojecki.pl](https://autobusyitramwaje.sojecki.pl/).
+A public-transport coverage map for the Pomeranian Voivodeship (województwo pomorskie): a Leaflet map of how far public transport takes you from an address, computed from GTFS timetables. Live at [autobusyitramwaje.sojecki.pl](https://autobusyitramwaje.sojecki.pl/).
 
 ## Project structure
 
@@ -41,6 +41,7 @@ pnpm run format
 pnpm --filter=@ksojecki/transport-heat-map-server setup                 # download feeds and rebuild data/timetable.bin
 pnpm --filter=@ksojecki/transport-heat-map-server setup:address-index   # rebuild data/address-index.sqlite
 pnpm --filter=@ksojecki/transport-heat-map-server setup:basemap         # rebuild data/basemap.pmtiles (needs the pmtiles CLI)
+pnpm run setup:place-boundaries                                          # regenerate shared/src/placeBoundaries.json from OpenStreetMap
 ```
 
 Defaults: API port `3300`, web dev port `4500`, Chrome debug port `9555`; `PORT` and `WEB_PORT` override the first two. Env files load from the repository root (`.env`, `.env.local`), then from `server/`; variables set in the shell win. See [`.env.example`](./.env.example). The server hosts `web/dist/client` as a static SPA; `TRANSPORT_HEAT_MAP_WEB_DIR` overrides its location.
@@ -56,9 +57,9 @@ The [`Dockerfile`](./Dockerfile) has two app targets:
   docker build --target transport-heat-map --build-context gtfs-data=./data --tag transport-heat-map:local .
   ```
 
-- `transport-heat-map-release` copies the derived files from the data image `ghcr.io/ksojecki/transport_map/transport-heat-map-data`, which the [Heat Map data](./.github/workflows/heat-map-data.yml) workflow builds (target `transport-heat-map-data`) weekly and only when a feed or the importer changes.
+- `transport-heat-map-release` copies the derived files from the data image `ghcr.io/ksojecki/transport_map/transport-heat-map-data`, which the [Heat Map data](./.github/workflows/heat-map-data.yml) workflow builds (target `transport-heat-map-data`) on Sunday and Wednesday, and only when a feed or the importer changes. The workflow saves the feed archives it hashes into a `gtfs-feeds` context, and the `heat-map-gtfs` stage imports those files, so the image holds the bytes its key was computed from.
 
-Both set `NODE_OPTIONS=--max-old-space-size=96` for a 256 MB container limit.
+Both set `NODE_OPTIONS=--max-old-space-size=96` for a 512 MiB container limit.
 
 ## Releases and deployment
 
@@ -68,6 +69,19 @@ CI runs on GitHub-hosted runners only. Workflows from first-time contributors wa
 
 ## Data sources and licences
 
-Timetables: [ZTM Gdańsk](https://ckan.multimediagdansk.pl/), [ZKM Gdynia](https://www.zkmgdynia.pl/), [SKM](https://www.skm.pkp.pl/), [POLREGIO](https://polregio.pl/). Addresses and basemap: [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL) through [Geofabrik](https://download.geofabrik.de/) and [Protomaps](https://protomaps.com/). Feed URLs are defined in [`server/src/routing/import/feeds.ts`](./server/src/routing/import/feeds.ts).
+| Timetables                                                | Feed from                                                                  | Import   | Terms stated by the publisher (checked 2026-12-30)                                               |
+| --------------------------------------------------------- | -------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------ |
+| [ZTM Gdańsk](https://ckan.multimediagdansk.pl/)           | operator                                                                   | required | not checked                                                                                      |
+| [ZKM Gdynia](https://www.zkmgdynia.pl/)                   | operator                                                                   | required | not checked                                                                                      |
+| [SKM](https://www.skm.pkp.pl/)                            | operator                                                                   | required | not checked                                                                                      |
+| [POLREGIO](https://polregio.pl/)                          | operator                                                                   | required | POLREGIO S.A. is not responsible for how data is used                                            |
+| [MZK Wejherowo](https://mzkwejherowo.pl/)                 | [mkuran.pl](https://mkuran.pl/gtfs/)                                       | optional | CC0 1.0                                                                                          |
+| ZIM Słupsk (Zarząd Infrastruktury Miejskiej w Słupsku)    | [data.odt.org.pl](https://data.odt.org.pl/gtfs/) mirror                    | optional | [Reuse of public data](https://zimslupsk.pl/otwarte-dane.html), naming the source is recommended |
+| [Tczew city transport](https://komunikacja.tczew.pl/)     | Relobus, via the [city open data page](https://komunikacja.tczew.pl/17-2/) | optional | none found                                                                                       |
+| [Bytów city transport](https://www.bytow.pl/), unofficial | files.girlc.at                                                             | optional | none found                                                                                       |
+
+A required feed that is unavailable, invalid or expired fails the import, and the previous data stays. An optional one is skipped with a warning that names it, so its town has no local buses until a later build. Only required feeds limit the range of dates. Feed URLs are defined in [`server/src/routing/import/feeds.ts`](./server/src/routing/import/feeds.ts). Most PKS and county buses are missing.
+
+Addresses, basemap and place boundaries: [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), through [Geofabrik](https://download.geofabrik.de/), [Protomaps](https://protomaps.com/) and the Overpass API.
 
 Code: [MIT](./LICENSE).

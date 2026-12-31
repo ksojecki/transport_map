@@ -129,17 +129,27 @@ describe('transport heat map app', () => {
     ).not.toBeNull();
   });
 
-  it('states the Tricity-only coverage on the landing page', async () => {
+  it('states the voivodeship coverage and the missing buses on the landing page', async () => {
     await renderApp(['en'], '/');
 
-    expect(screen.getByText(/covers the Tricity and its surroundings only/)).not.toBeNull();
-    expect(screen.getByText(/Only the Tricity and the surrounding municipalities/)).not.toBeNull();
+    expect(screen.getByText(/It covers the Pomeranian Voivodeship only/)).not.toBeNull();
+    expect(screen.getByText(/Most PKS and county \(powiat\) buses are missing/)).not.toBeNull();
   });
 
   it('lists the data source credits on the landing page', async () => {
     await renderApp(['en'], '/');
 
-    for (const name of ['ZTM Gdańsk', 'ZKM Gdynia', 'SKM', 'POLREGIO', 'Protomaps']) {
+    for (const name of [
+      'ZTM Gdańsk',
+      'ZKM Gdynia',
+      'SKM',
+      'POLREGIO',
+      'MZK Wejherowo',
+      'ZIM Słupsk',
+      'Komunikacja Miejska Tczew',
+      'Komunikacja Miejska Bytów',
+      'Protomaps',
+    ]) {
       expect(screen.getAllByText(name).length).toBeGreaterThan(0);
     }
   });

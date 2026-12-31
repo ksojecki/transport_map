@@ -3,9 +3,10 @@ import {
   TRICITY_DISTRICTS,
   type AccessBenchmarkResponse,
 } from '@ksojecki/transport-heat-map-shared';
+import type { PlaceReach } from '@ksojecki/transport-heat-map-shared/places';
 import { describe, expect, it } from 'vitest';
 import type { ReadyCoverage } from './components/ResultSummary';
-import { summarizeAccess } from './accessSummary';
+import { compareWithTricity } from './accessSummary';
 import { defaultTravelOptions, type TravelOptions } from './hooks/useTravelOptions';
 import { coverageResponse, home } from './map-page-fixtures.test-utils';
 
@@ -43,52 +44,63 @@ const benchmark: AccessBenchmarkResponse = {
   sunday: day(8, 4),
 };
 
-describe('summarizeAccess', () => {
+const town = (name: string): PlaceReach => ({ name, kind: 'town', areaKm2: 1, share: 0.01 });
+const gdansk = town('Gdańsk');
+
+describe('compareWithTricity', () => {
   it('measures the origin walk and reached districts for an ok search', () => {
     const expected = accessFor(coverageResponse(), TRICITY_DISTRICTS);
-    const summary = summarizeAccess(ready(), workday, null);
+    const comparison = compareWithTricity(ready(), workday, benchmark, gdansk);
 
-    expect(summary).toEqual({
+    expect(comparison).toMatchObject({
       areaKm2: Math.round(expected.areaKm2 * 10) / 10,
       districtsReached: expected.districtsReached,
       districtCount: TRICITY_DISTRICTS.length,
-      comparison: null,
     });
-    expect(summary.areaKm2).toBeGreaterThan(0);
+    expect(comparison?.areaKm2).toBeGreaterThan(0);
   });
 
   it('reads zero when there are no origin stops, ignoring the origin circle', () => {
-    const summary = summarizeAccess(
+    const comparison = compareWithTricity(
       ready(coverageResponse({ status: 'no_origin_stops' })),
       workday,
       benchmark,
+      gdansk,
     );
 
-    expect(summary).toMatchObject({ areaKm2: 0, districtsReached: 0 });
-    expect(summary.comparison?.areaVsAverage).toBe(0);
+    expect(comparison).toMatchObject({ areaKm2: 0, districtsReached: 0, areaVsAverage: 0 });
   });
 
-  it('has no comparison on Saturday, which is not benchmarked', () => {
-    expect(summarizeAccess(ready(), saturday, benchmark).comparison).toBeNull();
-  });
+  it('compares only for a start in Gdańsk, Gdynia or Sopot', () => {
+    for (const name of ['Gdańsk', 'Gdynia', 'Sopot']) {
+      expect(compareWithTricity(ready(), workday, benchmark, town(name))).not.toBeNull();
+    }
 
-  it('has no comparison without rail, which the benchmark assumes', () => {
+    expect(compareWithTricity(ready(), workday, benchmark, town('Słupsk'))).toBeNull();
+    expect(compareWithTricity(ready(), workday, benchmark, null)).toBeNull();
     expect(
-      summarizeAccess(ready(), { ...workday, includeRail: false }, benchmark).comparison,
+      compareWithTricity(ready(), workday, benchmark, { ...gdansk, kind: 'gmina' }),
     ).toBeNull();
   });
 
-  it('compares with the workday block on a workday and the sunday block on a Sunday', () => {
-    const onWorkday = summarizeAccess(ready(), workday, benchmark).comparison;
-    const onSunday = summarizeAccess(ready(), sunday, benchmark).comparison;
+  it('has no comparison on Saturday, which is not benchmarked', () => {
+    expect(compareWithTricity(ready(), saturday, benchmark, gdansk)).toBeNull();
+  });
 
-    expect(onWorkday).toMatchObject({
+  it('has no comparison without rail, which the benchmark assumes', () => {
+    const noRail = { ...workday, includeRail: false };
+
+    expect(compareWithTricity(ready(), noRail, benchmark, gdansk)).toBeNull();
+  });
+
+  it('compares with the workday block on a workday and the sunday block on a Sunday', () => {
+    expect(compareWithTricity(ready(), workday, benchmark, gdansk)).toMatchObject({
       dayType: 'workday',
       best: benchmark.workday.best,
       average: benchmark.workday.average,
       benchmarkDate: '2030-01-02',
     });
-    expect(onSunday).toMatchObject({
+    expect(compareWithTricity(ready(), sunday, benchmark, gdansk)).toMatchObject({
       dayType: 'sunday',
       best: benchmark.sunday.best,
       average: benchmark.sunday.average,
@@ -97,19 +109,19 @@ describe('summarizeAccess', () => {
   });
 
   it('computes ratios against the benchmark and returns null for zero denominators', () => {
-    const own = summarizeAccess(ready(), workday, benchmark);
-    const comparison = own.comparison!;
+    const comparison = compareWithTricity(ready(), workday, benchmark, gdansk)!;
 
-    expect(comparison.areaVsAverage).toBeCloseTo(own.areaKm2 / 2);
-    expect(comparison.areaShareOfBest).toBeCloseTo(own.areaKm2 / 4);
-    expect(comparison.districtsVsAverage).toBeCloseTo(own.districtsReached / 2);
-    expect(comparison.districtsShareOfBest).toBeCloseTo(own.districtsReached / 6);
+    expect(comparison.areaVsAverage).toBeCloseTo(comparison.areaKm2 / 2);
+    expect(comparison.areaShareOfBest).toBeCloseTo(comparison.areaKm2 / 4);
+    expect(comparison.districtsVsAverage).toBeCloseTo(comparison.districtsReached / 2);
+    expect(comparison.districtsShareOfBest).toBeCloseTo(comparison.districtsReached / 6);
 
     const zeroAverage = {
       ...benchmark,
       workday: { ...benchmark.workday, average: { areaKm2: 0, districtsReached: 0 } },
     };
-    expect(summarizeAccess(ready(), workday, zeroAverage).comparison).toMatchObject({
+
+    expect(compareWithTricity(ready(), workday, zeroAverage, gdansk)).toMatchObject({
       areaVsAverage: null,
       districtsVsAverage: null,
     });

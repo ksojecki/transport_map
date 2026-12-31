@@ -2,24 +2,28 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
-import { createRootLogger } from '../../platform/logger.ts';
 import { resolveDataDirectory } from '../data-directory.ts';
 import { writeTimetableStore } from '../timetable-store/file.ts';
 import {
   generateAccessBenchmarks,
   type AccessBenchmarkOptions,
 } from '../coverage/generate-access-metrics.ts';
-import { collectFeedFiles, feeds, type SourceFiles } from './feeds.ts';
+import { collectFeedFiles, type SourceFiles } from './feeds.ts';
 import { createSchema } from './schema.ts';
 import { polregioSections } from './polregio.ts';
 import { importTables, type ImportContext } from './rows.ts';
-import { coverageCap, importWindow, markActiveServices, pruneToWindow } from './services.ts';
+import {
+  coverageCap,
+  importWindow,
+  markActiveServices,
+  pruneToWindow,
+  skipExpiredFeeds,
+} from './services.ts';
+import { logger, skipFeed } from './skip-feed.ts';
 import { publish } from './publish.ts';
 import { inTransaction } from './sequence.ts';
 
 export { serviceRunsOnDate } from './services.ts';
-
-const logger = createRootLogger('transport-heat-map');
 
 type Job = {
   dataDir: string;
@@ -32,8 +36,9 @@ type Job = {
 
 /** Collects the feed files and the polregio section map that the import reads from. */
 async function loadContext(db: Database.Database, stage: string, job: Job): Promise<ImportContext> {
-  const sources: SourceFiles = job.sourceFiles ?? new Map();
-  await collectFeedFiles(stage, sources, !job.sourceFiles);
+  // A copy: skipped feeds are removed from it.
+  const sources: SourceFiles = new Map(job.sourceFiles);
+  await collectFeedFiles(stage, sources, !job.sourceFiles, skipFeed);
   return {
     db,
     sources,
@@ -42,23 +47,30 @@ async function loadContext(db: Database.Database, stage: string, job: Job): Prom
   };
 }
 
-/** Fills the staging database and writes the timetable store next to it. */
-async function buildDatabase(db: Database.Database, stage: string, job: Job) {
-  await mkdir(join(stage, 'gtfs'), { recursive: true });
-  createSchema(db);
-  const ctx = await loadContext(db, stage, job);
+/** Imports the calendars, caps the date range, then imports the rows of the services inside it. */
+async function importFeeds(db: Database.Database, ctx: ImportContext, job: Job) {
   db.exec(
     'CREATE TEMP TABLE active_services(provider TEXT, service_id TEXT, PRIMARY KEY(provider, service_id))',
   );
   await inTransaction(db, () =>
     importTables(ctx, ['calendar', 'calendar_dates', 'feed_info'], false),
   );
+  skipExpiredFeeds(db, ctx.sources, job.today);
   const cap = coverageCap(db, job.today);
   markActiveServices(db, job.windowStart, cap);
   await inTransaction(db, () =>
     importTables(ctx, ['trips', 'stop_times', 'routes', 'stops'], true),
   );
   await inTransaction(db, async () => pruneToWindow(db, job.windowStart, cap));
+}
+
+/** Fills the staging database and writes the timetable store next to it. */
+async function buildDatabase(db: Database.Database, stage: string, job: Job) {
+  await mkdir(join(stage, 'gtfs'), { recursive: true });
+  createSchema(db);
+  const ctx = await loadContext(db, stage, job);
+  await importFeeds(db, ctx, job);
+  const imported = db.prepare('SELECT provider FROM feeds').all().length;
   db.close();
   // A build failure aborts before publish, so the previous files stay.
   writeTimetableStore(join(stage, 'gtfs.sqlite'), join(stage, 'timetable.bin'));
@@ -67,9 +79,10 @@ async function buildDatabase(db: Database.Database, stage: string, job: Job) {
     storePath: join(stage, 'timetable.bin'),
     outputPath: join(stage, 'access-benchmarks.json'),
   });
+  return imported;
 }
 
-async function publishStage(stage: string, dataDir: string) {
+async function publishStage(stage: string, dataDir: string, imported: number) {
   await publish(
     stage,
     join(dataDir, 'gtfs.sqlite'),
@@ -77,7 +90,7 @@ async function publishStage(stage: string, dataDir: string) {
     join(dataDir, 'access-benchmarks.json'),
   );
   await rm(join(dataDir, 'gtfs'), { recursive: true, force: true });
-  logger.info(`Imported ${feeds.length} GTFS feeds into ${join(dataDir, 'gtfs.sqlite')}`);
+  logger.info(`Imported ${imported} GTFS feeds into ${join(dataDir, 'gtfs.sqlite')}`);
 }
 
 async function createStage(dataDir: string): Promise<string> {
@@ -107,8 +120,8 @@ export async function main(
       today,
       windowStart,
     };
-    await buildDatabase(db, stage, job);
-    await publishStage(stage, dataDir);
+    const imported = await buildDatabase(db, stage, job);
+    await publishStage(stage, dataDir, imported);
   } finally {
     if (db.open) {
       db.close();

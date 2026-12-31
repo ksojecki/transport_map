@@ -3,7 +3,8 @@
   "ignorePatterns": [
     ".claude/skills/openspec*/**",
     ".agents/skills/openspec*/**",
-    ".devin/skills/openspec*/**"
+    ".devin/skills/openspec*/**",
+    "shared/src/placeBoundaries.json"
   ],
   "singleQuote": true,
   "tabWidth": 2,

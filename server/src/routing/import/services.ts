@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
-import { feeds } from './feeds.ts';
+import { feeds, type SourceFiles } from './feeds.ts';
+import { skipFeed } from './skip-feed.ts';
 import { quote } from './schema.ts';
 
 const WEEKDAYS = [
@@ -38,23 +39,42 @@ export function importWindow(now: Date) {
   return { today, windowStart: yesterday.toISOString().slice(0, 10).replaceAll('-', '') };
 }
 
-/** The earliest of the per-feed service end dates; the import cannot cover beyond it. */
-export function coverageCap(db: Database.Database, today: string): string {
-  const providerEnds = feeds.map(({ id }) => {
-    const row = db
-      .prepare(
-        `SELECT MAX(end_date) AS calendar, (SELECT MAX(date) FROM calendar_dates WHERE provider=?) AS exception, (SELECT MAX(feed_end_date) FROM feed_info WHERE provider=?) AS feed FROM calendar WHERE provider=?`,
-      )
-      .get(id, id, id) as Record<string, string | null>;
-    const ends = [row.calendar, row.exception, row.feed].filter((value): value is string =>
-      Boolean(value),
-    );
-    if (ends.length === 0) {
-      throw new Error(`${id} has no usable service end date`);
+/** The last date the feed's calendars or feed_info mention. */
+function feedEnd(db: Database.Database, id: string): string {
+  const row = db
+    .prepare(
+      `SELECT MAX(end_date) AS calendar, (SELECT MAX(date) FROM calendar_dates WHERE provider=?) AS exception, (SELECT MAX(feed_end_date) FROM feed_info WHERE provider=?) AS feed FROM calendar WHERE provider=?`,
+    )
+    .get(id, id, id) as Record<string, string | null>;
+  const ends = [row.calendar, row.exception, row.feed].filter((value): value is string =>
+    Boolean(value),
+  );
+  if (ends.length === 0) {
+    throw new Error(`${id} has no usable service end date`);
+  }
+  return ends.toSorted().at(-1)!;
+}
+
+/** Drops the optional feeds that have ended; expired required feeds fail in coverageCap. */
+export function skipExpiredFeeds(db: Database.Database, sources: SourceFiles, today: string) {
+  for (const feed of feeds.filter(({ id, optional }) => optional && sources.has(id))) {
+    try {
+      const end = feedEnd(db, feed.id);
+      if (end < today) {
+        throw new Error(`${feed.id} coverage ends before today (${end})`);
+      }
+    } catch (error) {
+      skipFeed(feed, error, sources, db);
     }
-    return ends.toSorted().at(-1)!;
-  });
-  const cap = providerEnds.toSorted()[0];
+  }
+}
+
+/** The earliest service end date of the required feeds; the import cannot cover beyond it. */
+export function coverageCap(db: Database.Database, today: string): string {
+  const cap = feeds
+    .filter(({ optional }) => !optional)
+    .map(({ id }) => feedEnd(db, id))
+    .toSorted()[0];
   if (cap < today) {
     throw new Error(`GTFS coverage ends before today (${cap})`);
   }

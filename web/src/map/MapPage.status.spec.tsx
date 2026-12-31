@@ -24,6 +24,11 @@ vi.mock('./api', async (importOriginal) => ({
   getAccessBenchmark: vi.fn<typeof api.getAccessBenchmark>(),
 }));
 
+const wejherowo = { address: 'Wejherowo centre', latitude: 54.605, longitude: 18.235 };
+const rumia = { address: 'Rumia centre', latitude: 54.571, longitude: 18.388 };
+const slupsk = { address: 'Słupsk centre', latitude: 54.464, longitude: 17.029 };
+const tczew = { address: 'Tczew centre', latitude: 54.092, longitude: 18.777 };
+
 describe('MapPage status and errors', () => {
   beforeEach(resetApiMocks);
 
@@ -61,13 +66,13 @@ describe('MapPage status and errors', () => {
           end: '2030-03-01',
           providers: [
             {
-              provider: 'ZTM Gdańsk',
+              provider: 'gdansk',
               start: '2029-12-01',
               end: '2030-03-01',
               status: 'covered',
             },
             {
-              provider: 'ZKM Gdynia',
+              provider: 'gdynia',
               start: '2030-02-01',
               end: '2030-02-28',
               status: 'outside_coverage',
@@ -82,12 +87,124 @@ describe('MapPage status and errors', () => {
       expect(screen.getByText(/No timetable data for ZKM Gdynia on the selected day/)).toBeTruthy(),
     );
     expect(screen.queryByText(/No timetable data for ZTM Gdańsk/)).toBeNull();
+    expect(screen.queryByText(/gdynia/)).toBeNull();
 
     calculateCoverage.mockRejectedValueOnce(new api.ApiError(500, 'boom'));
     fireEvent.click(screen.getByRole('button', { name: '60 min' }));
     await waitFor(() =>
       expect(screen.getByText('Could not calculate connections: boom')).toBeTruthy(),
     );
+  });
+
+  it.each([
+    { origin: wejherowo, warnsWejherowo: true, name: 'Wejherowo' },
+    { origin: rumia, warnsWejherowo: true, name: 'Rumia' },
+    { origin: home, warnsWejherowo: false, name: 'Gdańsk' },
+    { origin: slupsk, warnsWejherowo: false, name: 'Słupsk' },
+  ])(
+    'warns about a local feed only near its town (start in $name)',
+    async ({ origin, warnsWejherowo }) => {
+      localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([origin]));
+      calculateCoverage.mockResolvedValueOnce(
+        coverageResponse({
+          coverage: {
+            start: '2029-12-01',
+            end: '2030-03-01',
+            providers: [
+              {
+                provider: 'wejherowo',
+                start: '2030-02-01',
+                end: '2030-02-28',
+                status: 'outside_coverage',
+              },
+              {
+                provider: 'gdynia',
+                start: '2030-02-01',
+                end: '2030-02-28',
+                status: 'outside_coverage',
+              },
+            ],
+          },
+        }),
+      );
+      renderPage();
+
+      // The required source is the sync point: its toast shows with the same result.
+      await waitFor(() =>
+        expect(
+          screen.getByText(/No timetable data for ZKM Gdynia on the selected day/),
+        ).toBeTruthy(),
+      );
+      const wejherowoWarning = screen.queryByText(/No timetable data for MZK Wejherowo/);
+      expect(Boolean(wejherowoWarning)).toBe(warnsWejherowo);
+    },
+  );
+
+  it.each([
+    { origin: tczew, warns: true, name: 'Tczew' },
+    { origin: home, warns: false, name: 'Gdańsk' },
+  ])(
+    'warns about a dropped local feed only near its town (start in $name)',
+    async ({ origin, warns }) => {
+      localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([origin]));
+      // The import dropped the optional Tczew feed, so it has no provider entry.
+      calculateCoverage.mockResolvedValueOnce(
+        coverageResponse({
+          coverage: {
+            start: '2029-12-01',
+            end: '2030-03-01',
+            providers: [
+              {
+                provider: 'gdynia',
+                start: '2030-02-01',
+                end: '2030-02-28',
+                status: 'outside_coverage',
+              },
+            ],
+          },
+        }),
+      );
+      renderPage();
+
+      await waitFor(() =>
+        expect(
+          screen.getByText(/No timetable data for ZKM Gdynia on the selected day/),
+        ).toBeTruthy(),
+      );
+      expect(Boolean(screen.queryByText(/No timetable data for Komunikacja Miejska Tczew/))).toBe(
+        warns,
+      );
+    },
+  );
+
+  it('names an unavailable feed in the warning when no stops are in walking reach', async () => {
+    localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([wejherowo]));
+    calculateCoverage.mockResolvedValueOnce(
+      coverageResponse({
+        status: 'no_origin_stops',
+        coverage: {
+          start: '2029-12-01',
+          end: '2030-03-01',
+          providers: [
+            {
+              provider: 'wejherowo',
+              start: '2030-02-01',
+              end: '2030-02-28',
+              status: 'outside_coverage',
+            },
+          ],
+        },
+      }),
+    );
+    renderPage();
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(/No timetable data for MZK Wejherowo on the selected day/),
+      ).toBeTruthy(),
+    );
+    expect(screen.getByText('No stops within walking time of the address.')).toBeTruthy();
+    expect(screen.queryByText(/wejherowo/)).toBeNull();
   });
 
   it('renders Polish copy for the Polish language', async () => {

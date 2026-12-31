@@ -4,7 +4,7 @@
 
 ## Why
 
-Third-party geocoders (Photon, Nominatim) used to answer every miss, so new queries left the server. They are removed. The region is fixed (`TARGET_REGION_BOUNDS`, about 100 km around Gdańsk), so one OpenStreetMap extract covers every address a user can type.
+Third-party geocoders (Photon, Nominatim) used to answer every miss, so new queries left the server. They are removed. The region is fixed (`TARGET_REGION_BOUNDS`, the Pomeranian voivodeship with a margin), so one OpenStreetMap extract covers every address a user can type.
 
 ## Build
 
@@ -39,20 +39,22 @@ OpenStreetMap changes daily and Geofabrik rebuilds the extract every day. Street
 
 ### Measurements
 
-| Stage                      | Result       |
-| -------------------------- | ------------ |
-| Download                   | not measured |
-| Parse                      | not measured |
-| Write                      | not measured |
-| `pomorskie-latest.osm.pbf` | not measured |
-| `address-index.sqlite`     | not measured |
-| Rows                       | not measured |
+Measured on 2026-12-30 with `pnpm --filter=@ksojecki/transport-heat-map-server setup:address-index` (`TRANSPORT_HEAT_MAP_DATA_DIR` pointed at a scratch directory), from the `Address index built` log line:
 
-The session that wrote this page had no route to `download.geofabrik.de` (the egress proxy refused the connection), so no real build ran. Run `setup:address-index` on a machine with network access and replace the table with the `Address index built` log line (`downloadMs`, `parseMs`, `writeMs`, `pbfBytes`, `indexBytes`, `rows`). Until then, treat the cadence below as a default, not a result.
+| Stage                      | Result                   |
+| -------------------------- | ------------------------ |
+| Download                   | 6.8 s                    |
+| Parse                      | 7.5 s                    |
+| Write                      | 1.8 s                    |
+| `pomorskie-latest.osm.pbf` | 119.5 MB (119,501,618 B) |
+| `address-index.sqlite`     | 80.7 MB (80,670,720 B)   |
+| Rows                       | 471,498                  |
+
+Treat the cadence below as a default; the build is short enough that a weekly rebuild is cheap.
 
 ### Recommended cadence
 
-Rebuild with every release image, which already happens because the `gtfs-import` stage runs on each image build. For a long-lived deployment, rebuild monthly. Revisit once the measured build time is known: if a full build takes a few minutes and the file is small, a weekly scheduled rebuild costs little.
+Rebuild with every release image, which already happens because the `gtfs-import` stage runs on each image build. For a long-lived deployment, rebuild monthly. A full build takes about 17 s and the file is 81 MB, so a weekly scheduled rebuild costs little.
 
 ## Licence
 

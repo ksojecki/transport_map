@@ -15,7 +15,17 @@
 - District centres (`shared/src/tricityDistricts.ts`) are hand-placed, not polygon centroids. A centre with no stop within walking range starts from the nearest stop within 1.5 km.
 - Saturday is not benchmarked.
 
+## Reach per place
+
+The result card lists reach per place. It is computed in the browser, not stored, and does not change the benchmarks above.
+
+- `accessByPlace` (`shared/src/placeAccess.ts`) uses the same walking circles and 100 m grid, once per place, and counts only cells inside the place and on land. The share is those cells divided by all land cells of the place.
+- Places are the towns of the voivodeship, plus each gmina without its towns. The place that holds the start comes first; a gmina appears only there. Every other town with at least one reachable stop follows, by km² and then by name.
+- Boundaries: `shared/src/placeBoundaries.json` (OpenStreetMap, ODbL), with the coastline stored next to them. Regenerate with `pnpm run setup:place-boundaries` when boundaries change; it is not part of the data build.
+- The web app loads `@ksojecki/transport-heat-map-shared/places` as a separate chunk with the first result.
+- Because the sea is excluded here and not in the benchmark method, km² can differ slightly from the Tricity comparison.
+
 ## In the UI
 
-- The mobile sheet header keeps the one-line summary (area, districts, journey limit). The desktop card is one compact row by default: the reachable area and the districts reached (`x/total`), each with a bar showing its share of the best district and a tick at the Tricity average.
-- Expanding the card replaces the row with a block per figure: the value, the difference to average, the bar, and a legend with your value, the average and the best. Without a benchmark (Saturdays, rail off, or no precomputed variant) the figures show only their own values; the comparison comes from `useAccessBenchmark`.
+- The mobile sheet header and the collapsed desktop card show the own place (km² and share) and the number of other towns reached. The sheet header adds the journey limit.
+- Expanding lists every place. For a start in Gdańsk, Gdynia or Sopot, the Tricity comparison follows when a benchmark exists for the settings: a block for area and one for districts, with the difference to average, a bar and a legend with your value, the average and the best. It comes from `useAccessBenchmark`.

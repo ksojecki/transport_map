@@ -14,7 +14,7 @@ The map stops at the Tricity surroundings: Słupsk, Ustka, Bytów, Chojnice, Cz�
 - The result card lists reach per place instead of one Tricity figure: the place where the user starts comes first, then every other town they can reach, sorted by reachable km².
 - The comparison with the Tricity average and best district stays, for starts in Gdańsk, Gdynia and Sopot only.
 - Texts name the voivodeship, credit the new sources and say which buses are missing.
-- The data build runs twice a week instead of once, because the Tczew and Bytów feeds cover only 14 days.
+- The data build runs twice a week instead of once, because the Bytów feed covers only 14 days.
 
 Not included: FlixBus, PKP Intercity, Arriva, Elbląg city transport, PKS and other county carriers without an open feed, access benchmarks for other cities, and the page with the period of each source (change `show-timetable-sources`).
 
@@ -39,4 +39,4 @@ None.
 - Web: result summary, map credits, landing page, English and Polish texts.
 - CI: `heat-map-data.yml` schedule.
 - Docs: `README.md`, `AGENTS.md`, `docs/address-index.md`, `docs/access-metrics.md`, `docs/basemap.md`.
-- The image and memory use grow; the container limit stays 256 MB.
+- The image and memory use grow; the container limit stays 512 MiB, as deployed; the docs that say 256 MB are corrected.

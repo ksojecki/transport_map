@@ -18,7 +18,7 @@ RUN pnpm --filter=@ksojecki/transport-heat-map-collector deploy --prod --legacy 
 
 FROM ${NODE_IMAGE} AS runtime-base
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
-# 256 MB container limit: 96 MB was the lowest heap that survived worst-case load; 80 MB crashed.
+# 512 MiB container limit. Under the former 256 MB limit, 96 MB was the lowest heap that survived worst-case load; 80 MB crashed.
 ENV NODE_OPTIONS=--max-old-space-size=96
 WORKDIR /app
 RUN apk add --no-cache libstdc++ \
@@ -53,10 +53,11 @@ WORKDIR /app/collector
 CMD ["node", "dist/main.js"]
 
 # Data stages run only in the Heat Map data workflow. FEEDS_KEY changes when a feed or the importer changes and busts the layer.
-# Downloads the public GTFS feeds and builds gtfs.sqlite, timetable.bin and access-benchmarks.json.
+# Builds gtfs.sqlite, timetable.bin and access-benchmarks.json from the feed archives in the named `gtfs-feeds` context,
+# which the workflow saves while it computes FEEDS_KEY. Importing those bytes keeps the image in step with its key.
 FROM build AS heat-map-gtfs
 ARG FEEDS_KEY
-RUN TRANSPORT_HEAT_MAP_DATA_DIR=/gtfs node server/dist/routing/import/setup.js
+RUN --mount=type=bind,from=gtfs-feeds,target=/feeds TRANSPORT_HEAT_MAP_FEEDS_DIR=/feeds TRANSPORT_HEAT_MAP_DATA_DIR=/gtfs node server/dist/routing/import/setup.js
 
 # Downloads the Geofabrik extract, derives address-index.sqlite and deletes the raw .pbf. Cached until ADDRESS_REFRESH changes.
 FROM build AS heat-map-address-index

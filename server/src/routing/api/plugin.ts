@@ -165,7 +165,7 @@ async function registerCoverageRoute(
   observedDelays: ObservedDelayProfiles | undefined,
 ) {
   // One coverage request per process: the work is synchronous, so concurrency only multiplies
-  // the response, JSON and compression buffers held in memory (256 MB limit).
+  // the response, JSON and compression buffers held in memory (512 MiB limit).
   const coverageGate = createRequestGate({ maxQueued: COVERAGE_QUEUE_LIMIT });
   const tickets = new WeakMap<object, GateTicket>();
   const releaseTicket = async (request: object) => tickets.get(request)?.release();

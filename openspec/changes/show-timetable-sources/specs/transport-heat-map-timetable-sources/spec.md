@@ -17,7 +17,7 @@ The app SHALL provide a page, in English and Polish, that lists every timetable 
 
 #### Scenario: Unofficial source
 
-- **WHEN** a user reads the Tczew or Bytów row
+- **WHEN** a user reads the Bytów row
 - **THEN** the row says that the data is unofficial
 
 ### Requirement: Dates match the planner

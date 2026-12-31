@@ -53,7 +53,16 @@ const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 const AUTHOR_URL = 'https://sojecki.pl';
 const SUPPI_URL = 'https://suppi.pl/kamils';
 const POLREGIO_URL = 'https://polregio.pl/pl/bip/rozklad-jazdy/';
-const GTFS_LABELS = ['ZTM Gdańsk', 'ZKM Gdynia', 'SKM', 'POLREGIO'];
+const GTFS_LABELS = [
+  'ZTM Gdańsk',
+  'ZKM Gdynia',
+  'SKM',
+  'MZK Wejherowo',
+  'ZIM Słupsk',
+  'Komunikacja Miejska Tczew',
+  'Komunikacja Miejska Bytów',
+  'POLREGIO',
+];
 
 function ExternalLink({ to, children }: { to: string; children: ReactNode }) {
   return (
@@ -75,9 +84,10 @@ function DataCredits() {
         <span className="flex flex-col gap-1">
           <span className="flex flex-wrap gap-x-3">
             {gtfsLinks.map((link) => (
-              <ExternalLink key={link.to} to={link.to}>
-                {link.label}
-              </ExternalLink>
+              <span key={link.to}>
+                <ExternalLink to={link.to}>{link.label}</ExternalLink>
+                {link.unofficial ? ` (${t('unofficial')})` : null}
+              </span>
             ))}
           </span>
           <span>
@@ -259,6 +269,7 @@ export function LandingPage() {
             label={t('legendLabel')}
           />
           <Paragraph className="max-w-prose text-lg">{t('readingText')}</Paragraph>
+          <Paragraph className="max-w-prose text-lg">{t('resultText')}</Paragraph>
         </Stop>
         <Stop title={t('limitsTitle')}>
           <LimitsList limits={limits} />

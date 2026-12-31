@@ -15,11 +15,17 @@ const TIMETABLE_OPERATORS = [
   { label: 'ZTM Gdańsk', name: 'ZTM Gdańsk' },
   { label: 'ZKM Gdynia', name: 'ZKM Gdynia' },
   { label: 'SKM', name: 'SKM' },
+  { label: 'MZK Wejherowo', name: 'MZK Wejherowo' },
+  { label: 'ZIM Słupsk', name: 'ZIM Słupsk' },
+  { label: 'Komunikacja Miejska Tczew', name: 'Komunikacja Miejska Tczew' },
+  { label: 'Komunikacja Miejska Bytów', name: 'Komunikacja Miejska Bytów' },
+  // Last, so that the liability notice after the list reads as its own.
   { label: 'POLREGIO', name: 'POLREGIO S.A.' },
-].map(({ label, name }) => ({
-  name,
-  to: dataSourceLinks.find((link) => link.label === label)?.to ?? '',
-}));
+].map(({ label, name }) => {
+  const source = dataSourceLinks.find((link) => link.label === label);
+
+  return { name, to: source?.to ?? '', unofficial: source?.unofficial };
+});
 
 function LegendItem({ children, swatch }: { children: ReactNode; swatch?: ReactNode }) {
   return (
@@ -78,12 +84,13 @@ export function MapCredits() {
       {' · '}
       <span>
         {t('legend.credits.timetablesLead')}{' '}
-        {TIMETABLE_OPERATORS.map(({ name, to }, index) => (
+        {TIMETABLE_OPERATORS.map(({ name, to, unofficial }, index) => (
           <span key={name}>
             {index > 0 ? ', ' : null}
             <Link rel="noreferrer" target="_blank" to={to}>
               {name}
             </Link>
+            {unofficial ? ` (${t('legend.credits.unofficial')})` : null}
           </span>
         ))}{' '}
         {t('legend.credits.timetablesDisclaimer')}
