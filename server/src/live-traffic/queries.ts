@@ -47,18 +47,22 @@ GROUP BY segment_id
 HAVING count(*) >= 100
 `;
 
-// The feeds list only the stops still ahead, so the lowest stop_sequence among the newest rows is the trip's position.
+// The newest update per trip is picked before filtering, so a later TRIP_CANCELED row hides older delays; its lowest stop_sequence is the trip's position.
 const DELAYS_SQL = `
 SELECT DISTINCT ON (provider, service_date, trip_id)
   provider,
   stop_id AS "stopId",
   coalesce(arrival_delay_sec, departure_delay_sec) AS "delaySec"
-FROM gtfs_rt_trip_updates
-WHERE service_date >= (now() AT TIME ZONE 'Europe/Warsaw')::date - 1
-  AND last_seen_at > now() - interval '5 minutes'
+FROM (
+  SELECT *, max(last_seen_at) OVER (PARTITION BY provider, service_date, trip_id) AS newest_seen_at
+  FROM gtfs_rt_trip_updates
+  WHERE service_date >= (now() AT TIME ZONE 'Europe/Warsaw')::date - 1
+    AND last_seen_at > now() - interval '5 minutes'
+) AS updates
+WHERE last_seen_at = newest_seen_at
   AND schedule_relationship = 'SCHEDULED'
   AND coalesce(arrival_delay_sec, departure_delay_sec) IS NOT NULL
-ORDER BY provider, service_date, trip_id, last_seen_at DESC, stop_sequence
+ORDER BY provider, service_date, trip_id, stop_sequence
 `;
 
 export function createLiveTrafficQueries(database: Pick<Pool, 'query'>): LiveTrafficQueries {
