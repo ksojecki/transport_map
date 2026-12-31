@@ -8,6 +8,7 @@
    - ZTM Gdańsk (`gdansk`): `https://ckan2.multimediagdansk.pl/gtfs-rt?feed=tripUpdates`
    - ZKM Gdynia (`gdynia`): `https://api.zdiz.gdynia.pl/pt/gdynia-gtfs-rt-tripUpdates`
    - Polled every 60 seconds by default. Observations are deduplicated via upsert on `(provider, service_date, trip_id, stop_id, stop_sequence)`.
+   - The feeds omit `routeId` and (Gdańsk) `startDate`, so the route and the Gdańsk service date are read from the trip id (`<route><YYYYMMDD><HHMM>_…` for Gdańsk, `<routeId>_…` for Gdynia); night-line trips may carry the next calendar day in their id.
 
 2. **TRISTAR road data (independent source)**
    - Reference geometry (`road_segments`, `weather_stations`): synced on startup and daily.

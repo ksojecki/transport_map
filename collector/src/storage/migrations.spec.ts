@@ -39,8 +39,16 @@ describe('runMigrations', () => {
     const { executor, applied, executedSql } = createMockMigrationExecutor();
 
     const firstRun = await runMigrations(executor);
-    expect(firstRun).toEqual(['001_gtfs_rt_tables', '002_tristar_tables']);
-    expect([...applied]).toEqual(['001_gtfs_rt_tables', '002_tristar_tables']);
+    expect(firstRun).toEqual([
+      '001_gtfs_rt_tables',
+      '002_tristar_tables',
+      '003_gtfs_rt_trip_id_backfill',
+    ]);
+    expect([...applied]).toEqual([
+      '001_gtfs_rt_tables',
+      '002_tristar_tables',
+      '003_gtfs_rt_trip_id_backfill',
+    ]);
 
     const sqlCountAfterFirstRun = executedSql.length;
     const secondRun = await runMigrations(executor);
