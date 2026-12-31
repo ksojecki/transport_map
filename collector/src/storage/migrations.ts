@@ -123,8 +123,24 @@ WHERE provider = 'gdansk'
 ORDER BY trip_id, stop_id, stop_sequence, last_seen_at DESC
 ON CONFLICT (provider, service_date, trip_id, stop_id, stop_sequence)
 DO UPDATE SET
-  arrival_delay_sec = CASE WHEN EXCLUDED.last_seen_at > stored.last_seen_at THEN EXCLUDED.arrival_delay_sec ELSE stored.arrival_delay_sec END,
-  departure_delay_sec = CASE WHEN EXCLUDED.last_seen_at > stored.last_seen_at THEN EXCLUDED.departure_delay_sec ELSE stored.departure_delay_sec END,
+  arrival_delay_sec = CASE
+    WHEN COALESCE(EXCLUDED.arrival_delay_sec, EXCLUDED.departure_delay_sec) IS NOT NULL
+      AND (
+        EXCLUDED.last_seen_at > stored.last_seen_at
+        OR COALESCE(stored.arrival_delay_sec, stored.departure_delay_sec) IS NULL
+      )
+      THEN EXCLUDED.arrival_delay_sec
+    ELSE stored.arrival_delay_sec
+  END,
+  departure_delay_sec = CASE
+    WHEN COALESCE(EXCLUDED.arrival_delay_sec, EXCLUDED.departure_delay_sec) IS NOT NULL
+      AND (
+        EXCLUDED.last_seen_at > stored.last_seen_at
+        OR COALESCE(stored.arrival_delay_sec, stored.departure_delay_sec) IS NULL
+      )
+      THEN EXCLUDED.departure_delay_sec
+    ELSE stored.departure_delay_sec
+  END,
   schedule_relationship = CASE WHEN EXCLUDED.last_seen_at > stored.last_seen_at THEN EXCLUDED.schedule_relationship ELSE stored.schedule_relationship END,
   first_seen_at = LEAST(stored.first_seen_at, EXCLUDED.first_seen_at),
   last_seen_at = GREATEST(stored.last_seen_at, EXCLUDED.last_seen_at),
