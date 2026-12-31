@@ -2,20 +2,17 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { ServiceDayType } from '@ksojecki/transport-heat-map-shared';
 import { describe, expect, it } from 'vitest';
 import { calculateCoverage } from './coverage.ts';
 import { baseRequest, fixture, storeOf } from './fixtures.test-utils.ts';
-import {
-  loadObservedDelayProfiles,
-  parseObservedDelayProfiles,
-  type ObservedDayType,
-} from './observed-delays.ts';
+import { loadObservedDelayProfiles, parseObservedDelayProfiles } from './observed-delays.ts';
 
 interface TestBucket {
   provider: string;
   routeId: string;
   stopId: string;
-  dayType: ObservedDayType;
+  dayType: ServiceDayType;
   timeBucket: number;
   p50DelaySec: number;
   p85DelaySec: number;
@@ -24,7 +21,7 @@ interface TestBucket {
 }
 
 function encodeTestObservedDelays(buckets: readonly TestBucket[]): Buffer {
-  const dayCode: Record<ObservedDayType, number> = { workday: 0, saturday: 1, sunday: 2 };
+  const dayCode: Record<ServiceDayType, number> = { workday: 0, saturday: 1, sunday: 2 };
   const indexOf = new Map<string, number>();
   const strings: string[] = [];
   const intern = (value: string) => {

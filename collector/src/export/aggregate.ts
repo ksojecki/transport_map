@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { polishHolidays } from '@ksojecki/transport-heat-map-shared';
 import type { QueryExecutor } from '../storage/db.ts';
 import {
   serializeObservedDelays,
@@ -30,8 +31,8 @@ SELECT
   route_id,
   stop_id,
   CASE
+    WHEN service_date = ANY($3::date[]) OR EXTRACT(ISODOW FROM service_date) = 7 THEN 'sunday'
     WHEN EXTRACT(ISODOW FROM service_date) = 6 THEN 'saturday'
-    WHEN EXTRACT(ISODOW FROM service_date) = 7 THEN 'sunday'
     ELSE 'workday'
   END AS day_type,
   FLOOR(
@@ -69,6 +70,16 @@ HAVING COUNT(*) >= $2
 ORDER BY provider, route_id, stop_id, day_type, time_bucket;
 `;
 
+/** Public holidays of every year the lookback window touches, as ISO dates. */
+function holidaysInLookback(lookbackDays: number, now: Date): string[] {
+  const startYear = new Date(now.getTime() - lookbackDays * 86_400_000).getUTCFullYear();
+  const holidays: string[] = [];
+  for (let year = startYear; year <= now.getUTCFullYear(); year += 1) {
+    holidays.push(...polishHolidays(year));
+  }
+  return holidays;
+}
+
 export async function queryObservedDelayBuckets(
   executor: QueryExecutor,
   options: ExportOptions = { lookbackDays: 28, minSamples: 10 },
@@ -76,6 +87,7 @@ export async function queryObservedDelayBuckets(
   const result = await executor.query<AggregatedRow>(AGGREGATE_DELAYS_SQL, [
     options.lookbackDays,
     options.minSamples,
+    holidaysInLookback(options.lookbackDays, new Date()),
   ]);
 
   return result.rows

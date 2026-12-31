@@ -1,10 +1,6 @@
-import type { TimingMode } from '@ksojecki/transport-heat-map-shared';
+import type { ServiceDayType, TimingMode } from '@ksojecki/transport-heat-map-shared';
 import type { TimetableStore } from '../timetable-store/load.ts';
-import {
-  timeBucketForSeconds,
-  type ObservedDayType,
-  type ObservedDelayProfiles,
-} from './observed-delays.ts';
+import { timeBucketForSeconds, type ObservedDelayProfiles } from './observed-delays.ts';
 
 // Offset of the previous service day; a virtual trip replays a store trip shifted by this much.
 export const PREVIOUS_DAY = -86400;
@@ -143,7 +139,7 @@ function firstFrom(ctx: ScheduleContext, entries: Uint32Array, bound: number) {
 function buildObservedTripTimes(
   store: TimetableStore,
   profiles: ObservedDelayProfiles,
-  dayType: ObservedDayType,
+  dayType: ServiceDayType,
   mode: 'typical' | 'pessimistic',
   trip: number,
   offset: number,
@@ -179,8 +175,8 @@ function createTimingLookup(
   store: TimetableStore,
   observed?: {
     profiles: ObservedDelayProfiles;
-    dayType: ObservedDayType;
-    previousDayType: ObservedDayType;
+    dayType: ServiceDayType;
+    previousDayType: ServiceDayType;
     mode: 'typical' | 'pessimistic';
   },
 ): {
@@ -241,8 +237,8 @@ export function createSchedule(
     startSeconds: number;
     deadline: number;
     timingMode?: TimingMode;
-    dayType?: ObservedDayType;
-    previousDayType?: ObservedDayType;
+    dayType?: ServiceDayType;
+    previousDayType?: ServiceDayType;
     observedDelays?: ObservedDelayProfiles;
   },
 ): Schedule {

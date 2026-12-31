@@ -60,6 +60,8 @@ DATABASE_URL="postgres://user:pass@localhost:5432/transport_data" \
   pnpm --filter=@ksojecki/transport-heat-map-collector run export:delays -- --output ../data/observed-delays.bin
 ```
 
+The export files Polish public holidays under `sunday`, the same as Sundays; Saturdays stay `saturday`.
+
 ## Enabling Observed Timing on the Server
 
 Observed timing is hidden behind the `OBSERVED_TIMING_ENABLED` feature flag (disabled by default). Once `data/observed-delays.bin` is exported and ready, set `OBSERVED_TIMING_ENABLED=true` on the `transport-heat-map` server to load the profile and show the timing-mode selector in the UI.

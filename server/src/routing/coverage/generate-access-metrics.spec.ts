@@ -6,7 +6,7 @@ import { afterEach, assert, beforeEach, test } from 'vitest';
 import { readStoreSha256 } from '../timetable-store/header.ts';
 import { buildTimetableStore } from '../timetable-store/store.ts';
 import { fixture } from './fixtures.test-utils.ts';
-import { isBenchmarksFresh } from './generate-access-metrics.ts';
+import { isBenchmarksFresh, pickDefaultDates } from './generate-access-metrics.ts';
 
 let directory: string;
 
@@ -81,4 +81,12 @@ test('store header hash is the SHA-256 over the body after the header', () => {
   const storePath = writeStore('timetable.bin', ['alpha:one']);
   const body = readFileSync(storePath).subarray(48);
   assert.equal(readStoreSha256(storePath), createHash('sha256').update(body).digest('hex'));
+});
+
+test('default workday skips a public holiday to the following Wednesday', () => {
+  assert.deepEqual(pickDefaultDates('2027-01-05'), {
+    workday: '2027-01-13',
+    sunday: '2027-01-10',
+  });
+  assert.equal(pickDefaultDates('2027-01-07').workday, '2027-01-13');
 });

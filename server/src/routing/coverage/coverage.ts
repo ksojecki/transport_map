@@ -1,12 +1,13 @@
-import type {
-  CoverageResponse,
-  CoverageTiming,
-  Point,
-  TimingMode,
+import {
+  serviceDayTypeOf,
+  type CoverageResponse,
+  type CoverageTiming,
+  type Point,
+  type TimingMode,
 } from '@ksojecki/transport-heat-map-shared';
 import type { TimetableStore } from '../timetable-store/load.ts';
 import { nearbyStops, WALKING_SPEED } from './stops.ts';
-import { dayTypeForDate, type ObservedDelayProfiles } from './observed-delays.ts';
+import type { ObservedDelayProfiles } from './observed-delays.ts';
 import { createSchedule, type Schedule } from './schedule.ts';
 import { searchJourneys } from './search.ts';
 import {
@@ -188,8 +189,8 @@ export function calculateCoverage(
     startSeconds,
     deadline,
     timingMode: timing.mode,
-    dayType: dayTypeForDate(input.date),
-    previousDayType: dayTypeForDate(previousDate(input.date)),
+    dayType: serviceDayTypeOf(input.date),
+    previousDayType: serviceDayTypeOf(previousDate(input.date)),
     observedDelays,
   });
   const origin: Point = { latitude: input.latitude, longitude: input.longitude };
