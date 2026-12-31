@@ -3,7 +3,7 @@
   "compilerOptions": {
     "outDir": "dist",
     "jsx": "react-jsx",
-    "lib": ["dom"],
+    "lib": ["dom", "es2023"],
     "types": ["node", "vite/client"],
     "rootDir": "src",
     "module": "esnext",

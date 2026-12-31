@@ -5,6 +5,7 @@ import { helmetContentSecurityPolicy } from './platform/contentSecurityPolicy.ts
 import { startServer } from './platform/startServer.ts';
 import { projectConfig } from './projectConfig.ts';
 import { basemapPlugin, resolveBasemapInfo } from './basemap/basemap-plugin.ts';
+import { isLiveTrafficEnabled } from './live-traffic/live-traffic-plugin.ts';
 import { routingPlugin } from './routing/index.ts';
 import { resolveDataDirectory } from './routing/data-directory.ts';
 import { registerWebStatic } from './web-static-plugin.ts';
@@ -22,6 +23,10 @@ startServer({
     await app.register(fastifyHelmet, { contentSecurityPolicy: helmetContentSecurityPolicy() });
     await app.register(routingPlugin);
     await app.register(basemapPlugin, { directory: dataDirectory, basemap });
-    await registerWebStatic(app, { webDirectory, basemapUrl: basemap.url });
+    await registerWebStatic(app, {
+      webDirectory,
+      basemapUrl: basemap.url,
+      liveTrafficEnabled: isLiveTrafficEnabled(),
+    });
   },
 });

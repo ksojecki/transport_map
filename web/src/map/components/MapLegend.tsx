@@ -104,14 +104,14 @@ export function MapCredits() {
 }
 
 /** Phone credits in their own box over the map, hidden while the search sheet is open. */
-export function MapCreditsBox({ hidden }: { hidden: boolean }) {
+export function MapCreditsBox({ hidden, children }: { hidden: boolean; children?: ReactNode }) {
   const isDesktop = useIsDesktop();
   if (isDesktop || hidden) {
     return null;
   }
   return (
     <div className="absolute inset-x-3 bottom-3 z-[1000] rounded-box bg-base-100/70 p-2 text-[11px] leading-tight backdrop-blur-sm">
-      <MapCredits />
+      {children ?? <MapCredits />}
     </div>
   );
 }

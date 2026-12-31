@@ -8,6 +8,7 @@ import { storeLocale } from '../i18n/languagePreference';
 import { normalizeAppLocale } from '../i18n/locale';
 import { useAppLocale } from '../i18n/useAppLocale';
 import { projectConfig } from '../projectConfig';
+import { isLiveTrafficEnabled } from '../live/liveTrafficFlag';
 import { ConsentControls } from './ConsentControls';
 import { ConsentProvider } from './ConsentContext';
 import { PublicLayout } from './PublicLayout';
@@ -23,6 +24,8 @@ export function AppLayout() {
   const { t: tPrivacy } = useTranslation('privacy');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const onMap = useMatch(projectConfig.routes.map) !== null;
+  const onLive = useMatch(projectConfig.routes.live) !== null;
+  const liveEnabled = isLiveTrafficEnabled();
 
   function selectLanguage(code: string) {
     const next = normalizeAppLocale(code);
@@ -33,7 +36,7 @@ export function AppLayout() {
   return (
     <ConsentProvider>
       <PublicLayout
-        fullScreen={onMap}
+        fullScreen={onMap || (liveEnabled && onLive)}
         footerActions={[
           { label: tPrivacy('footerSettings'), onClick: () => setSettingsOpen(true) },
         ]}
@@ -41,7 +44,10 @@ export function AppLayout() {
           { label: 'Kamil Sojecki', to: 'https://sojecki.pl', external: true },
           { label: tPrivacy('policyLink'), to: projectConfig.routes.privacy },
         ]}
-        items={[{ label: t('navMap'), to: projectConfig.routes.map }]}
+        items={[
+          { label: t('navMap'), to: projectConfig.routes.map },
+          ...(liveEnabled ? [{ label: t('navLive'), to: projectConfig.routes.live }] : []),
+        ]}
         menuLabel={t('menuLabel')}
         brandLabel={t('appName')}
         brandTo={projectConfig.routes.home}

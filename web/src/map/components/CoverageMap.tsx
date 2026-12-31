@@ -1,23 +1,10 @@
-import 'leaflet/dist/leaflet.css';
-import type L from 'leaflet';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MapContainer, useMap, useMapEvents } from 'react-leaflet';
-import {
-  MAP_BOUNDS,
-  MAP_MIN_ZOOM,
-  type CoverageResponse,
-} from '@ksojecki/transport-heat-map-shared';
+import { useMap, useMapEvents } from 'react-leaflet';
+import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import type { AddressPoint } from '../api';
 import { MAP_NS } from '../i18n';
-import {
-  createOriginMarker,
-  DEFAULT_CENTER,
-  DEFAULT_ZOOM,
-  drawCoverage,
-  getMapKit,
-  type MapLabels,
-} from '../draw/drawCoverage';
+import { createOriginMarker, drawCoverage, getMapKit, type MapLabels } from '../draw/drawCoverage';
 import { MARKER_PALETTES } from '../draw/routeColors';
 import {
   ROUTE_LINE_PANES,
@@ -26,8 +13,8 @@ import {
   stopsVisible,
   type RouteLinesMode,
 } from '../draw/routeLinesMode';
-import { createBasemapLayer } from '../draw/basemapLayer';
 import { useDarkScheme } from '../hooks/useDarkScheme';
+import { CoverageMapFrame } from './CoverageMapFrame';
 
 export interface CoverageMapProps {
   /** The result together with the origin it was calculated for. */
@@ -37,27 +24,6 @@ export interface CoverageMapProps {
 }
 
 const ORIGIN_ZOOM = 15;
-const MAX_ZOOM = 15;
-const MAX_BOUNDS: L.LatLngBoundsLiteral = [
-  [MAP_BOUNDS.south, MAP_BOUNDS.west],
-  [MAP_BOUNDS.north, MAP_BOUNDS.east],
-];
-
-/** Leaflet measures its container once; tell it when the layout (e.g. the phone sheet) resizes it. */
-function ResizeSync() {
-  const map = useMap();
-
-  useEffect(() => {
-    if (typeof ResizeObserver === 'undefined') {
-      return undefined;
-    }
-    const observer = new ResizeObserver(() => map.invalidateSize());
-    observer.observe(map.getContainer());
-    return () => observer.disconnect();
-  }, [map]);
-
-  return null;
-}
 
 /** Shows or hides the route line and stop panes from the zoom level and the user's choice. */
 function RouteLinesVisibility({ mode }: { mode: RouteLinesMode }) {
@@ -75,20 +41,6 @@ function RouteLinesVisibility({ mode }: { mode: RouteLinesMode }) {
 
   useEffect(apply);
   useMapEvents({ zoomend: apply });
-
-  return null;
-}
-
-function Basemap({ dark }: { dark: boolean }) {
-  const map = useMap();
-
-  useEffect(() => {
-    const layer = createBasemapLayer({ maxZoom: MAX_ZOOM, dark });
-    layer.addTo(map);
-    return () => {
-      layer.remove();
-    };
-  }, [map, dark]);
 
   return null;
 }
@@ -156,22 +108,9 @@ export function CoverageMap({ coverage, point, routeLines }: CoverageMapProps) {
   const dark = useDarkScheme();
 
   return (
-    <MapContainer
-      aria-label={t('map.aria')}
-      attributionControl={false}
-      center={DEFAULT_CENTER}
-      maxBounds={MAX_BOUNDS}
-      maxBoundsViscosity={1}
-      maxZoom={MAX_ZOOM}
-      minZoom={MAP_MIN_ZOOM}
-      className="isolate size-full min-h-[28rem] lg:rounded-box"
-      preferCanvas
-      zoom={DEFAULT_ZOOM}
-    >
-      <Basemap dark={dark} />
-      <ResizeSync />
+    <CoverageMapFrame ariaLabel={t('map.aria')} dark={dark}>
       <RouteLinesVisibility mode={routeLines} />
       <MapOverlays coverage={coverage} dark={dark} point={point} />
-    </MapContainer>
+    </CoverageMapFrame>
   );
 }

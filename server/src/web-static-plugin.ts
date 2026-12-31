@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { BASEMAP_URL_META_NAME } from '@ksojecki/transport-heat-map-shared';
+import { BASEMAP_URL_META_NAME, LIVE_TRAFFIC_META_NAME } from '@ksojecki/transport-heat-map-shared';
 
 const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 const REVALIDATE_CACHE_CONTROL = 'no-cache';
@@ -10,16 +10,28 @@ const REVALIDATE_CACHE_CONTROL = 'no-cache';
 export interface WebStaticPluginOptions {
   webDirectory: string;
   basemapUrl: string;
+  liveTrafficEnabled?: boolean;
 }
 
 function escapeAttribute(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 }
 
-/** Inserts `<meta name="basemap-url" content="...">` into `<head>` so the client loads the versioned PMTiles URL on first paint. */
-export function injectBasemapMeta(html: string, basemapUrl: string): string {
-  const metaTag = `<meta name="${BASEMAP_URL_META_NAME}" content="${escapeAttribute(basemapUrl)}" />`;
+function injectMeta(html: string, name: string, content: string): string {
+  const metaTag = `<meta name="${name}" content="${escapeAttribute(content)}" />`;
   return html.includes('</head>') ? html.replace('</head>', `    ${metaTag}\n  </head>`) : html;
+}
+
+/** Inserts `<meta name="basemap-url">` into `<head>` so the client loads the versioned PMTiles URL on first paint. */
+export function injectBasemapMeta(html: string, basemapUrl: string): string {
+  return injectMeta(html, BASEMAP_URL_META_NAME, basemapUrl);
+}
+
+function renderIndexHtml(html: string, options: WebStaticPluginOptions): string {
+  const withBasemap = injectBasemapMeta(html, options.basemapUrl);
+  return options.liveTrafficEnabled
+    ? injectMeta(withBasemap, LIVE_TRAFFIC_META_NAME, 'true')
+    : withBasemap;
 }
 
 function isHashedAsset(webDirectory: string, filePath: string): boolean {
@@ -31,7 +43,8 @@ function isHashedAsset(webDirectory: string, filePath: string): boolean {
  * Serves the client SPA from `web/dist/client`:
  * - Vite's content-hashed `/assets/*` files are served immutably.
  * - Unhashed static files and `index.html` revalidate (`no-cache`).
- * - `index.html` carries `<meta name="basemap-url">` with the server's content-hashed PMTiles URL.
+ * - `index.html` carries `<meta name="basemap-url">` with the server's content-hashed PMTiles URL,
+ *   and `<meta name="live-traffic" content="true">` only when live traffic is enabled.
  */
 export async function registerWebStatic(
   app: FastifyInstance,
@@ -40,7 +53,7 @@ export async function registerWebStatic(
   const root = resolve(options.webDirectory);
   const indexPath = join(root, 'index.html');
   const indexHtml = existsSync(indexPath)
-    ? injectBasemapMeta(readFileSync(indexPath, 'utf8'), options.basemapUrl)
+    ? renderIndexHtml(readFileSync(indexPath, 'utf8'), options)
     : undefined;
 
   const sendIndex = (reply: FastifyReply) => {
