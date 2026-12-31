@@ -75,26 +75,24 @@ jobs:
         env:
           KEY: ${{ steps.key.outputs.key }}
         run: |
-          if [[ "${{ inputs.force }}" == true || "${{ inputs.refresh_address_index }}" == true ]] \
-            || ! docker buildx imagetools inspect "$IMAGE:$KEY" > /dev/null 2>&1; then
-            echo "build=true" >> "$GITHUB_OUTPUT"
-            echo "queue=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # A recovered optional feed brings back an earlier key, so :latest may hold a newer build. An earlier
-          # run may also have pushed this image without queuing its release.
-          key_digest=$(docker buildx imagetools inspect "$IMAGE:$KEY" --format '{{.Manifest.Digest}}')
-          latest_digest=$(docker buildx imagetools inspect "$IMAGE:latest" --format '{{.Manifest.Digest}}' 2> /dev/null || true)
-          queued_digest=$(git log -1 --format=%B --grep='^Data image: sha256:' | sed -n 's/^Data image: \(sha256:[0-9a-f]*\)$/\1/p' | head -n 1)
+          digest() { docker buildx imagetools inspect "$IMAGE:$1" --format '{{.Manifest.Digest}}' 2> /dev/null || true; }
+          key_digest=$(digest "$KEY")
+          queued_digest=$(git log -1 --format=%B --grep='^Data image: sha256:' | sed -n 's/^Data image: //p')
+          build=false
           queue=false
-          if [[ "$key_digest" != "$latest_digest" || "$key_digest" != "$queued_digest" ]]; then
+          # A recovered optional feed brings back an earlier key while :latest holds the outage build. Rebuild
+          # instead of retagging, because the old image also carries an old address index and basemap.
+          if [[ "${{ inputs.force }}" == true || "${{ inputs.refresh_address_index }}" == true ]] \
+            || [[ -z "$key_digest" || "$key_digest" != "$(digest latest)" ]]; then
+            build=true
             queue=true
+          elif [[ "$key_digest" != "$queued_digest" ]]; then
+            echo "Data image $KEY exists but its release was never queued."
+            queue=true
+          else
+            echo "Data image $KEY is current; nothing to do."
           fi
-          if [[ "$key_digest" != "$latest_digest" ]]; then
-            docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:$KEY"
-          fi
-          echo "Data image $KEY already exists with digest $key_digest."
-          echo "build=false" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "queue=$queue" >> "$GITHUB_OUTPUT"
 
       - name: Build and push data image
@@ -118,13 +116,13 @@ jobs:
         env:
           KEY: ${{ steps.key.outputs.key }}
         run: |
-          printf -- "---\n'@ksojecki/transport-heat-map-server': patch\n---\n\nRefresh the timetable data.\n" > ".changeset/heat-map-data-$KEY.md"
+          # Unique per run: a release may consume an earlier changeset for this key while this job runs.
+          printf -- "---\n'@ksojecki/transport-heat-map-server': patch\n---\n\nRefresh the timetable data.\n" > ".changeset/heat-map-data-$KEY-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.md"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .changeset
           digest=$(docker buildx imagetools inspect "$IMAGE:$KEY" --format '{{.Manifest.Digest}}')
-          # Empty when an earlier run already queued this key's changeset; the digest is still recorded.
-          git commit --allow-empty -m "chore: queue heat-map data release" -m "Data image: $digest"
+          git commit -m "chore: queue heat-map data release" -m "Data image: $digest"
           code=$(git rev-parse HEAD:server/src/routing HEAD:server/src/basemap HEAD:Dockerfile)
           # main may have moved during the build.
           for attempt in 1 2 3; do
