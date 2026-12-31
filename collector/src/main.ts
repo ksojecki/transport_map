@@ -158,7 +158,9 @@ async function startSchedulers(ctx: RuntimeContext): Promise<NodeJS.Timeout[]> {
   ];
 
   if (ctx.config.tristarEnabled) {
-    await Promise.all([runTristarReferenceTick(ctx), runTristarMeasurementTick(ctx)]);
+    // The first poll needs the stored segments to tell which speeds belong to Gdańsk.
+    await runTristarReferenceTick(ctx);
+    await runTristarMeasurementTick(ctx);
     timers.push(
       scheduleInterval(
         () => runTristarReferenceTick(ctx),
