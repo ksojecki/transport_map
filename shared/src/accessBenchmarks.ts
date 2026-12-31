@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { serviceDayTypeOf } from './dayType.js';
 
 const AccessValueSchema = z.object({
   areaKm2: z.number(),
@@ -93,14 +94,14 @@ function summarizeDay(day: DayBenchmark): z.infer<typeof DayBenchmarkSummarySche
   return { best: day.best, average: day.average, districtCount: day.districts.length };
 }
 
-/** Workday is Monday to Friday, sunday is Sunday; Saturday is not benchmarked. */
+/**
+ * Workday for Monday to Friday that is not a public holiday, sunday for Sundays and holidays;
+ * Saturday and invalid dates give null because they are not benchmarked.
+ */
 export function dayTypeOf(date: string): 'workday' | 'sunday' | null {
-  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
-  if (Number.isNaN(day)) {
+  if (Number.isNaN(new Date(`${date}T00:00:00Z`).getTime())) {
     return null;
   }
-  if (day === 0) {
-    return 'sunday';
-  }
-  return day === 6 ? null : 'workday';
+  const type = serviceDayTypeOf(date);
+  return type === 'saturday' ? null : type;
 }

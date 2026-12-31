@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { ServiceDayType } from '@ksojecki/transport-heat-map-shared';
 import { resolveDataDirectory } from '../data-directory.ts';
-
-export type ObservedDayType = 'workday' | 'saturday' | 'sunday';
 
 export interface ObservedDelayProfiles {
   readonly bucketCount: number;
@@ -12,7 +11,7 @@ export interface ObservedDelayProfiles {
     provider: string,
     routeId: string,
     stopId: string,
-    dayType: ObservedDayType,
+    dayType: ServiceDayType,
     timeBucket: number,
     mode: 'typical' | 'pessimistic',
   ): number;
@@ -22,22 +21,11 @@ const MAGIC = 'HMOD';
 const VERSION = 1;
 const HEADER_BYTES = 48;
 const BUCKET_STRIDE = 28;
-const CODE_TO_DAY_TYPE: readonly ObservedDayType[] = ['workday', 'saturday', 'sunday'];
+const CODE_TO_DAY_TYPE: readonly ServiceDayType[] = ['workday', 'saturday', 'sunday'];
 const OBSERVED_DELAYS_FILE = 'observed-delays.bin';
 
 export function resolveObservedDelaysPath(directory = resolveDataDirectory()): string {
   return join(directory, OBSERVED_DELAYS_FILE);
-}
-
-export function dayTypeForDate(isoDate: string): ObservedDayType {
-  const day = new Date(`${isoDate}T00:00:00Z`).getUTCDay();
-  if (day === 6) {
-    return 'saturday';
-  }
-  if (day === 0) {
-    return 'sunday';
-  }
-  return 'workday';
 }
 
 export function timeBucketForSeconds(secondsSinceMidnight: number): number {
@@ -49,7 +37,7 @@ function bucketKey(
   provider: string,
   routeId: string,
   stopId: string,
-  dayType: ObservedDayType,
+  dayType: ServiceDayType,
   timeBucket: number,
 ): string {
   return `${provider}\0${routeId}\0${stopId}\0${dayType}\0${timeBucket}`;

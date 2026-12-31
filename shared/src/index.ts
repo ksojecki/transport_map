@@ -1,4 +1,5 @@
 export * from './accessBenchmarks.js';
+export * from './dayType.js';
 export * from './accessMetric.js';
 export * from './feature.js';
 export * from './address.dto.js';

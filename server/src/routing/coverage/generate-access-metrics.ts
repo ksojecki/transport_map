@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import {
   AccessBenchmarksSchema,
   dayTypeOf,
+  serviceDayTypeOf,
   type AccessBenchmarks,
   type DayBenchmark,
 } from '@ksojecki/transport-heat-map-shared';
@@ -27,19 +28,34 @@ export type AccessBenchmarkOptions = {
   dates?: { workday?: string; sunday?: string };
 };
 
-function nextWeekday(from: string, day: number): string {
+function utcWeekday(date: string): number {
+  return new Date(`${date}T00:00:00Z`).getUTCDay();
+}
+
+function nextMatchingDate(from: string, matches: (date: string) => boolean): string {
   const date = new Date(`${from}T00:00:00Z`);
-  while (date.getUTCDay() !== day) {
+  while (!matches(date.toISOString().slice(0, 10))) {
     date.setUTCDate(date.getUTCDate() + 1);
   }
   return date.toISOString().slice(0, 10);
+}
+
+/** Workday skips public holidays, which run a Sunday timetable. */
+export function pickDefaultDates(from: string): { workday: string; sunday: string } {
+  return {
+    workday: nextMatchingDate(
+      from,
+      (date) => utcWeekday(date) === 3 && serviceDayTypeOf(date) === 'workday',
+    ),
+    sunday: nextMatchingDate(from, (date) => utcWeekday(date) === 0),
+  };
 }
 
 function defaultDates(store: TimetableStore) {
   const availability = getTravelAvailability(store);
   const today = new Date().toISOString().slice(0, 10);
   const from = availability.start && availability.start > today ? availability.start : today;
-  return { workday: nextWeekday(from, 3), sunday: nextWeekday(from, 0) };
+  return pickDefaultDates(from);
 }
 
 function requireDayType(date: string, type: DayType) {

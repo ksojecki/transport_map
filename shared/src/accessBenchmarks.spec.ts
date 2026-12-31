@@ -39,6 +39,11 @@ describe('dayTypeOf', () => {
     expect(dayTypeOf('2026-11-08')).toBe('sunday');
   });
 
+  it('counts public holidays as sunday', () => {
+    expect(dayTypeOf('2027-01-06')).toBe('sunday');
+    expect(dayTypeOf('2026-08-15')).toBe('sunday');
+  });
+
   it('returns null for Saturday and invalid dates', () => {
     expect(dayTypeOf('2026-11-07')).toBeNull();
     expect(dayTypeOf('not-a-date')).toBeNull();
