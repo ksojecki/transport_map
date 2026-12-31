@@ -106,9 +106,62 @@ CREATE INDEX IF NOT EXISTS idx_tristar_weather_readings_observed
   ON tristar_weather_readings (observed_at);
 `;
 
+const GTFS_RT_TRIP_ID_BACKFILL_SQL = `
+INSERT INTO gtfs_rt_trip_updates AS stored (
+  provider, service_date, trip_id, stop_id, stop_sequence, route_id,
+  arrival_delay_sec, departure_delay_sec, schedule_relationship,
+  first_seen_at, last_seen_at, observation_count
+)
+SELECT DISTINCT ON (trip_id, stop_id, stop_sequence)
+  provider, to_date(substring(trip_id from '^.+(20[0-9]{6})[0-9]{4}_'), 'YYYYMMDD'),
+  trip_id, stop_id, stop_sequence, route_id,
+  arrival_delay_sec, departure_delay_sec, schedule_relationship,
+  first_seen_at, last_seen_at, observation_count
+FROM gtfs_rt_trip_updates
+WHERE provider = 'gdansk'
+  AND service_date <> to_date(substring(trip_id from '^.+(20[0-9]{6})[0-9]{4}_'), 'YYYYMMDD')
+ORDER BY trip_id, stop_id, stop_sequence, last_seen_at DESC
+ON CONFLICT (provider, service_date, trip_id, stop_id, stop_sequence)
+DO UPDATE SET
+  arrival_delay_sec = CASE
+    WHEN COALESCE(EXCLUDED.arrival_delay_sec, EXCLUDED.departure_delay_sec) IS NOT NULL
+      AND (
+        EXCLUDED.last_seen_at > stored.last_seen_at
+        OR COALESCE(stored.arrival_delay_sec, stored.departure_delay_sec) IS NULL
+      )
+      THEN EXCLUDED.arrival_delay_sec
+    ELSE stored.arrival_delay_sec
+  END,
+  departure_delay_sec = CASE
+    WHEN COALESCE(EXCLUDED.arrival_delay_sec, EXCLUDED.departure_delay_sec) IS NOT NULL
+      AND (
+        EXCLUDED.last_seen_at > stored.last_seen_at
+        OR COALESCE(stored.arrival_delay_sec, stored.departure_delay_sec) IS NULL
+      )
+      THEN EXCLUDED.departure_delay_sec
+    ELSE stored.departure_delay_sec
+  END,
+  schedule_relationship = CASE WHEN EXCLUDED.last_seen_at > stored.last_seen_at THEN EXCLUDED.schedule_relationship ELSE stored.schedule_relationship END,
+  first_seen_at = LEAST(stored.first_seen_at, EXCLUDED.first_seen_at),
+  last_seen_at = GREATEST(stored.last_seen_at, EXCLUDED.last_seen_at),
+  observation_count = stored.observation_count + EXCLUDED.observation_count;
+
+DELETE FROM gtfs_rt_trip_updates
+WHERE provider = 'gdansk'
+  AND service_date <> to_date(substring(trip_id from '^.+(20[0-9]{6})[0-9]{4}_'), 'YYYYMMDD');
+
+UPDATE gtfs_rt_trip_updates
+SET route_id = CASE provider
+  WHEN 'gdansk' THEN substring(trip_id from '^(.+)20[0-9]{6}[0-9]{4}_')
+  WHEN 'gdynia' THEN substring(trip_id from '^([0-9]+)_')
+END
+WHERE route_id IS NULL;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { id: '001_gtfs_rt_tables', sql: GTFS_RT_TABLES_SQL },
   { id: '002_tristar_tables', sql: TRISTAR_TABLES_SQL },
+  { id: '003_gtfs_rt_trip_id_backfill', sql: GTFS_RT_TRIP_ID_BACKFILL_SQL },
 ];
 
 export async function runMigrations(executor: QueryExecutor): Promise<string[]> {

@@ -23,15 +23,44 @@ const { transit_realtime: transitRealtime } = GtfsRealtimeBindings;
 const TRIP_REL = transitRealtime.TripDescriptor.ScheduleRelationship;
 const STOP_REL = transitRealtime.TripUpdate.StopTimeUpdate.ScheduleRelationship;
 
-function formatIsoDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+// shortcut: ids of some night-line trips (4xx, about 01:10-04:51) carry the next calendar day, not the GTFS service day; join the static timetable if day types at night must be exact.
+const GDANSK_TRIP_ID_PATTERN = /^(.+)(20\d{6})\d{4}_/;
+const GDYNIA_TRIP_ID_PATTERN = /^(\d+)_/;
+
+interface TripIdFields {
+  readonly routeId: string | null;
+  readonly startDate: string | null;
 }
 
-function parseServiceDate(startDate: string | null | undefined, fallback: Date): string {
+function parseTripIdFields(provider: string, tripId: string): TripIdFields {
+  if (provider === 'gdansk') {
+    const match = GDANSK_TRIP_ID_PATTERN.exec(tripId);
+    return { routeId: match?.[1] ?? null, startDate: match?.[2] ?? null };
+  }
+  if (provider === 'gdynia') {
+    const match = GDYNIA_TRIP_ID_PATTERN.exec(tripId);
+    return { routeId: match?.[1] ?? null, startDate: null };
+  }
+  return { routeId: null, startDate: null };
+}
+
+function toIsoServiceDate(startDate: string | null | undefined): string | null {
   if (startDate && /^\d{8}$/.test(startDate)) {
     return `${startDate.slice(0, 4)}-${startDate.slice(4, 6)}-${startDate.slice(6, 8)}`;
   }
-  return formatIsoDate(fallback);
+  return null;
+}
+
+function resolveServiceDate(
+  feedStartDate: string | null | undefined,
+  idStartDate: string | null,
+  now: Date,
+): string {
+  return (
+    toIsoServiceDate(feedStartDate) ??
+    toIsoServiceDate(idStartDate) ??
+    now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' })
+  );
 }
 
 function mapTripRelationship(value: number | null | undefined): ScheduleRelationship {
@@ -68,6 +97,18 @@ function toNullableInt(value: number | null | undefined): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? Math.trunc(value) : null;
 }
 
+function resolveTripIdentity(
+  provider: string,
+  tripUpdate: GtfsRealtimeBindings.transit_realtime.ITripUpdate,
+  now: Date,
+): { serviceDate: string; routeId: string | null } {
+  const idFields = parseTripIdFields(provider, tripUpdate.trip?.tripId ?? '');
+  return {
+    serviceDate: resolveServiceDate(tripUpdate.trip?.startDate, idFields.startDate, now),
+    routeId: tripUpdate.trip?.routeId || idFields.routeId || null,
+  };
+}
+
 function extractTripObservations(
   provider: string,
   tripUpdate: GtfsRealtimeBindings.transit_realtime.ITripUpdate,
@@ -77,8 +118,7 @@ function extractTripObservations(
   if (!tripId) {
     return [];
   }
-  const serviceDate = parseServiceDate(tripUpdate.trip?.startDate, fallbackDate);
-  const routeId = tripUpdate.trip?.routeId || null;
+  const { serviceDate, routeId } = resolveTripIdentity(provider, tripUpdate, fallbackDate);
   const tripRel = mapTripRelationship(tripUpdate.trip?.scheduleRelationship);
   const stopUpdates = tripUpdate.stopTimeUpdate ?? [];
 
