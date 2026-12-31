@@ -5,7 +5,7 @@ export const projectConfig = {
   languageStorageKey: 'transport-heat-map-language',
   themeStorageKey: 'transport-heat-map-theme',
   consentStorageKey: 'transport-heat-map-consent',
-  routes: { home: '/', map: '/map', privacy: '/privacy' },
+  routes: { home: '/', map: '/map', live: '/live', privacy: '/privacy' },
 } as const;
 
 /**

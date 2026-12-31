@@ -28,6 +28,7 @@ import { createRequestGate, type GateTicket } from './request-gate.ts';
 import type { TimetableStore } from '../timetable-store/load.ts';
 import { resolveAddressIndexPath } from '../address-index/address-index-build.ts';
 import { openAddressIndex, type AddressIndex } from '../address-index/address-index-read.ts';
+import { isLiveTrafficEnabled, liveTrafficPlugin } from '../../live-traffic/live-traffic-plugin.ts';
 
 export type RoutingPluginOptions = {
   dataDirectory?: string;
@@ -42,6 +43,8 @@ export type RoutingPluginOptions = {
   observedTimingEnabled?: boolean;
   /** Coverage requests allowed per client within the window (default 20 per minute). */
   coverageRateLimit?: { max: number; timeWindow: number };
+  /** Feature flag for live traffic (default: `isLiveTrafficEnabled()`). */
+  liveTrafficEnabled?: boolean;
 };
 
 const DEFAULT_COVERAGE_RATE_LIMIT = { max: 20, timeWindow: 60 * 1000 };
@@ -223,15 +226,24 @@ function openObservedDelays(
   );
 }
 
-export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (app, options) => {
-  const store = openStore(options, (message) => app.log.info(message));
-  const dataDir = options.storePath ? dirname(options.storePath) : options.dataDirectory;
+function openIndex(
+  app: FastifyInstance,
+  options: RoutingPluginOptions,
+  dataDir: string | undefined,
+): AddressIndex | undefined {
   const index = openAddressIndex(options.addressIndexPath ?? resolveAddressIndexPath(dataDir));
   if (index) {
     app.addHook('onClose', async () => index.close());
   } else {
     app.log.warn('Address index not found; address search returns no results');
   }
+  return index;
+}
+
+export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (app, options) => {
+  const store = openStore(options, (message) => app.log.info(message));
+  const dataDir = options.storePath ? dirname(options.storePath) : options.dataDirectory;
+  const index = openIndex(app, options, dataDir);
   const observedDelays = openObservedDelays(options, dataDir, (message) => app.log.info(message));
 
   app.get('/api/health', async () =>
@@ -252,4 +264,7 @@ export const routingPlugin: FastifyPluginAsync<RoutingPluginOptions> = async (ap
     options.coverageRateLimit ?? DEFAULT_COVERAGE_RATE_LIMIT,
     observedDelays,
   );
+  if (options.liveTrafficEnabled ?? isLiveTrafficEnabled()) {
+    await app.register(liveTrafficPlugin, { store });
+  }
 };

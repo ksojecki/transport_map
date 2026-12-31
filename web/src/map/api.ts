@@ -4,6 +4,7 @@ import {
   AvailabilityResponseSchema,
   CoverageResponseSchema,
   ErrorResponseSchema,
+  LiveTrafficResponseSchema,
   type AccessBenchmarkQuery,
   type AccessBenchmarkResponse,
   type AddressSearchResponse,
@@ -34,6 +35,10 @@ export async function getAccessBenchmark(
     }
     throw error;
   }
+}
+
+export function getLiveTraffic(signal?: AbortSignal) {
+  return request('/api/live-traffic', LiveTrafficResponseSchema, { signal });
 }
 
 export async function getAvailability(includeRail = true, signal?: AbortSignal) {

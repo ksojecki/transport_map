@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import {
+  classifyRoad,
+  delayLevel,
+  delayRadius,
+  rankFreshRoads,
+  rankHottestDelays,
+  roadLevel,
+  type LiveDelay,
+  type LiveRoad,
+} from './liveClassification';
+
+const NOW_MS = Date.parse('2026-12-31T12:00:00.000Z');
+const MINUTE_MS = 60_000;
+
+function road(overrides: Partial<LiveRoad> = {}): LiveRoad {
+  return {
+    segmentId: 'segment-1',
+    coordinates: [
+      [18.5, 54.5],
+      [18.51, 54.51],
+    ],
+    intensity: 50,
+    usualBusy: 100,
+    measuredAt: new Date(NOW_MS - MINUTE_MS).toISOString(),
+    ...overrides,
+  };
+}
+
+function delay(overrides: Partial<LiveDelay> = {}): LiveDelay {
+  return {
+    latitude: 54.5,
+    longitude: 18.5,
+    stopName: 'Stop',
+    medianDelaySec: 60,
+    tripCount: 3,
+    ...overrides,
+  };
+}
+
+describe('live traffic classification', () => {
+  it('places road ratios on the level boundaries', () => {
+    expect(roadLevel(0.39)).toBe('quiet');
+    expect(roadLevel(0.4)).toBe('moderate');
+    expect(roadLevel(0.69)).toBe('moderate');
+    expect(roadLevel(0.7)).toBe('busy');
+    expect(roadLevel(0.89)).toBe('busy');
+    expect(roadLevel(0.9)).toBe('veryBusy');
+    expect(roadLevel(1.5)).toBe('veryBusy');
+  });
+
+  it('marks a road without a usable baseline as neutral, whatever its intensity', () => {
+    expect(classifyRoad(road({ usualBusy: null }), NOW_MS)).toMatchObject({
+      status: 'noBaseline',
+      ratio: null,
+    });
+    expect(classifyRoad(road({ usualBusy: 0 }), NOW_MS)).toMatchObject({
+      status: 'noBaseline',
+      ratio: null,
+    });
+  });
+
+  it('classifies a fresh road by its ratio to the usual level', () => {
+    expect(classifyRoad(road({ intensity: 95, usualBusy: 100 }), NOW_MS)).toMatchObject({
+      status: 'veryBusy',
+      ratio: 0.95,
+      ageMinutes: 1,
+    });
+  });
+
+  it('keeps a reading exactly 30 minutes old fresh and marks older readings outdated', () => {
+    const thirtyMinutes = road({ measuredAt: new Date(NOW_MS - 30 * MINUTE_MS).toISOString() });
+    const thirtyOneMinutes = road({
+      intensity: 150,
+      measuredAt: new Date(NOW_MS - 31 * MINUTE_MS).toISOString(),
+    });
+
+    expect(classifyRoad(thirtyMinutes, NOW_MS).status).toBe('moderate');
+    expect(classifyRoad(thirtyOneMinutes, NOW_MS)).toMatchObject({
+      status: 'outdated',
+      ageMinutes: 31,
+    });
+  });
+
+  it('never ranks an outdated or baseline-less road as hot', () => {
+    const roads = [
+      road({
+        segmentId: 'stale',
+        intensity: 300,
+        measuredAt: new Date(NOW_MS - 45 * MINUTE_MS).toISOString(),
+      }),
+      road({ segmentId: 'nobase', intensity: 300, usualBusy: null }),
+      road({ segmentId: 'fresh', intensity: 80 }),
+    ];
+
+    expect(rankFreshRoads(roads, NOW_MS).map(({ road: item }) => item.segmentId)).toEqual([
+      'fresh',
+    ]);
+  });
+
+  it('places delays on the four delay bands', () => {
+    expect(delayLevel(60)).toBe('quiet');
+    expect(delayLevel(61)).toBe('moderate');
+    expect(delayLevel(180)).toBe('moderate');
+    expect(delayLevel(181)).toBe('busy');
+    expect(delayLevel(300)).toBe('busy');
+    expect(delayLevel(301)).toBe('veryBusy');
+  });
+
+  it('clamps the delay radius by trip count', () => {
+    expect(delayRadius(0)).toBe(5);
+    expect(delayRadius(3)).toBe(8);
+    expect(delayRadius(100)).toBe(12);
+  });
+
+  it('ranks the five longest delays with at least two trips', () => {
+    const delays = [
+      delay({ stopName: 'single', medianDelaySec: 900, tripCount: 1 }),
+      ...[400, 500, 100, 300, 200, 600].map((seconds, index) =>
+        delay({ stopName: `stop-${index}`, medianDelaySec: seconds, tripCount: 2 }),
+      ),
+    ];
+
+    expect(rankHottestDelays(delays).map((item) => item.stopName)).toEqual([
+      'stop-5',
+      'stop-1',
+      'stop-0',
+      'stop-3',
+      'stop-4',
+    ]);
+  });
+
+  it('ranks the five hottest fresh roads by ratio', () => {
+    const roads = [30, 90, 60, 120, 75, 45, 110].map((intensity, index) =>
+      road({ segmentId: `road-${index}`, intensity }),
+    );
+
+    const ranked = rankFreshRoads(roads, NOW_MS);
+    expect(ranked).toHaveLength(5);
+    expect(ranked.map(({ road: item }) => item.segmentId)).toEqual([
+      'road-3',
+      'road-6',
+      'road-1',
+      'road-4',
+      'road-2',
+    ]);
+  });
+});

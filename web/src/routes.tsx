@@ -4,6 +4,8 @@ import { AppLayout } from './layout/AppLayout';
 import { ConsentGate } from './layout/ConsentGate';
 import { NotFoundPage } from './layout/NotFoundPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
+import { LivePage } from './live/LivePage';
+import { isLiveTrafficEnabled } from './live/liveTrafficFlag';
 import { DATA_STOP_ID, LandingPage } from './landing/LandingPage';
 import { projectConfig } from './projectConfig';
 
@@ -20,6 +22,16 @@ export function AppRoutes() {
           }
           path={projectConfig.routes.map}
         />
+        {isLiveTrafficEnabled() ? (
+          <Route
+            element={
+              <ConsentGate>
+                <LivePage />
+              </ConsentGate>
+            }
+            path={projectConfig.routes.live}
+          />
+        ) : null}
         <Route element={<PrivacyPolicyPage />} path={projectConfig.routes.privacy} />
         <Route
           element={

@@ -66,6 +66,10 @@ The export files Polish public holidays under `sunday`, the same as Sundays; Sat
 
 Observed timing is hidden behind the `OBSERVED_TIMING_ENABLED` feature flag (disabled by default). Once `data/observed-delays.bin` is exported and ready, set `OBSERVED_TIMING_ENABLED=true` on the `transport-heat-map` server to load the profile and show the timing-mode selector in the UI.
 
+## Enabling Live Traffic on the Server (staging only)
+
+`GET /api/live-traffic` serves current TRISTAR road intensities and transit delays read from this database. It is behind the `LIVE_TRAFFIC_ENABLED` flag (disabled by default; with the flag off the route returns 404 and no database pool is created). Set `LIVE_TRAFFIC_ENABLED=true` together with `DATABASE_URL` on the staging `transport-heat-map` server only; startup fails if the flag is on without `DATABASE_URL`. The public Cloud Run service never sets it. The database user only needs read access: the server opens its connections read only.
+
 ## Health Endpoint
 
 `GET /health` returns HTTP `200` when PostgreSQL responds to `SELECT 1` (HTTP `503` otherwise) with per-source `lastSuccessAt`, `lastErrorAt`, and `lastError` timestamps.

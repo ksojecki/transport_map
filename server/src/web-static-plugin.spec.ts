@@ -52,6 +52,27 @@ describe('web static plugin', () => {
     await app.close();
   });
 
+  it('adds the live-traffic meta tag only when the flag is on, and never answers /api/live-traffic with HTML', async () => {
+    const enabled = Fastify();
+    await registerWebStatic(enabled, {
+      webDirectory,
+      basemapUrl: '/api/basemap/basemap.pmtiles',
+      liveTrafficEnabled: true,
+    });
+    const withFlag = await enabled.inject({ url: '/' });
+    expect(withFlag.body).toContain('<meta name="live-traffic" content="true" />');
+    const apiMiss = await enabled.inject({ url: '/api/live-traffic' });
+    expect(apiMiss.statusCode).toBe(404);
+    expect(apiMiss.json()).toEqual({ error: 'Not found' });
+    await enabled.close();
+
+    const disabled = Fastify();
+    await registerWebStatic(disabled, { webDirectory, basemapUrl: '/api/basemap/basemap.pmtiles' });
+    const withoutFlag = await disabled.inject({ url: '/' });
+    expect(withoutFlag.body).not.toContain('live-traffic');
+    await disabled.close();
+  });
+
   it('serves Vite hashed /assets/* immutably and unhashed static files with no-cache', async () => {
     const app = Fastify();
     await registerWebStatic(app, { webDirectory, basemapUrl: '/api/basemap/basemap.pmtiles' });
