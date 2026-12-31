@@ -24,7 +24,7 @@ Migrations run automatically and idempotently on startup (`collector/src/storage
 - `tristar_road_segments`, `tristar_weather_stations`: static reference metadata (never pruned by retention).
 - `tristar_traffic_intensities`, `tristar_road_messages`, `tristar_weather_readings`: timestamped measurement snapshots (pruned by retention).
 
-Raw observations in `gtfs_rt_trip_updates`, `gtfs_rt_poll_runs`, and `tristar_*` measurement tables are pruned in bounded batches after `RETENTION_DAYS` (default `90`).
+Raw observations in `gtfs_rt_trip_updates`, `gtfs_rt_poll_runs`, and `tristar_*` measurement tables are pruned in bounded batches after `RETENTION_DAYS` (default `90`). Trip updates are pruned by `service_date`; `last_seen_at` is deliberately not indexed, because every poll updates it and the index grew to twice the size of the table.
 
 ## Environment Variables
 

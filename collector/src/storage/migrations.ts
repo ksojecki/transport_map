@@ -158,10 +158,16 @@ END
 WHERE route_id IS NULL;
 `;
 
+// last_seen_at stays unindexed: every poll updates it, so an index on it bloats past the table itself.
+const DROP_TRIP_UPDATES_LAST_SEEN_INDEX_SQL = `
+DROP INDEX IF EXISTS idx_gtfs_rt_trip_updates_last_seen;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { id: '001_gtfs_rt_tables', sql: GTFS_RT_TABLES_SQL },
   { id: '002_tristar_tables', sql: TRISTAR_TABLES_SQL },
   { id: '003_gtfs_rt_trip_id_backfill', sql: GTFS_RT_TRIP_ID_BACKFILL_SQL },
+  { id: '004_drop_trip_updates_last_seen_index', sql: DROP_TRIP_UPDATES_LAST_SEEN_INDEX_SQL },
 ];
 
 export async function runMigrations(executor: QueryExecutor): Promise<string[]> {
