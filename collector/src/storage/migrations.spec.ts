@@ -43,11 +43,13 @@ describe('runMigrations', () => {
       '001_gtfs_rt_tables',
       '002_tristar_tables',
       '003_gtfs_rt_trip_id_backfill',
+      '004_drop_trip_updates_last_seen_index',
     ]);
     expect([...applied]).toEqual([
       '001_gtfs_rt_tables',
       '002_tristar_tables',
       '003_gtfs_rt_trip_id_backfill',
+      '004_drop_trip_updates_last_seen_index',
     ]);
 
     const sqlCountAfterFirstRun = executedSql.length;

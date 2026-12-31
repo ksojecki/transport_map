@@ -5,7 +5,7 @@ DELETE FROM gtfs_rt_trip_updates
 WHERE ctid IN (
   SELECT ctid
   FROM gtfs_rt_trip_updates
-  WHERE last_seen_at < NOW() - make_interval(days => $1)
+  WHERE service_date < CURRENT_DATE - $1::integer
   LIMIT $2
 );
 `;
@@ -25,7 +25,8 @@ async function deleteInBatches(
   sql: string,
   retentionDays: number,
   batchSize: number,
-  maxBatches = 50,
+  // A workday's trip-update inflow (~260k rows) exceeds the old 50 x 5000 cap.
+  maxBatches = 200,
 ): Promise<number> {
   const runBatch = async (iteration: number, deletedTotal: number): Promise<number> => {
     if (iteration >= maxBatches) {
