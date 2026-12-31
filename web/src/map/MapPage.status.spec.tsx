@@ -27,6 +27,7 @@ vi.mock('./api', async (importOriginal) => ({
 const wejherowo = { address: 'Wejherowo centre', latitude: 54.605, longitude: 18.235 };
 const rumia = { address: 'Rumia centre', latitude: 54.571, longitude: 18.388 };
 const slupsk = { address: 'Słupsk centre', latitude: 54.464, longitude: 17.029 };
+const tczew = { address: 'Tczew centre', latitude: 54.092, longitude: 18.777 };
 
 describe('MapPage status and errors', () => {
   beforeEach(resetApiMocks);
@@ -136,6 +137,43 @@ describe('MapPage status and errors', () => {
       );
       const wejherowoWarning = screen.queryByText(/No timetable data for MZK Wejherowo/);
       expect(Boolean(wejherowoWarning)).toBe(warnsWejherowo);
+    },
+  );
+
+  it.each([
+    { origin: tczew, warns: true, name: 'Tczew' },
+    { origin: home, warns: false, name: 'Gdańsk' },
+  ])(
+    'warns about a dropped local feed only near its town (start in $name)',
+    async ({ origin, warns }) => {
+      localStorage.setItem(ADDRESS_HISTORY_KEY, JSON.stringify([origin]));
+      // The import dropped the optional Tczew feed, so it has no provider entry.
+      calculateCoverage.mockResolvedValueOnce(
+        coverageResponse({
+          coverage: {
+            start: '2029-12-01',
+            end: '2030-03-01',
+            providers: [
+              {
+                provider: 'gdynia',
+                start: '2030-02-01',
+                end: '2030-02-28',
+                status: 'outside_coverage',
+              },
+            ],
+          },
+        }),
+      );
+      renderPage();
+
+      await waitFor(() =>
+        expect(
+          screen.getByText(/No timetable data for ZKM Gdynia on the selected day/),
+        ).toBeTruthy(),
+      );
+      expect(Boolean(screen.queryByText(/No timetable data for Komunikacja Miejska Tczew/))).toBe(
+        warns,
+      );
     },
   );
 

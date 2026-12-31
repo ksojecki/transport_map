@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { feeds } from './feeds.ts';
 import { feedsFingerprint } from './feeds-fingerprint.ts';
@@ -36,5 +39,37 @@ describe('feeds fingerprint', () => {
   it('fails when a required feed fails', async () => {
     stubFeeds('skm');
     await expect(feedsFingerprint()).rejects.toThrow('Download failed (503)');
+  });
+
+  it('saves each downloaded archive for the image build', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'heat-map-feeds-'));
+    try {
+      stubFeeds();
+      const fingerprint = await feedsFingerprint(directory);
+      expect(fingerprint).toBe(await feedsFingerprint());
+      const archives = await Promise.all(
+        feeds.map(({ id }) => readFile(join(directory, `${id}.zip`), 'utf8')),
+      );
+      expect(archives).toEqual(feeds.map(({ id }) => id));
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('saves no archive for an unavailable optional feed', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'heat-map-feeds-'));
+    try {
+      vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+      stubFeeds('tczew');
+      await feedsFingerprint(directory);
+      expect((await readdir(directory)).toSorted()).toEqual(
+        feeds
+          .map(({ id }) => `${id}.zip`)
+          .filter((name) => name !== 'tczew.zip')
+          .toSorted(),
+      );
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 });

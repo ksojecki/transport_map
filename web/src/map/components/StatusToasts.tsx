@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next';
 import { Toast, ToastRegion, type StatusPurpose } from '@ksojecki/purpose-ui/feedback';
 import { formatDate, type AppLocale } from '../../i18n/locale';
 import { useAppLocale } from '../../i18n/useAppLocale';
+import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import type { AddressPoint } from '../api';
 import type { AddressStatus } from '../hooks/useAddressPicker';
 import type { CoverageState } from '../hooks/useCoverage';
@@ -55,6 +56,27 @@ function isWarningRelevant(provider: string, origin: AddressPoint): boolean {
   return !center || distanceMeters(origin, center) <= LOCAL_WARNING_RADIUS_METERS;
 }
 
+type ProviderCoverage = CoverageResponse['coverage']['providers'][number];
+
+/**
+ * The import drops an optional local feed that failed, so it has no provider entry; list each such
+ * local source as outside coverage, so its missing-data warning can show.
+ */
+function withDroppedLocalSources(providers: ProviderCoverage[]): ProviderCoverage[] {
+  const missing = dataSourceLinks.filter(
+    (link) => link.id && link.center && !providers.some((item) => item.provider === link.id),
+  );
+  return [
+    ...providers,
+    ...missing.map((link) => ({
+      provider: link.id!,
+      status: 'outside_coverage' as const,
+      start: null,
+      end: null,
+    })),
+  ];
+}
+
 function coverageMessages(state: CoverageState, t: TFunction, locale: AppLocale): ToastMessage[] {
   switch (state.phase) {
     case 'needAddress':
@@ -74,7 +96,7 @@ function coverageMessages(state: CoverageState, t: TFunction, locale: AppLocale)
       if (state.data.status !== 'ok' && state.data.status !== 'no_origin_stops') {
         return [];
       }
-      return state.data.coverage.providers
+      return withDroppedLocalSources(state.data.coverage.providers)
         .filter(
           (item) =>
             item.status === 'outside_coverage' && isWarningRelevant(item.provider, state.origin),

@@ -57,7 +57,8 @@ jobs:
       - name: Compute data key
         id: key
         run: |
-          feeds=$(pnpm exec node --experimental-strip-types server/src/routing/import/feeds-fingerprint.ts)
+          # The archives are saved for the image build, which imports these exact bytes.
+          feeds=$(pnpm exec node --experimental-strip-types server/src/routing/import/feeds-fingerprint.ts "$RUNNER_TEMP/gtfs-feeds")
           code=$(git rev-parse HEAD:server/src/routing HEAD:server/src/basemap HEAD:Dockerfile)
           echo "key=$(sha256sum <<< "$feeds $code" | cut -c1-32)" >> "$GITHUB_OUTPUT"
 
@@ -78,16 +79,23 @@ jobs:
             || ! docker buildx imagetools inspect "$IMAGE:$KEY" > /dev/null 2>&1; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             echo "queue=true" >> "$GITHUB_OUTPUT"
-          elif [[ -z "$(git log -1 --format=%H --fixed-strings --grep="Data image: $(docker buildx imagetools inspect "$IMAGE:$KEY" --format '{{.Manifest.Digest}}')")" ]]; then
-            # An earlier run pushed this image but failed to queue its release.
-            echo "Data image $KEY exists but its release was never queued."
-            echo "build=false" >> "$GITHUB_OUTPUT"
-            echo "queue=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Data image $KEY already exists; nothing to do."
-            echo "build=false" >> "$GITHUB_OUTPUT"
-            echo "queue=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          # A recovered optional feed brings back an earlier key, so :latest may hold a newer build. An earlier
+          # run may also have pushed this image without queuing its release.
+          key_digest=$(docker buildx imagetools inspect "$IMAGE:$KEY" --format '{{.Manifest.Digest}}')
+          latest_digest=$(docker buildx imagetools inspect "$IMAGE:latest" --format '{{.Manifest.Digest}}' 2> /dev/null || true)
+          queued_digest=$(git log -1 --format=%B --grep='^Data image: sha256:' | sed -n 's/^Data image: \(sha256:[0-9a-f]*\)$/\1/p' | head -n 1)
+          queue=false
+          if [[ "$key_digest" != "$latest_digest" || "$key_digest" != "$queued_digest" ]]; then
+            queue=true
+          fi
+          if [[ "$key_digest" != "$latest_digest" ]]; then
+            docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:$KEY"
+          fi
+          echo "Data image $KEY already exists with digest $key_digest."
+          echo "build=false" >> "$GITHUB_OUTPUT"
+          echo "queue=$queue" >> "$GITHUB_OUTPUT"
 
       - name: Build and push data image
         if: steps.exists.outputs.build == 'true'
@@ -99,6 +107,7 @@ jobs:
           docker buildx build --platform linux/amd64 --target transport-heat-map-data \
             --build-arg FEEDS_KEY="$KEY" \
             --build-arg ADDRESS_REFRESH="$address_refresh" \
+            --build-context gtfs-feeds="$RUNNER_TEMP/gtfs-feeds" \
             --cache-from type=gha,scope=container-heat-map-data --cache-to type=gha,scope=container-heat-map-data,mode=max \
             --tag "$IMAGE:$KEY" --tag "$IMAGE:latest" --push .
 
@@ -114,7 +123,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .changeset
           digest=$(docker buildx imagetools inspect "$IMAGE:$KEY" --format '{{.Manifest.Digest}}')
-          git commit -m "chore: queue heat-map data release" -m "Data image: $digest"
+          # Empty when an earlier run already queued this key's changeset; the digest is still recorded.
+          git commit --allow-empty -m "chore: queue heat-map data release" -m "Data image: $digest"
           code=$(git rev-parse HEAD:server/src/routing HEAD:server/src/basemap HEAD:Dockerfile)
           # main may have moved during the build.
           for attempt in 1 2 3; do

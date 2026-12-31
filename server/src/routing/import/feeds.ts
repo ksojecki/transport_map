@@ -1,6 +1,6 @@
 import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import unzipper from 'unzipper';
 import { eachInOrder } from './sequence.ts';
@@ -112,9 +112,15 @@ async function checkFeedFiles(feedId: string, available: Map<string, string>) {
   });
 }
 
+/** Reads the archives that the fingerprint step saved, so the image imports the bytes it hashed. */
 async function fetchFeed(stage: string, feed: Feed): Promise<Map<string, string>> {
-  const zipPath = join(stage, `${feed.id}.zip`);
-  await download(feed.url, zipPath);
+  const archives = process.env.TRANSPORT_HEAT_MAP_FEEDS_DIR;
+  const zipPath = archives
+    ? join(resolve(archives), `${feed.id}.zip`)
+    : join(stage, `${feed.id}.zip`);
+  if (!archives) {
+    await download(feed.url, zipPath);
+  }
   const feedDirectory = join(stage, 'gtfs', feed.id);
   await mkdir(feedDirectory, { recursive: true });
   return extract(zipPath, feedDirectory);

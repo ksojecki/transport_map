@@ -57,7 +57,7 @@ The [`Dockerfile`](./Dockerfile) has two app targets:
   docker build --target transport-heat-map --build-context gtfs-data=./data --tag transport-heat-map:local .
   ```
 
-- `transport-heat-map-release` copies the derived files from the data image `ghcr.io/ksojecki/transport_map/transport-heat-map-data`, which the [Heat Map data](./.github/workflows/heat-map-data.yml) workflow builds (target `transport-heat-map-data`) on Sunday and Wednesday, and only when a feed or the importer changes.
+- `transport-heat-map-release` copies the derived files from the data image `ghcr.io/ksojecki/transport_map/transport-heat-map-data`, which the [Heat Map data](./.github/workflows/heat-map-data.yml) workflow builds (target `transport-heat-map-data`) on Sunday and Wednesday, and only when a feed or the importer changes. The workflow saves the feed archives it hashes into a `gtfs-feeds` context, and the `heat-map-gtfs` stage imports those files, so the image holds the bytes its key was computed from.
 
 Both set `NODE_OPTIONS=--max-old-space-size=96` for a 512 MiB container limit.
 

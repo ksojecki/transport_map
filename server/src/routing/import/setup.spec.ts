@@ -30,6 +30,7 @@ describe('GTFS import', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('imports the common date window and preserves the previous database on expiry', async () => {
@@ -197,6 +198,30 @@ describe('GTFS import', () => {
         stop_times: 2,
         stops: 1,
       });
+    });
+  });
+
+  it('reads the archives from TRANSPORT_HEAT_MAP_FEEDS_DIR without downloading', async () => {
+    await withDirectory(async (directory) => {
+      const feedsDirectory = join(directory, 'feeds');
+      await mkdir(feedsDirectory);
+      await Promise.all(
+        required.map((id) =>
+          writeFile(join(feedsDirectory, `${id}.zip`), zipArchive(feedTables(id))),
+        ),
+      );
+      const fetchMock = vi.fn<typeof fetch>();
+      vi.stubGlobal('fetch', fetchMock);
+      vi.stubEnv('TRANSPORT_HEAT_MAP_FEEDS_DIR', feedsDirectory);
+      const warn = vi.spyOn(logger, 'warn');
+      await main({ now, dataDirectory: directory, generate: writeBenchmarks });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith(
+        { feed: 'tczew', reason: expect.stringContaining('ENOENT') },
+        expect.stringContaining('Skipping optional feed tczew'),
+      );
+      assertSkipped(directory, 'tczew');
+      expect(rowCounts(directory, 'gdynia').trips).toBeGreaterThan(0);
     });
   });
 

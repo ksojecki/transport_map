@@ -33,7 +33,7 @@ Tczew uses the GTFS file of its operator, Relobus, on `time4busplatform.com`. Th
 
 **3. Only required feeds set the date cap.** Otherwise the Bytów window would shorten the range for everyone. The cost: on the last days of the range Bytów can lack buses.
 
-**4. The data build runs on Sunday and Wednesday.** This limits the gap from decision 3. The fingerprint uses `<id>:unavailable` for an optional feed that cannot be downloaded, so the workflow continues and rebuilds when it returns.
+**4. The data build runs on Sunday and Wednesday.** This limits the gap from decision 3. The fingerprint uses `<id>:unavailable` for an optional feed that cannot be downloaded, so the workflow continues and rebuilds when it returns. The image build imports the archives that the fingerprint step saved, not a second download, so a feed that fails only in the second download cannot land in an image under the healthy key.
 
 **5. Bounds.** `TARGET_REGION_BOUNDS` becomes south 53.45, west 16.65, north 55.25, east 20.2. `MAP_BOUNDS` becomes south 53.45, west 16.65, north 54.9, east 19.7. The voivodeship spans about 53.49-54.84 N and 16.69-19.65 E. A rectangle also contains parts of neighbouring voivodeships; that is accepted, as today. The address extract is already the whole voivodeship.
 
