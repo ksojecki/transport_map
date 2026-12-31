@@ -4,7 +4,12 @@ import type { FetchLike } from '../gtfs-rt/adapter.ts';
 import { pollTristarMeasurements, syncTristarReference } from './adapter.ts';
 import { pruneTristarMeasurements } from './retention.ts';
 
-function createRecordingExecutor(): {
+interface RecordingOptions {
+  readonly segmentRows?: Array<{ segment_id: string; payload: unknown }>;
+  readonly insertRowCount?: number;
+}
+
+function createRecordingExecutor(options: RecordingOptions = {}): {
   executor: QueryExecutor;
   queries: Array<{ sql: string; params: readonly unknown[] }>;
 } {
@@ -15,11 +20,45 @@ function createRecordingExecutor(): {
       params: readonly unknown[] = [],
     ): Promise<QueryResult<T>> {
       queries.push({ sql: text, params });
-      return { rows: [], rowCount: 1 };
+      if (text.startsWith('SELECT segment_id, payload FROM tristar_road_segments')) {
+        const rows = (options.segmentRows ?? []) as unknown as T[];
+        return { rows, rowCount: rows.length };
+      }
+      return { rows: [], rowCount: options.insertRowCount ?? 1 };
     },
   };
   return { executor, queries };
 }
+
+const GDANSK_SEGMENT_ROWS = [
+  {
+    segment_id: '6617',
+    payload: {
+      id: 6617,
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [18.6243112, 54.3725575],
+          [18.6244, 54.3726],
+        ],
+      },
+    },
+  },
+  {
+    segment_id: '7001',
+    payload: {
+      id: 7001,
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [18.53, 54.52],
+          [18.5301, 54.5201],
+        ],
+      },
+    },
+  },
+  { segment_id: '9999', payload: { id: 9999, geometry: null } },
+];
 
 const TRISTAR_CONFIG = { baseUrl: 'https://tristar.test/ri/rest', timeoutMs: 5_000 };
 
@@ -66,6 +105,18 @@ const measurementFetch: FetchLike = async (url) => {
         intensity: 12.0,
         measureTime: '2026-12-29 02:02:11',
       },
+    ]);
+  }
+  if (url.endsWith('/traffic_speeds')) {
+    return Response.json([
+      {
+        eventId: 775311539,
+        roadSegmentId: 6617,
+        speed: 49.99999999968,
+        measureTime: '2026-12-31 22:55:50',
+      },
+      { eventId: 775311540, roadSegmentId: 7001, speed: 30.04, measureTime: '2026-12-31 22:55:50' },
+      { eventId: 775311541, roadSegmentId: 9999, speed: 20, measureTime: '2026-12-31 22:55:50' },
     ]);
   }
   if (url.endsWith('/messages')) {
@@ -131,13 +182,52 @@ describe('TRISTAR road source adapter', () => {
       () => new Date('2026-12-30T10:05:00Z'),
     );
 
-    expect(result).toMatchObject({ ok: true, trafficCount: 1, messagesCount: 0, weatherCount: 1 });
+    expect(result).toMatchObject({
+      ok: true,
+      trafficCount: 1,
+      messagesCount: 0,
+      weatherCount: 1,
+      speedsCount: 0,
+    });
     expect(queries.map((q) => q.sql)).toEqual([
       expect.stringContaining('tristar_traffic_intensities'),
       expect.stringContaining('tristar_weather_readings'),
+      expect.stringContaining('SELECT segment_id, payload FROM tristar_road_segments'),
     ]);
     expect(queries[0]?.params[1]).toBe('32672');
     expect(queries[1]?.params[1]).toBe('5');
+  });
+
+  it('stores only Gdańsk speeds, rounded to one decimal, and skips null geometry', async () => {
+    const { executor, queries } = createRecordingExecutor({ segmentRows: GDANSK_SEGMENT_ROWS });
+
+    const result = await pollTristarMeasurements(
+      TRISTAR_CONFIG,
+      executor,
+      measurementFetch,
+      () => new Date('2026-12-30T10:05:00Z'),
+    );
+
+    expect(result).toMatchObject({ ok: true, speedsCount: 1 });
+    const speedQueries = queries.filter((q) => q.sql.includes('tristar_traffic_speeds'));
+    expect(speedQueries).toHaveLength(1);
+    expect(speedQueries[0]?.params).toEqual(['2026-12-30T10:05:00.000Z', '6617', 50]);
+  });
+
+  it('reports zero speeds when every Gdańsk speed is unchanged', async () => {
+    const { executor } = createRecordingExecutor({
+      segmentRows: GDANSK_SEGMENT_ROWS,
+      insertRowCount: 0,
+    });
+
+    const result = await pollTristarMeasurements(
+      TRISTAR_CONFIG,
+      executor,
+      measurementFetch,
+      () => new Date('2026-12-30T10:05:00Z'),
+    );
+
+    expect(result).toMatchObject({ ok: true, speedsCount: 0 });
   });
 
   it('treats an empty messages body as an empty list', async () => {
@@ -182,7 +272,12 @@ describe('TRISTAR road source adapter', () => {
     };
 
     const result = await pruneTristarMeasurements(executor, 90, 100);
-    expect(result).toEqual({ trafficDeleted: 3, messagesDeleted: 3, weatherDeleted: 3 });
+    expect(result).toEqual({
+      trafficDeleted: 3,
+      messagesDeleted: 3,
+      weatherDeleted: 3,
+      speedsDeleted: 3,
+    });
     expect(executedSql.every((sql) => !sql.includes('tristar_road_segments'))).toBe(true);
     expect(executedSql.every((sql) => !sql.includes('tristar_weather_stations'))).toBe(true);
   });

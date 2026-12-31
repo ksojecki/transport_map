@@ -62,7 +62,8 @@ async function runTristarMeasurementTick(ctx: RuntimeContext): Promise<void> {
     timeoutMs: ctx.config.tristarTimeoutMs,
   };
   const result = await pollTristarMeasurements(tristarConfig, ctx.pool);
-  const total = result.trafficCount + result.messagesCount + result.weatherCount;
+  const total =
+    result.trafficCount + result.messagesCount + result.weatherCount + result.speedsCount;
   ctx.metrics.recordPoll({
     source: 'tristar',
     provider: 'tristar',
