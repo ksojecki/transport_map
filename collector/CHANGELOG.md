@@ -1,5 +1,12 @@
 # @ksojecki/transport-heat-map-collector
 
+## 0.6.2
+
+### Patch Changes
+
+- d33b828: Read the route and the Gdańsk service date from GTFS-RT trip ids when the feeds omit them, and repair the rows already stored.
+- @ksojecki/transport-heat-map-shared@0.6.2
+
 ## 0.6.1
 
 ### Patch Changes
