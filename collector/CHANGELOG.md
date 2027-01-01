@@ -1,5 +1,12 @@
 # @ksojecki/transport-heat-map-collector
 
+## 0.9.0
+
+### Patch Changes
+
+- Updated dependencies [eb4dcd9]
+  - @ksojecki/transport-heat-map-shared@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes

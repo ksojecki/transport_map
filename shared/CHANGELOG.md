@@ -1,5 +1,11 @@
 # @ksojecki/transport-heat-map-shared
 
+## 0.9.0
+
+### Minor Changes
+
+- eb4dcd9: Show Gdańsk road speeds on the live traffic page.
+
 ## 0.8.0
 
 No changes in this release.
