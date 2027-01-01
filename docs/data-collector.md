@@ -13,7 +13,7 @@
 2. **TRISTAR road data (independent source)**
    - Reference geometry (`road_segments`, `weather_stations`): synced on startup and daily.
    - Measurements (`traffic_intensities`, `messages`, `weather_stations_data` readings): appended every 5 minutes.
-   - Average road speeds (`traffic_speeds`): collected in the same 5-minute poll for Gdańsk segments only. The feed covers Gdynia, Sopot and Gdańsk without a city field, so the collector keeps a segment when at least one vertex of its geometry lies inside Gdańsk. A row is written only when a segment's speed differs from its latest stored speed. A missing row therefore means "unchanged", or that the collector was down (check that `tristar_traffic_intensities` has rows for that time). After retention prunes a segment's last row, the next poll writes that segment again. Some segments always report the same constant value, apparently a default rather than a measurement. Gdańsk publishes no traffic flow.
+   - Average road speeds (`traffic_speeds`): collected in the same 5-minute poll for every segment in the feed (Gdynia, Sopot and Gdańsk; the feed has no city field). A row is written only when a segment's speed differs from its latest stored speed. A missing row therefore means "unchanged", or that the collector was down (check that `tristar_traffic_intensities` has rows for that time). After retention prunes a segment's last row, the next poll writes that segment again. Some segments always report the same constant value, apparently a default rather than a measurement. On 2027-01-01 every Sopot segment did so, and the server leaves such segments out. Gdańsk publishes no traffic flow.
    - Stored in isolated `tristar_*` tables with no foreign-key dependency on `gtfs_rt_*`. Can be disabled with `TRISTAR_ENABLED=false`.
 
 ## PostgreSQL Tables
@@ -24,7 +24,7 @@ Migrations run automatically and idempotently on startup (`collector/src/storage
 - `gtfs_rt_poll_runs`: per-provider poll audit log (`provider`, `polled_at`, `http_status`, `entity_count`, `observation_count`, `duration_ms`, `status`, `error_message`).
 - `tristar_road_segments`, `tristar_weather_stations`: static reference metadata (never pruned by retention).
 - `tristar_traffic_intensities`, `tristar_road_messages`, `tristar_weather_readings`: timestamped measurement snapshots (pruned by retention).
-- `tristar_traffic_speeds`: change-only Gdańsk average speeds (`observed_at`, `segment_id`, `speed` rounded to one decimal; pruned by retention).
+- `tristar_traffic_speeds`: change-only average speeds (`observed_at`, `segment_id`, `speed` rounded to one decimal; pruned by retention).
 
 Raw observations in `gtfs_rt_trip_updates`, `gtfs_rt_poll_runs`, and `tristar_*` measurement tables are pruned in bounded batches after `RETENTION_DAYS` (default `90`). Trip updates are pruned by `service_date`; `last_seen_at` is deliberately not indexed, because every poll updates it and the index grew to twice the size of the table.
 
@@ -70,7 +70,7 @@ Observed timing is hidden behind the `OBSERVED_TIMING_ENABLED` feature flag (dis
 
 ## Enabling Live Traffic on the Server (staging only)
 
-`GET /api/live-traffic` serves current TRISTAR road intensities, Gdańsk road speeds and transit delays read from this database. A speed's usual value is the 85th percentile of the last 14 days; segments with a constant speed, or one that only switches between preset values, are left out, and so are roads whose speed has not changed for 2 hours (no longer in the feed, or a frozen sensor). It is behind the `LIVE_TRAFFIC_ENABLED` flag (disabled by default; with the flag off the route returns 404 and no database pool is created). Set `LIVE_TRAFFIC_ENABLED=true` together with `DATABASE_URL` on the staging `transport-heat-map` server only; startup fails if the flag is on without `DATABASE_URL`. The public Cloud Run service never sets it. The database user only needs read access: the server opens its connections read only.
+`GET /api/live-traffic` serves current TRISTAR road intensities, road speeds and transit delays read from this database. A speed's usual value is the 85th percentile of the last 14 days; segments with a constant speed, or one that only switches between preset values, are left out, and so are roads whose speed has not changed for 2 hours (no longer in the feed, or a frozen sensor). When a road has both a usable intensity and a speed, the map colours it by intensity and lists the speed in the tooltip. It is behind the `LIVE_TRAFFIC_ENABLED` flag (disabled by default; with the flag off the route returns 404 and no database pool is created). Set `LIVE_TRAFFIC_ENABLED=true` together with `DATABASE_URL` on the staging `transport-heat-map` server only; startup fails if the flag is on without `DATABASE_URL`. The public Cloud Run service never sets it. The database user only needs read access: the server opens its connections read only.
 
 ## Health Endpoint
 

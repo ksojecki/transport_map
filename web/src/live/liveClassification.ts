@@ -130,11 +130,43 @@ export function classifyRoadSpeed(road: LiveRoadSpeed, nowMs: number): RoadReadi
   return classifyReading(road.measuredAt, road.speed / road.usualSpeed, nowMs, speedLevel);
 }
 
+/** A reading that can be ranked and coloured as a level: fresh and with a baseline. */
+export function isUsableReading(reading: RoadReading): boolean {
+  return reading.status !== 'noBaseline' && reading.status !== 'outdated';
+}
+
+/** One drawn line per segment: an intensity road (with its speed, if any) or a speed-only road. */
+export type RoadLine =
+  | { kind: 'intensity'; road: LiveRoad; speed: LiveRoadSpeed | null; reading: RoadReading }
+  | { kind: 'speed'; speed: LiveRoadSpeed; reading: RoadReading };
+
+/** Pairs intensity and speed by segmentId; an unusable intensity reading yields to the speed line. */
+export function pairRoadLines(
+  roads: LiveRoad[],
+  roadSpeeds: LiveRoadSpeed[],
+  nowMs: number,
+): RoadLine[] {
+  const speedsById = new Map(roadSpeeds.map((speed) => [speed.segmentId, speed]));
+  const intensityIds = new Set(roads.map((road) => road.segmentId));
+  const intensityLines = roads.map((road): RoadLine => {
+    const reading = classifyRoad(road, nowMs);
+    const speed = speedsById.get(road.segmentId) ?? null;
+    if (speed && !isUsableReading(reading)) {
+      return { kind: 'speed', speed, reading: classifyRoadSpeed(speed, nowMs) };
+    }
+    return { kind: 'intensity', road, speed, reading };
+  });
+  const speedOnlyLines = roadSpeeds
+    .filter((speed) => !intensityIds.has(speed.segmentId))
+    .map((speed): RoadLine => ({ kind: 'speed', speed, reading: classifyRoadSpeed(speed, nowMs) }));
+  return [...intensityLines, ...speedOnlyLines];
+}
+
 /** Fresh roads with a baseline, hottest first. */
 export function rankFreshRoads(roads: LiveRoad[], nowMs: number): RankedRoad[] {
   return roads
     .map((road) => ({ road, reading: classifyRoad(road, nowMs) }))
-    .filter(({ reading }) => reading.status !== 'noBaseline' && reading.status !== 'outdated')
+    .filter(({ reading }) => isUsableReading(reading))
     .toSorted((first, second) => second.reading.ratio! - first.reading.ratio!)
     .slice(0, RANKING_LIMIT);
 }

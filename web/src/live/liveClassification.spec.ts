@@ -4,6 +4,7 @@ import {
   classifyRoadSpeed,
   delayLevel,
   delayRadius,
+  pairRoadLines,
   rankFreshRoads,
   rankHottestDelays,
   roadLevel,
@@ -178,6 +179,86 @@ describe('live traffic classification', () => {
       ratio: 0.5,
       ageMinutes: 1,
     });
+  });
+
+  it('pairs a segment in both feeds into one intensity line that carries its speed', () => {
+    const lines = pairRoadLines(
+      [road({ segmentId: 'both', intensity: 95 })],
+      [roadSpeed({ segmentId: 'both', speed: 30 })],
+      NOW_MS,
+    );
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      kind: 'intensity',
+      road: { segmentId: 'both' },
+      speed: { segmentId: 'both' },
+      reading: { status: 'veryBusy' },
+    });
+  });
+
+  it('draws a paired segment as a speed-only line when its intensity has no usable reading', () => {
+    const noBaseline = pairRoadLines(
+      [road({ segmentId: 'both', usualBusy: null })],
+      [roadSpeed({ segmentId: 'both', speed: 30 })],
+      NOW_MS,
+    );
+    const outdated = pairRoadLines(
+      [road({ segmentId: 'both', measuredAt: new Date(NOW_MS - 45 * MINUTE_MS).toISOString() })],
+      [roadSpeed({ segmentId: 'both', speed: 30 })],
+      NOW_MS,
+    );
+
+    expect(noBaseline).toHaveLength(1);
+    expect(noBaseline[0]).toMatchObject({
+      kind: 'speed',
+      speed: { segmentId: 'both' },
+      reading: { status: 'busy', ratio: 0.5 },
+    });
+    expect(outdated).toHaveLength(1);
+    expect(outdated[0]).toMatchObject({
+      kind: 'speed',
+      speed: { segmentId: 'both' },
+      reading: { status: 'busy' },
+    });
+  });
+
+  it('keeps intensity-only and speed-only segments as they were', () => {
+    const intensityOnly = pairRoadLines([road({ segmentId: 'road-only' })], [], NOW_MS);
+    const speedOnly = pairRoadLines([], [roadSpeed({ segmentId: 'speed-only' })], NOW_MS);
+    const unusableIntensityOnly = pairRoadLines(
+      [road({ segmentId: 'road-only', usualBusy: null })],
+      [],
+      NOW_MS,
+    );
+
+    expect(intensityOnly).toMatchObject([
+      { kind: 'intensity', road: { segmentId: 'road-only' }, speed: null },
+    ]);
+    expect(speedOnly).toMatchObject([{ kind: 'speed', speed: { segmentId: 'speed-only' } }]);
+    expect(unusableIntensityOnly).toMatchObject([
+      { kind: 'intensity', reading: { status: 'noBaseline' } },
+    ]);
+  });
+
+  it('draws every road ranked as fresh as an intensity line, even when paired with speed', () => {
+    const roads = [30, 90, 60, 120, 75, 45, 110].map((intensity, index) =>
+      road({ segmentId: `road-${index}`, intensity }),
+    );
+    const speeds = roads.map((item) => roadSpeed({ segmentId: item.segmentId }));
+
+    const rankedIds = rankFreshRoads(roads, NOW_MS).map(({ road: item }) => item.segmentId);
+    const lines = pairRoadLines(roads, speeds, NOW_MS);
+
+    expect(rankedIds).toHaveLength(5);
+    for (const segmentId of rankedIds) {
+      expect(lines).toContainEqual(
+        expect.objectContaining({
+          kind: 'intensity',
+          road: expect.objectContaining({ segmentId }),
+        }),
+      );
+    }
   });
 
   it('marks a road speed older than 30 minutes as outdated', () => {
