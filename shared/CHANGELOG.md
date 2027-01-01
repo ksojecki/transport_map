@@ -1,5 +1,9 @@
 # @ksojecki/transport-heat-map-shared
 
+## 0.9.1
+
+No changes in this release.
+
 ## 0.9.0
 
 ### Minor Changes

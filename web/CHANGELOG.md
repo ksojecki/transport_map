@@ -1,5 +1,12 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.9.1
+
+### Patch Changes
+
+- 138a665: Make the live traffic map readable in the light theme, with the coverage map's colours.
+- @ksojecki/transport-heat-map-shared@0.9.1
+
 ## 0.9.0
 
 ### Minor Changes
