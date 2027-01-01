@@ -11,7 +11,7 @@ import { createLiveTrafficQueries, type LiveTrafficQueries } from './queries.ts'
 import { createTtlCache } from './ttl-cache.ts';
 
 const RESPONSE_TTL_MS = 60 * 1000;
-const USUAL_BUSY_TTL_MS = 60 * 60 * 1000;
+const USUAL_TTL_MS = 60 * 60 * 1000;
 const UNAVAILABLE = ErrorResponseSchema.parse({ error: 'Live traffic is temporarily unavailable' });
 
 export type LiveTrafficPluginOptions = {
@@ -56,22 +56,33 @@ export const liveTrafficPlugin: FastifyPluginAsync<LiveTrafficPluginOptions> = a
 ) => {
   const queries = options.queries ?? openQueries(app);
   const resolveStop = stopResolver(options.store);
-  const usualBusyCache = createTtlCache<Map<string, number>>(USUAL_BUSY_TTL_MS);
+  const usualBusyCache = createTtlCache<Map<string, number>>(USUAL_TTL_MS);
+  const usualSpeedCache = createTtlCache<Map<string, number>>(USUAL_TTL_MS);
   const responseCache = createTtlCache<LiveTrafficResponse>(RESPONSE_TTL_MS);
 
+  // Not cached on failure: the cache drops the failed load, so the next computation retries.
+  const loadUsual = (
+    cache: typeof usualBusyCache,
+    label: string,
+    load: () => Promise<Map<string, number>>,
+  ) =>
+    cache.get(load).catch((error: unknown) => {
+      app.log.error({ err: error }, `Live traffic ${label} query failed`);
+      return new Map<string, number>();
+    });
+
   const computeResponse = async (): Promise<LiveTrafficResponse> => {
-    const [roads, usualBusy, observations] = await Promise.all([
+    const [roads, usualBusy, roadSpeeds, usualSpeeds, observations] = await Promise.all([
       queries.roads(),
-      usualBusyCache
-        .get(async () => {
-          const rows = await queries.usualBusy();
-          return new Map(rows.map((row) => [row.segmentId, row.usualBusy]));
-        })
-        // Not cached: the failed load is dropped by the cache, so the next computation retries.
-        .catch((error: unknown) => {
-          app.log.error({ err: error }, 'Live traffic usual busy query failed');
-          return new Map<string, number>();
-        }),
+      loadUsual(usualBusyCache, 'usual busy', async () => {
+        const rows = await queries.usualBusy();
+        return new Map(rows.map((row) => [row.segmentId, row.usualBusy]));
+      }),
+      queries.roadSpeeds(),
+      loadUsual(usualSpeedCache, 'usual speed', async () => {
+        const rows = await queries.usualSpeeds();
+        return new Map(rows.map((row) => [row.segmentId, row.usualSpeed]));
+      }),
       queries.delays(),
     ]);
     return LiveTrafficResponseSchema.parse({
@@ -83,6 +94,21 @@ export const liveTrafficPlugin: FastifyPluginAsync<LiveTrafficPluginOptions> = a
         usualBusy: usualBusy.get(road.segmentId) ?? null,
         measuredAt: road.measuredAt.toISOString(),
       })),
+      // A zero usual speed is dropped too: the schema requires a positive one.
+      roadSpeeds: roadSpeeds.flatMap((road) => {
+        const usualSpeed = usualSpeeds.get(road.segmentId);
+        return usualSpeed
+          ? [
+              {
+                segmentId: road.segmentId,
+                coordinates: road.coordinates,
+                speed: road.speed,
+                usualSpeed,
+                measuredAt: road.measuredAt.toISOString(),
+              },
+            ]
+          : [];
+      }),
       delays: groupDelaysIntoCells(observations, resolveStop),
     });
   };

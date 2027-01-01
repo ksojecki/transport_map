@@ -99,7 +99,7 @@ function Legend({ dark }: { dark: boolean }) {
   );
 }
 
-type LiveData = Pick<LiveTrafficResponse, 'roads' | 'delays'>;
+type LiveData = Pick<LiveTrafficResponse, 'roads' | 'roadSpeeds' | 'delays'>;
 
 interface PanelRankingProps {
   dark: boolean;
@@ -247,7 +247,11 @@ export function LivePanel({
   onShowDelays,
 }: LivePanelProps) {
   const { t } = useTranslation(LIVE_NS);
-  const empty = data !== undefined && data.roads.length === 0 && data.delays.length === 0;
+  const empty =
+    data !== undefined &&
+    data.roads.length === 0 &&
+    data.roadSpeeds.length === 0 &&
+    data.delays.length === 0;
   return (
     <Card size="sm">
       <div className="grid gap-4">

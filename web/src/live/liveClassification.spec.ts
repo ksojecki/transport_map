@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyRoad,
+  classifyRoadSpeed,
   delayLevel,
   delayRadius,
   rankFreshRoads,
   rankHottestDelays,
   roadLevel,
+  speedLevel,
   type LiveDelay,
   type LiveRoad,
+  type LiveRoadSpeed,
 } from './liveClassification';
 
 const NOW_MS = Date.parse('2026-12-31T12:00:00.000Z');
@@ -22,6 +25,20 @@ function road(overrides: Partial<LiveRoad> = {}): LiveRoad {
     ],
     intensity: 50,
     usualBusy: 100,
+    measuredAt: new Date(NOW_MS - MINUTE_MS).toISOString(),
+    ...overrides,
+  };
+}
+
+function roadSpeed(overrides: Partial<LiveRoadSpeed> = {}): LiveRoadSpeed {
+  return {
+    segmentId: 'speed-1',
+    coordinates: [
+      [18.5, 54.5],
+      [18.51, 54.51],
+    ],
+    speed: 30,
+    usualSpeed: 60,
     measuredAt: new Date(NOW_MS - MINUTE_MS).toISOString(),
     ...overrides,
   };
@@ -144,5 +161,34 @@ describe('live traffic classification', () => {
       'road-4',
       'road-2',
     ]);
+  });
+
+  it('places speed ratios on the level boundaries, with the slow end hottest', () => {
+    expect(speedLevel(0.85)).toBe('quiet');
+    expect(speedLevel(0.84)).toBe('moderate');
+    expect(speedLevel(0.65)).toBe('moderate');
+    expect(speedLevel(0.64)).toBe('busy');
+    expect(speedLevel(0.4)).toBe('busy');
+    expect(speedLevel(0.39)).toBe('veryBusy');
+  });
+
+  it('classifies a fresh road speed by its ratio to the usual speed', () => {
+    expect(classifyRoadSpeed(roadSpeed({ speed: 30, usualSpeed: 60 }), NOW_MS)).toMatchObject({
+      status: 'busy',
+      ratio: 0.5,
+      ageMinutes: 1,
+    });
+  });
+
+  it('marks a road speed older than 30 minutes as outdated', () => {
+    const stale = roadSpeed({
+      speed: 10,
+      measuredAt: new Date(NOW_MS - 31 * MINUTE_MS).toISOString(),
+    });
+
+    expect(classifyRoadSpeed(stale, NOW_MS)).toMatchObject({
+      status: 'outdated',
+      ageMinutes: 31,
+    });
   });
 });

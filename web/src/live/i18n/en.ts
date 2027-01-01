@@ -16,7 +16,7 @@ export const en = {
   },
   legend: {
     aria: 'Live traffic legend',
-    roads: 'Road intensity against its busy level',
+    roads: 'Roads: traffic against its busy level (Gdynia) or speed against usual (Gdańsk)',
     delays: 'Median transit delay',
     levels: {
       quiet: 'Quiet',
@@ -33,11 +33,11 @@ export const en = {
     noBaseline: 'No baseline yet',
     outdated: 'Reading older than 30 min',
   },
-  note: 'Road data covers Gdynia only. Delays cover Gdańsk and Gdynia. Low intensity can also mean a blocked road.',
+  note: 'Road data covers Gdynia (traffic intensity) and some main roads in Gdańsk (speed). Delays cover Gdańsk and Gdynia. Low intensity can also mean a blocked road.',
   hottest: {
     title: 'Hottest places',
     delays: 'Longest delays',
-    roads: 'Busiest roads',
+    roads: 'Busiest roads in Gdynia',
     empty: 'Nothing to show yet.',
     roadLabel: '{{level}}, {{percent}}% of its busy level',
     delayLabel: '{{name}}: median delay {{minutes}} min',
@@ -46,6 +46,8 @@ export const en = {
     level: 'Level: {{level}}',
     intensity: 'Intensity: {{value}}',
     usual: 'Busy level: {{value}}',
+    speed: 'Speed: {{value}} km/h',
+    usualSpeed: 'Usual speed: {{value}} km/h',
     noBaseline: 'No baseline yet',
     outdated: 'Outdated reading',
     age: 'Reading age: {{minutes}} min',

@@ -18,7 +18,8 @@ export const pl: LiveResource = {
   },
   legend: {
     aria: 'Legenda ruchu na żywo',
-    roads: 'Natężenie ruchu względem poziomu szczytu',
+    roads:
+      'Drogi: natężenie ruchu względem poziomu szczytu (Gdynia) lub prędkość względem zwykłej (Gdańsk)',
     delays: 'Mediana opóźnienia pojazdów',
     levels: {
       quiet: 'Spokojny ruch',
@@ -35,11 +36,11 @@ export const pl: LiveResource = {
     noBaseline: 'Brak punktu odniesienia',
     outdated: 'Odczyt starszy niż 30 min',
   },
-  note: 'Dane o drogach obejmują tylko Gdynię. Opóźnienia obejmują Gdańsk i Gdynię. Niskie natężenie może oznaczać także zablokowaną drogę.',
+  note: 'Dane o drogach obejmują natężenie ruchu w Gdyni i prędkość na wybranych głównych drogach w Gdańsku. Opóźnienia obejmują Gdańsk i Gdynię. Niskie natężenie może oznaczać także zablokowaną drogę.',
   hottest: {
     title: 'Najgorętsze miejsca',
     delays: 'Największe opóźnienia',
-    roads: 'Najbardziej zatłoczone drogi',
+    roads: 'Najbardziej zatłoczone drogi w Gdyni',
     empty: 'Nic do pokazania.',
     roadLabel: '{{level}}, {{percent}}% poziomu szczytu',
     delayLabel: '{{name}}: mediana opóźnienia {{minutes}} min',
@@ -48,6 +49,8 @@ export const pl: LiveResource = {
     level: 'Poziom: {{level}}',
     intensity: 'Natężenie: {{value}}',
     usual: 'Poziom szczytu: {{value}}',
+    speed: 'Prędkość: {{value}} km/h',
+    usualSpeed: 'Zwykła prędkość: {{value}} km/h',
     noBaseline: 'Brak punktu odniesienia',
     outdated: 'Nieaktualny odczyt',
     age: 'Wiek odczytu: {{minutes}} min',
