@@ -25,3 +25,19 @@ export const MARKER_PALETTES = {
   light: { ink: ROUTE_COLORS.ink, outline: '#fff', edgeInk: 0.45 },
   dark: { ink: '#e6e8eb', outline: '#13161a', edgeInk: 0 },
 } satisfies Record<string, MarkerPalette>;
+
+function mixHex(fromHex: string, toHex: string, share: number) {
+  const channels = [1, 3, 5].map((start) => {
+    const fromChannel = parseInt(fromHex.slice(start, start + 2), 16);
+    const toChannel = parseInt(toHex.slice(start, start + 2), 16);
+    return Math.round(fromChannel + (toChannel - fromChannel) * share)
+      .toString(16)
+      .padStart(2, '0');
+  });
+  return `#${channels.join('')}`;
+}
+
+/** Light basemaps shade colours toward ink for contrast; the dark palette returns the colour unchanged. */
+export function edgeColor(color: string, palette: MarkerPalette): string {
+  return mixHex(color, palette.ink, palette.edgeInk);
+}
