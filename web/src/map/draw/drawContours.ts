@@ -1,7 +1,7 @@
 import L from 'leaflet';
 import type { CoverageResponse } from '@ksojecki/transport-heat-map-shared';
 import { journeyColor } from '../journey';
-import type { MarkerPalette } from './routeColors';
+import { edgeColor, type MarkerPalette } from './routeColors';
 
 interface ContourTarget {
   group: L.FeatureGroup;
@@ -35,23 +35,12 @@ function drawContourFill({ group }: ContourTarget, contour: Contour) {
   );
 }
 
-function mixHex(from: string, to: string, share: number) {
-  const channels = [1, 3, 5].map((index) => {
-    const a = parseInt(from.slice(index, index + 2), 16);
-    const b = parseInt(to.slice(index, index + 2), 16);
-    return Math.round(a + (b - a) * share)
-      .toString(16)
-      .padStart(2, '0');
-  });
-  return `#${channels.join('')}`;
-}
-
 function drawContourLines({ group, labels, palette }: ContourTarget, contour: Contour) {
-  // Opaque version of the translucent fill colour; light basemaps shade it toward ink for contrast.
+  // Opaque version of the translucent fill colour.
   const style = {
     pane: 'contourPane',
     interactive: true,
-    color: mixHex(journeyColor((contour.minutes - 5) * 60), palette.ink, palette.edgeInk),
+    color: edgeColor(journeyColor((contour.minutes - 5) * 60), palette),
     weight: 3,
     opacity: 1,
   };

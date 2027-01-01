@@ -1,4 +1,5 @@
 import type { LiveTrafficResponse } from '@ksojecki/transport-heat-map-shared';
+import { DISTANCE_GRADIENT_COLORS } from '../map/journey';
 
 export type LiveRoad = LiveTrafficResponse['roads'][number];
 export type LiveRoadSpeed = LiveTrafficResponse['roadSpeeds'][number];
@@ -29,13 +30,14 @@ export interface RankedRoad {
   reading: RoadReading;
 }
 
-/** Yellow to dark red, with the lightness adjusted so the hot end stays visible on each basemap. */
+/** Light follows the coverage map's green-yellow-red gradient; busy is the yellow-red midpoint. */
 const LIGHT_SCALE: Record<LiveLevel, string> = {
-  quiet: '#f8c12e',
-  moderate: '#f0792a',
-  busy: '#e0301e',
-  veryBusy: '#a50f15',
+  quiet: DISTANCE_GRADIENT_COLORS[0],
+  moderate: DISTANCE_GRADIENT_COLORS[1],
+  busy: '#e36d17',
+  veryBusy: DISTANCE_GRADIENT_COLORS[2],
 };
+/** Dark is pale yellow to red, lightened so the hot end stays visible on the dark basemap. */
 const DARK_SCALE: Record<LiveLevel, string> = {
   quiet: '#fff7bc',
   moderate: '#fec44f',
