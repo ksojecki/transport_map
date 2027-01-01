@@ -10,13 +10,12 @@ import { useDarkScheme } from '../map/hooks/useDarkScheme';
 import { LIVE_NS } from './i18n';
 import { DelayTooltip, IntensityDetail, RoadTooltip, SpeedDetail } from './LiveTooltips';
 import {
-  classifyRoad,
-  classifyRoadSpeed,
   delayLevel,
   delayRadius,
   LIVE_LEVELS,
   liveGreyColors,
   liveScaleColors,
+  pairRoadLines,
   type LiveDelay,
   type LiveLevel,
   type LiveRoad,
@@ -142,31 +141,40 @@ interface RoadItem {
   tooltip: ReactNode;
 }
 
-/** Intensity and speed roads together, hottest drawn last so they stay on top across both. */
+/** One line per segment, hottest drawn last so they stay on top. */
 function roadItems(data: LiveTrafficResponse | undefined, nowMs: number): RoadItem[] {
-  return [
-    ...(data?.roads ?? []).map((road) => {
-      const reading = classifyRoad(road, nowMs);
+  return pairRoadLines(data?.roads ?? [], data?.roadSpeeds ?? [], nowMs)
+    .map((line): RoadItem => {
+      if (line.kind === 'speed') {
+        const tooltip = (
+          <RoadTooltip reading={line.reading}>
+            <SpeedDetail road={line.speed} />
+          </RoadTooltip>
+        );
+        return {
+          key: speedKey(line.speed),
+          coordinates: line.speed.coordinates,
+          reading: line.reading,
+          tooltip,
+        };
+      }
       const tooltip = (
-        <RoadTooltip reading={reading}>
-          <IntensityDetail road={road} />
+        <RoadTooltip reading={line.reading}>
+          <IntensityDetail road={line.road} />
+          {line.speed ? <SpeedDetail road={line.speed} /> : null}
         </RoadTooltip>
       );
-      return { key: roadKey(road), coordinates: road.coordinates, reading, tooltip };
-    }),
-    ...(data?.roadSpeeds ?? []).map((road) => {
-      const reading = classifyRoadSpeed(road, nowMs);
-      const tooltip = (
-        <RoadTooltip reading={reading}>
-          <SpeedDetail road={road} />
-        </RoadTooltip>
-      );
-      return { key: speedKey(road), coordinates: road.coordinates, reading, tooltip };
-    }),
-  ].toSorted(
-    (first, second) =>
-      DRAW_ORDER.indexOf(first.reading.status) - DRAW_ORDER.indexOf(second.reading.status),
-  );
+      return {
+        key: roadKey(line.road),
+        coordinates: line.road.coordinates,
+        reading: line.reading,
+        tooltip,
+      };
+    })
+    .toSorted(
+      (first, second) =>
+        DRAW_ORDER.indexOf(first.reading.status) - DRAW_ORDER.indexOf(second.reading.status),
+    );
 }
 
 /** Light basemap only: a darker casing under each level road keeps pale lines and crossings readable. */

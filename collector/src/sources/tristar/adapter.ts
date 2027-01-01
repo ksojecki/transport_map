@@ -1,4 +1,3 @@
-import { PLACE_BOUNDARIES, placeContains } from '@ksojecki/transport-heat-map-shared/places';
 import { z } from 'zod';
 import { runSequentially } from '../../sequential.ts';
 import type { QueryExecutor } from '../../storage/db.ts';
@@ -39,17 +38,6 @@ const PayloadListSchema = z.union([
 
 const PointLocationSchema = z.object({ coordinates: z.tuple([z.number(), z.number()]) });
 
-const SegmentGeometrySchema = z.object({
-  geometry: z.object({
-    type: z.literal('LineString'),
-    coordinates: z.array(z.tuple([z.number(), z.number()])),
-  }),
-});
-
-const GDANSK_PLACE = PLACE_BOUNDARIES.places.find(
-  (place) => place.name === 'Gdańsk' && place.kind === 'town',
-);
-
 const UPSERT_SEGMENT_SQL = `
 INSERT INTO tristar_road_segments (segment_id, name, payload, updated_at)
 VALUES ($1, $2, $3::jsonb, $4::timestamptz)
@@ -81,8 +69,6 @@ INSERT INTO tristar_traffic_speeds (observed_at, segment_id, speed)
 SELECT $1::timestamptz, $2::text, $3::double precision
 WHERE $3::double precision IS DISTINCT FROM (SELECT speed FROM tristar_traffic_speeds WHERE segment_id = $2::text ORDER BY observed_at DESC LIMIT 1);
 `;
-
-const SELECT_SEGMENT_GEOMETRIES_SQL = `SELECT segment_id, payload FROM tristar_road_segments`;
 
 const INSERT_MESSAGE_SQL = `
 INSERT INTO tristar_road_messages (observed_at, message_id, payload)
@@ -144,29 +130,6 @@ async function fetchTristarEndpoint(
     throw new Error(`TRISTAR ${endpoint} returned an empty body`);
   }
   return PayloadListSchema.parse(JSON.parse(body));
-}
-
-function isInsideGdansk(coordinates: Array<[number, number]>): boolean {
-  return (
-    GDANSK_PLACE !== undefined &&
-    coordinates.some(([longitude, latitude]) =>
-      placeContains(PLACE_BOUNDARIES, GDANSK_PLACE, { latitude, longitude }),
-    )
-  );
-}
-
-async function loadGdanskSegmentIds(executor: QueryExecutor): Promise<Set<string>> {
-  const result = await executor.query<{ segment_id: string; payload: unknown }>(
-    SELECT_SEGMENT_GEOMETRIES_SQL,
-  );
-  const segmentIds = new Set<string>();
-  for (const row of result.rows) {
-    const geometry = SegmentGeometrySchema.safeParse(row.payload);
-    if (geometry.success && isInsideGdansk(geometry.data.geometry.coordinates)) {
-      segmentIds.add(row.segment_id);
-    }
-  }
-  return segmentIds;
 }
 
 function errorToMessage(error: unknown): string {
@@ -268,11 +231,10 @@ export async function pollTristarMeasurements(
       await executor.query(INSERT_WEATHER_READING_SQL, [observedAt, id, JSON.stringify(item)]);
     });
 
-    const gdanskSegmentIds = await loadGdanskSegmentIds(executor);
     const speedInsertResults = await runSequentially(speeds, async (item) => {
       const segmentId = extractStringField(item, ['roadSegmentId', 'segmentId', 'segment_id']);
       const speed = extractNumberField(item, ['speed']);
-      if (segmentId === null || speed === null || !gdanskSegmentIds.has(segmentId)) {
+      if (segmentId === null || speed === null) {
         return 0;
       }
       const result = await executor.query(INSERT_SPEED_IF_CHANGED_SQL, [
