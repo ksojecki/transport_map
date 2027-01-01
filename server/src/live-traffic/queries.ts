@@ -59,6 +59,7 @@ HAVING count(*) >= 100
 `;
 
 // Speeds are stored only on change, so the reading's age is that of the last poll, which writes intensities every time.
+// shortcut: a road missing from the feed stays current for up to 2 hours after its last change, until the collector stores when it last saw each road.
 const ROAD_SPEEDS_SQL = `
 SELECT
   segment.segment_id AS "segmentId",
@@ -67,12 +68,12 @@ SELECT
   (SELECT max(observed_at) FROM tristar_traffic_intensities) AS "measuredAt"
 FROM tristar_road_segments AS segment
 JOIN LATERAL (
-  SELECT speed
+  SELECT speed, observed_at
   FROM tristar_traffic_speeds
   WHERE segment_id = segment.segment_id
   ORDER BY observed_at DESC
   LIMIT 1
-) AS latest ON true
+) AS latest ON latest.observed_at > now() - interval '2 hours'
 WHERE segment.payload->'geometry'->>'type' = 'LineString'
   AND (SELECT max(observed_at) FROM tristar_traffic_intensities) IS NOT NULL
 `;
