@@ -70,7 +70,7 @@ Observed timing is hidden behind the `OBSERVED_TIMING_ENABLED` feature flag (dis
 
 ## Enabling Live Traffic on the Server (staging only)
 
-`GET /api/live-traffic` serves current TRISTAR road intensities and transit delays read from this database. It is behind the `LIVE_TRAFFIC_ENABLED` flag (disabled by default; with the flag off the route returns 404 and no database pool is created). Set `LIVE_TRAFFIC_ENABLED=true` together with `DATABASE_URL` on the staging `transport-heat-map` server only; startup fails if the flag is on without `DATABASE_URL`. The public Cloud Run service never sets it. The database user only needs read access: the server opens its connections read only.
+`GET /api/live-traffic` serves current TRISTAR road intensities, Gdańsk road speeds and transit delays read from this database. A speed's usual value is the 85th percentile of the last 14 days; segments with a constant speed, or one that only switches between preset values, are left out, and so are roads whose speed has not changed for 2 hours (no longer in the feed, or a frozen sensor). It is behind the `LIVE_TRAFFIC_ENABLED` flag (disabled by default; with the flag off the route returns 404 and no database pool is created). Set `LIVE_TRAFFIC_ENABLED=true` together with `DATABASE_URL` on the staging `transport-heat-map` server only; startup fails if the flag is on without `DATABASE_URL`. The public Cloud Run service never sets it. The database user only needs read access: the server opens its connections read only.
 
 ## Health Endpoint
 

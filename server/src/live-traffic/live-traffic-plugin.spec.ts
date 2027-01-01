@@ -37,6 +37,26 @@ function createQueries(): LiveTrafficQueries {
     usualBusy: vi.fn<LiveTrafficQueries['usualBusy']>(async () => [
       { segmentId: '31947', usualBusy: 45 },
     ]),
+    roadSpeeds: vi.fn<LiveTrafficQueries['roadSpeeds']>(async () => [
+      {
+        segmentId: '40001',
+        coordinates: [
+          [18.55, 54.44],
+          [18.56, 54.45],
+        ],
+        speed: 32,
+        measuredAt: new Date('2026-12-31T01:12:51Z'),
+      },
+      {
+        segmentId: '40002',
+        coordinates: [[18.6, 54.5]],
+        speed: 50,
+        measuredAt: new Date('2026-12-31T01:12:51Z'),
+      },
+    ]),
+    usualSpeeds: vi.fn<LiveTrafficQueries['usualSpeeds']>(async () => [
+      { segmentId: '40001', usualSpeed: 60 },
+    ]),
     delays: vi.fn<LiveTrafficQueries['delays']>(async () => [
       { provider: 'gdansk', stopId: '15085', delaySec: 90 },
       { provider: 'gdansk', stopId: '15085', delaySec: 30 },
@@ -83,6 +103,18 @@ describe('live traffic plugin', () => {
         coordinates: [[18.6, 54.5]],
         intensity: 5,
         usualBusy: null,
+        measuredAt: '2026-12-31T01:12:51.000Z',
+      },
+    ]);
+    expect(body.roadSpeeds).toEqual([
+      {
+        segmentId: '40001',
+        coordinates: [
+          [18.55, 54.44],
+          [18.56, 54.45],
+        ],
+        speed: 32,
+        usualSpeed: 60,
         measuredAt: '2026-12-31T01:12:51.000Z',
       },
     ]);
@@ -160,6 +192,19 @@ describe('live traffic plugin', () => {
     const recovered = await app.inject({ url: '/api/live-traffic' });
     expect(queries.usualBusy).toHaveBeenCalledTimes(2);
     expect(LiveTrafficResponseSchema.parse(recovered.json()).roads[0].usualBusy).toBe(45);
+    await app.close();
+  });
+
+  it('answers 200 with no road speeds when the usual speed query fails', async () => {
+    const queries = createQueries();
+    vi.mocked(queries.usualSpeeds).mockRejectedValueOnce(
+      new Error('canceling statement due to statement timeout'),
+    );
+    const app = await createApp(queries);
+
+    const degraded = await app.inject({ url: '/api/live-traffic' });
+    expect(degraded.statusCode).toBe(200);
+    expect(LiveTrafficResponseSchema.parse(degraded.json()).roadSpeeds).toEqual([]);
     await app.close();
   });
 });

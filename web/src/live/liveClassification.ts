@@ -1,6 +1,7 @@
 import type { LiveTrafficResponse } from '@ksojecki/transport-heat-map-shared';
 
 export type LiveRoad = LiveTrafficResponse['roads'][number];
+export type LiveRoadSpeed = LiveTrafficResponse['roadSpeeds'][number];
 export type LiveDelay = LiveTrafficResponse['delays'][number];
 
 const MINUTE_MS = 60_000;
@@ -69,6 +70,20 @@ export function roadLevel(ratio: number): LiveLevel {
   return 'veryBusy';
 }
 
+/** Speed over the usual speed: the slower the traffic, the hotter the road. */
+export function speedLevel(ratio: number): LiveLevel {
+  if (ratio >= 0.85) {
+    return 'quiet';
+  }
+  if (ratio >= 0.65) {
+    return 'moderate';
+  }
+  if (ratio >= 0.4) {
+    return 'busy';
+  }
+  return 'veryBusy';
+}
+
 export function delayLevel(medianDelaySec: number): LiveLevel {
   if (medianDelaySec <= 60) {
     return 'quiet';
@@ -86,18 +101,31 @@ export function delayRadius(tripCount: number): number {
   return Math.min(DELAY_RADIUS_MAX, Math.max(DELAY_RADIUS_MIN, DELAY_RADIUS_MIN + tripCount));
 }
 
-export function classifyRoad(road: LiveRoad, nowMs: number): RoadReading {
-  const ageMs = nowMs - Date.parse(road.measuredAt);
+function classifyReading(
+  measuredAt: string,
+  ratio: number | null,
+  nowMs: number,
+  levelOf: (ratio: number) => LiveLevel,
+): RoadReading {
+  const ageMs = nowMs - Date.parse(measuredAt);
   const ageMinutes = Math.max(0, Math.floor(ageMs / MINUTE_MS));
-  const ratio =
-    road.usualBusy === null || road.usualBusy === 0 ? null : road.intensity / road.usualBusy;
   if (ageMs > LIVE_STALE_MINUTES * MINUTE_MS) {
     return { status: 'outdated', ratio, ageMinutes };
   }
   if (ratio === null) {
     return { status: 'noBaseline', ratio, ageMinutes };
   }
-  return { status: roadLevel(ratio), ratio, ageMinutes };
+  return { status: levelOf(ratio), ratio, ageMinutes };
+}
+
+export function classifyRoad(road: LiveRoad, nowMs: number): RoadReading {
+  const ratio =
+    road.usualBusy === null || road.usualBusy === 0 ? null : road.intensity / road.usualBusy;
+  return classifyReading(road.measuredAt, ratio, nowMs, roadLevel);
+}
+
+export function classifyRoadSpeed(road: LiveRoadSpeed, nowMs: number): RoadReading {
+  return classifyReading(road.measuredAt, road.speed / road.usualSpeed, nowMs, speedLevel);
 }
 
 /** Fresh roads with a baseline, hottest first. */

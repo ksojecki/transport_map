@@ -15,6 +15,18 @@ export const LiveTrafficResponseSchema = z.object({
       measuredAt: z.iso.datetime(),
     }),
   ),
+  roadSpeeds: z.array(
+    z.object({
+      segmentId: z.string(),
+      /** GeoJSON order: [longitude, latitude]. */
+      coordinates: z.array(z.tuple([z.number(), z.number()])),
+      /** Current average speed in km/h. */
+      speed: z.number(),
+      /** The road's free-flow speed in km/h (85th percentile over 14 days). */
+      usualSpeed: z.number().positive(),
+      measuredAt: z.iso.datetime(),
+    }),
+  ),
   delays: z.array(
     z.object({
       latitude: z.number(),

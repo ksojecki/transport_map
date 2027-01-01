@@ -1,5 +1,5 @@
 import L from 'leaflet';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleMarker, Polyline, Tooltip, useMap } from 'react-leaflet';
 import type { LiveTrafficResponse } from '@ksojecki/transport-heat-map-shared';
@@ -8,6 +8,7 @@ import { useDarkScheme } from '../map/hooks/useDarkScheme';
 import { LIVE_NS } from './i18n';
 import {
   classifyRoad,
+  classifyRoadSpeed,
   delayLevel,
   delayRadius,
   LIVE_LEVELS,
@@ -16,6 +17,7 @@ import {
   type LiveDelay,
   type LiveLevel,
   type LiveRoad,
+  type LiveRoadSpeed,
   type RoadReading,
   type RoadStatus,
 } from './liveClassification';
@@ -35,6 +37,7 @@ export interface LiveFocus {
 }
 
 export const roadKey = (road: LiveRoad) => `road:${road.segmentId}`;
+export const speedKey = (road: LiveRoadSpeed) => `speed:${road.segmentId}`;
 export const delayKey = (delay: LiveDelay) => `delay:${delay.latitude},${delay.longitude}`;
 
 /** Roads and delays in their own SVG panes, so delays always stack above roads. */
@@ -69,7 +72,8 @@ function roadStyle(
   return { color: colors[status], weight: LEVEL_WEIGHT[status], dashArray: undefined };
 }
 
-function RoadTooltip({ road, reading }: { road: LiveRoad; reading: RoadReading }) {
+/** Status and age around the road's own lines (intensity, or speed against usual). */
+function RoadTooltip({ reading, children }: { reading: RoadReading; children: ReactNode }) {
   const { t } = useTranslation(LIVE_NS);
   const { status, ageMinutes } = reading;
   let statusText: string;
@@ -83,13 +87,14 @@ function RoadTooltip({ road, reading }: { road: LiveRoad; reading: RoadReading }
   return (
     <Tooltip>
       <span className="block font-medium">{statusText}</span>
-      <span className="block">{t('tooltip.intensity', { value: Math.round(road.intensity) })}</span>
-      {road.usualBusy ? (
-        <span className="block">{t('tooltip.usual', { value: Math.round(road.usualBusy) })}</span>
-      ) : null}
+      {children}
       <span className="block">{t('tooltip.age', { minutes: ageMinutes })}</span>
     </Tooltip>
   );
+}
+
+function linePositions(coordinates: LiveRoad['coordinates']): [number, number][] {
+  return coordinates.map(([longitude, latitude]): [number, number] => [latitude, longitude]);
 }
 
 function DelayTooltip({ delay }: { delay: LiveDelay }) {
@@ -148,6 +153,78 @@ function DelayMarkers({
   ));
 }
 
+/** Intensity and speed roads share one pane and draw order, so the hottest stay on top across both. */
+function RoadLines({
+  data,
+  nowMs,
+  colors,
+  greys,
+  renderer,
+  register,
+}: {
+  data: LiveTrafficResponse | undefined;
+  nowMs: number;
+  colors: Record<LiveLevel, string>;
+  greys: { neutral: string; outdated: string };
+  renderer: L.Renderer;
+  register: (key: string, layer: L.Layer | null) => void;
+}) {
+  const { t } = useTranslation(LIVE_NS);
+  const roads = [
+    ...(data?.roads ?? []).map((road) => {
+      const reading = classifyRoad(road, nowMs);
+      return {
+        key: roadKey(road),
+        coordinates: road.coordinates,
+        reading,
+        tooltip: (
+          <RoadTooltip reading={reading}>
+            <span className="block">
+              {t('tooltip.intensity', { value: Math.round(road.intensity) })}
+            </span>
+            {road.usualBusy ? (
+              <span className="block">
+                {t('tooltip.usual', { value: Math.round(road.usualBusy) })}
+              </span>
+            ) : null}
+          </RoadTooltip>
+        ),
+      };
+    }),
+    ...(data?.roadSpeeds ?? []).map((road) => {
+      const reading = classifyRoadSpeed(road, nowMs);
+      return {
+        key: speedKey(road),
+        coordinates: road.coordinates,
+        reading,
+        tooltip: (
+          <RoadTooltip reading={reading}>
+            <span className="block">{t('tooltip.speed', { value: Math.round(road.speed) })}</span>
+            <span className="block">
+              {t('tooltip.usualSpeed', { value: Math.round(road.usualSpeed) })}
+            </span>
+          </RoadTooltip>
+        ),
+      };
+    }),
+  ].toSorted(
+    (first, second) =>
+      DRAW_ORDER.indexOf(first.reading.status) - DRAW_ORDER.indexOf(second.reading.status),
+  );
+
+  return roads.map(({ key, coordinates, reading, tooltip }) => (
+    <Polyline
+      key={key}
+      positions={linePositions(coordinates)}
+      pathOptions={{ ...roadStyle(reading.status, colors, greys), opacity: 0.9 }}
+      renderer={renderer}
+      ref={(layer) => register(key, layer)}
+    >
+      {tooltip}
+    </Polyline>
+  ));
+}
+
 function LiveLayers({ data, nowMs, showRoads, showDelays, focus, dark }: LiveLayersProps) {
   const map = useMap();
   const layers = useRef(new Map<string, L.Layer>());
@@ -164,31 +241,18 @@ function LiveLayers({ data, nowMs, showRoads, showDelays, focus, dark }: LiveLay
     layers.current.get(focus.key)?.openTooltip();
   }, [focus, layers, map]);
 
-  const roads = (data?.roads ?? [])
-    .map((road) => ({ road, reading: classifyRoad(road, nowMs) }))
-    .toSorted(
-      (first, second) =>
-        DRAW_ORDER.indexOf(first.reading.status) - DRAW_ORDER.indexOf(second.reading.status),
-    );
-
   return (
     <>
-      {showRoads
-        ? roads.map(({ road, reading }) => (
-            <Polyline
-              key={roadKey(road)}
-              positions={road.coordinates.map(([longitude, latitude]): [number, number] => [
-                latitude,
-                longitude,
-              ])}
-              pathOptions={{ ...roadStyle(reading.status, colors, greys), opacity: 0.9 }}
-              renderer={renderers.roads}
-              ref={(layer) => register(roadKey(road), layer)}
-            >
-              <RoadTooltip road={road} reading={reading} />
-            </Polyline>
-          ))
-        : null}
+      {showRoads ? (
+        <RoadLines
+          colors={colors}
+          data={data}
+          greys={greys}
+          nowMs={nowMs}
+          register={register}
+          renderer={renderers.roads}
+        />
+      ) : null}
       {showDelays ? (
         <DelayMarkers
           colors={colors}
