@@ -1,5 +1,16 @@
 # @ksojecki/transport-heat-map-collector
 
+## 0.7.0
+
+### Patch Changes
+
+- 639d283: The collector database grows about 40% slower: an index that every poll bloated is gone, and the daily cleanup now keeps up with workday traffic.
+- 3cb80ad: Public holidays now use the Sunday timetable in the reach benchmarks, the default workday skips them, and observed delays are exported as Sunday.
+- Updated dependencies [3cb80ad]
+- Updated dependencies [32938b5]
+- Updated dependencies [f8cbab1]
+  - @ksojecki/transport-heat-map-shared@0.7.0
+
 ## 0.6.2
 
 ### Patch Changes

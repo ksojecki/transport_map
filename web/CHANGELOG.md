@@ -1,5 +1,20 @@
 # @ksojecki/transport-heat-map-web
 
+## 0.7.0
+
+### Minor Changes
+
+- 32938b5: Add a feature-flagged `GET /api/live-traffic` endpoint that serves current TRISTAR road intensities and transit delays from the collector database, and a `/live` page with a Live traffic menu item that appears only when the flag is on. Both are staging only.
+- f8cbab1: Cover the whole Pomeranian voivodeship: add the Wejherowo, Słupsk, Tczew and Bytów timetables, regional trains across the region, and reach listed per town.
+
+### Patch Changes
+
+- 3cb80ad: Public holidays now use the Sunday timetable in the reach benchmarks, the default workday skips them, and observed delays are exported as Sunday.
+- Updated dependencies [3cb80ad]
+- Updated dependencies [32938b5]
+- Updated dependencies [f8cbab1]
+  - @ksojecki/transport-heat-map-shared@0.7.0
+
 ## 0.6.2
 
 ### Patch Changes
