@@ -1,5 +1,15 @@
 # @ksojecki/transport-heat-map-collector
 
+## 0.8.0
+
+### Minor Changes
+
+- 293554b: The collector now records average road speeds for Gdańsk segments, writing a row only when a segment's speed changes.
+
+### Patch Changes
+
+- @ksojecki/transport-heat-map-shared@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes
