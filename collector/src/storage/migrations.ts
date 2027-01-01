@@ -158,6 +158,21 @@ END
 WHERE route_id IS NULL;
 `;
 
+const TRISTAR_TRAFFIC_SPEEDS_SQL = `
+CREATE TABLE IF NOT EXISTS tristar_traffic_speeds (
+  id BIGSERIAL PRIMARY KEY,
+  observed_at TIMESTAMPTZ NOT NULL,
+  segment_id TEXT NOT NULL,
+  speed DOUBLE PRECISION NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_tristar_traffic_speeds_observed
+  ON tristar_traffic_speeds (observed_at);
+
+CREATE INDEX IF NOT EXISTS idx_tristar_traffic_speeds_segment_time
+  ON tristar_traffic_speeds (segment_id, observed_at DESC);
+`;
+
 // last_seen_at stays unindexed: every poll updates it, so an index on it bloats past the table itself.
 const DROP_TRIP_UPDATES_LAST_SEEN_INDEX_SQL = `
 DROP INDEX IF EXISTS idx_gtfs_rt_trip_updates_last_seen;
@@ -168,6 +183,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { id: '002_tristar_tables', sql: TRISTAR_TABLES_SQL },
   { id: '003_gtfs_rt_trip_id_backfill', sql: GTFS_RT_TRIP_ID_BACKFILL_SQL },
   { id: '004_drop_trip_updates_last_seen_index', sql: DROP_TRIP_UPDATES_LAST_SEEN_INDEX_SQL },
+  { id: '005_tristar_traffic_speeds', sql: TRISTAR_TRAFFIC_SPEEDS_SQL },
 ];
 
 export async function runMigrations(executor: QueryExecutor): Promise<string[]> {
