@@ -1,5 +1,15 @@
 # @ksojecki/transport-heat-map-collector
 
+## 0.10.0
+
+### Minor Changes
+
+- cdfe0fe: Collect road speeds for the whole TRISTAR feed and show Gdynia road speeds on the live traffic page.
+
+### Patch Changes
+
+- @ksojecki/transport-heat-map-shared@0.10.0
+
 ## 0.9.1
 
 ### Patch Changes
